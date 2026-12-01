@@ -258,6 +258,13 @@ fn populate_recipe_info_table(
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
     set_bool_field(state, table, "favorite", favorite);
+    if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
+        // R88h142: schema default for catalog recipes without an overriding capability.
+        set_bool_field(state, table, "canCreateMultiple", true);
+    }
     #[cfg(feature = "client-wowforever")]
     if let Some(record) = profession_data::forever_recipe(recipe.recipe_id) {
         populate_forever_recipe_info(state, table, record);

@@ -54,6 +54,7 @@ fn c_auction_house_refresh_commodity_search_results(state: &mut LuaState) -> Lua
     if queue_forever_search(state, (item_id, 0, 0, 0), 2)? {
         return Ok(0);
     }
+    crate::c_api::auction_commodity::queue_results_received(state, item_id)?;
     dispatch_event_now(
         state,
         COMMODITY_SEARCH_RESULTS_UPDATED,
@@ -237,6 +238,7 @@ fn dispatch_search_query_event(
             COMMODITY_SEARCH_RESULTS_UPDATED,
             &[Val::Num(key.0 as f64)],
         )?;
+        crate::c_api::auction_commodity::queue_results_received(state, key.0)?;
         return Ok(0);
     }
     let has_bucket = bucket_exists(state, side, &key)?;

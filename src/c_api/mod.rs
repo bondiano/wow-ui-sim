@@ -3,6 +3,7 @@
 //! Real/state-backed surfaces live at the root of this module. Intentionally
 //! unsupported compatibility gaps stay isolated under `permanent_shims`.
 
+pub(crate) mod auction_commodity;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;
@@ -18,9 +19,9 @@ pub(crate) mod c_flyout;
 pub mod c_gossip_dialog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_gossip_info_poi;
-pub(crate) mod c_mail;
 pub mod c_guild_info;
 pub mod c_heirloom;
+pub(crate) mod c_mail;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;

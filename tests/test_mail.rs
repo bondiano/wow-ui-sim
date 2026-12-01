@@ -738,6 +738,8 @@ fn send_mail_clears_state() {
 #[test]
 fn close_mail_fires_event() {
     let env = env();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("A_Admin.OpenMailbox()").unwrap();
     let result: String = env
         .eval(
             r#"

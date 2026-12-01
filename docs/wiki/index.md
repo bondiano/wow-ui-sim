@@ -1,3 +1,7 @@
+## [2026-12-01] system | Forever economy
+
+[Forever crafting, auction and mail](systems/forever-economy.md) lists the inputs needed to replay a real addon purchase, cast, sale, and payout with integer copper accounting.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 [Camelot visible UI audit 6](investigations/forever-visible-ui-audit6.md) links the original-consumer failures to their producers and records the scope of R88h141 native evidence.
@@ -4776,6 +4780,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 
 | Page | Summary |
 |------|---------|
+| [[forever-economy]] | Pinned recipes, supplied auction policies, typed mail settlement, and the packaged Deepcraft replay |
 | [[layout-system]] | AnchorPoint enum, single/multi-anchor resolution, coordinate systems, SetPoint, cycle detection, and Retail screen clamping with scaled frame insets and shared queued/synchronous resolution |
 | [[rendering-pipeline]] | QuadBatch (60-byte QuadVertex), mipmapped five-tier RGBA GPU atlas plus glyph/BC1/BC3 bindings, WGSL shaders, mask resolution and inferred sliced-mask UV mapping, presentation-only ScrollFrame geometry/clips with traversal-local offset reuse, strata/level sorting, monotonic top-level show segments, alpha propagation, hit testing, [bounded FontString smooth scaling](../specs/fontstring-smooth-scaling.md), inline `|T`/`|A` icons in text |
 | [[widget-system]] | Frame struct (~140 fields), WidgetType enum (18 types), WidgetRegistry storage accounting, lazy boxed model-family state, verified bounded ColorSelect RGB/XML/unchanged-Retail-consumer proof, requested offsets, designated-child ownership, presentation-only ScrollFrame geometry, default children, button text rendering, three-slice pattern, and 3D no-op boundary |

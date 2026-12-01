@@ -1,3 +1,4 @@
+use super::search::{self, SearchChanges};
 use super::{AuctionHouse, MAX_EXACT_LUA_INTEGER, Offer, Price};
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::is_locked_at;
@@ -75,6 +76,45 @@ struct Delivery {
     at: Instant,
     pending_letter: u64,
     letter: MailMessage,
+}
+
+pub(crate) fn resume_after_ui_reload(state: &mut LuaState) -> LuaResult<()> {
+    let (post_pending, expiry_deadlines, payout_deadlines) = {
+        let sim = borrow_state(state)?;
+        let house = &sim.forever_auction;
+        let expiries = house
+            .markets
+            .values()
+            .flat_map(|market| market.escrow.values().map(|escrow| escrow.expires_at))
+            .collect::<BTreeSet<_>>();
+        let deliveries = house
+            .sales
+            .delivery
+            .iter()
+            .map(|delivery| delivery.at)
+            .collect::<BTreeSet<_>>();
+        (house.sales.pending_post.is_some(), expiries, deliveries)
+    };
+    if post_pending {
+        defer_rust_event(state, commit_post, "C_AuctionHouse.PostResponse")?;
+    }
+    for deadline in expiry_deadlines {
+        defer_rust_event_at(
+            state,
+            expire_auctions,
+            "C_AuctionHouse.ListingExpiry",
+            deadline,
+        )?;
+    }
+    for deadline in payout_deadlines {
+        defer_rust_event_at(
+            state,
+            publish_deliveries,
+            "C_AuctionHouse.SellerPayout",
+            deadline,
+        )?;
+    }
+    Ok(())
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -427,6 +467,9 @@ fn commit_post(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_event_now(state, "PLAYER_MONEY", &[])?
     }
     dispatch_event_now(state, "OWNED_AUCTIONS_UPDATED", &[])?;
+    if let Some(changes) = committed.search_changes {
+        changes.notify(state)?;
+    }
     Ok(0)
 }
 
@@ -434,6 +477,7 @@ struct PostCommit {
     auction_ids: Vec<i32>,
     bags: BTreeSet<i32>,
     deposit_paid: u64,
+    search_changes: Option<SearchChanges>,
 }
 
 fn apply_post(
@@ -512,10 +556,12 @@ fn apply_post(
         bags.insert(slot.0);
     }
     refresh_owned(sim);
+    let search_changes = search::offers_changed(sim, market_id, post.item_id);
     Some(PostCommit {
         auction_ids,
         bags,
         deposit_paid,
+        search_changes,
     })
 }
 
@@ -621,7 +667,7 @@ fn complete_sale(state: &mut LuaState) -> LuaResult<u32> {
         "Auction successful: %s",
         &settlement.invoice.item_name,
     );
-    apply_sale(
+    let search_changes = apply_sale(
         &mut *borrow_state_mut(state)?,
         market_id,
         auction_id,
@@ -631,6 +677,9 @@ fn complete_sale(state: &mut LuaState) -> LuaResult<u32> {
     );
     dispatch_event_now(state, "OWNED_AUCTIONS_UPDATED", &[])?;
     dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
+    if let Some(changes) = search_changes {
+        changes.notify(state)?;
+    }
     Ok(0)
 }
 
@@ -714,7 +763,7 @@ fn apply_sale(
     sale: Sale,
     settlement: Settlement,
     subject: String,
-) {
+) -> Option<SearchChanges> {
     let market = sim
         .forever_auction
         .markets
@@ -725,6 +774,7 @@ fn apply_sale(
         .iter_mut()
         .find(|offer| offer.auction_id == auction_id)
         .expect("auction validated");
+    let item_id = remaining.item_id;
     remaining.quantity -= settlement.invoice.count;
     if remaining.quantity == 0 {
         market.offers.retain(|offer| offer.auction_id != auction_id);
@@ -763,6 +813,7 @@ fn apply_sale(
         sim.player.deliver_inbox_mail(letter);
     }
     refresh_owned(sim);
+    search::offers_changed(sim, market_id, item_id)
 }
 
 fn publish_deliveries(state: &mut LuaState) -> LuaResult<u32> {
@@ -865,9 +916,10 @@ fn return_goods(
             .clone();
         let offer = market.offers.remove(index);
         refresh_owned(&mut sim);
-        (sender, offer)
+        let changes = search::offers_changed(&mut sim, market_id, offer.item_id);
+        (sender, offer, changes)
     };
-    let (sender, offer) = returned;
+    let (sender, offer, changes) = returned;
     let (event, subject_key, fallback) = match reason {
         ReturnReason::Canceled => (
             "AUCTION_CANCELED",
@@ -902,7 +954,11 @@ fn return_goods(
     borrow_state_mut(state)?.player.deliver_inbox_mail(mail);
     dispatch_event_now(state, event, &[Val::Num(auction_id as f64)])?;
     dispatch_event_now(state, "OWNED_AUCTIONS_UPDATED", &[])?;
-    dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])
+    dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
+    if let Some(changes) = changes {
+        changes.notify(state)?;
+    }
+    Ok(())
 }
 
 fn localized_subject(state: &mut LuaState, key: &str, fallback: &str, name: &str) -> String {

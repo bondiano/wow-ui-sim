@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Forever economy
+
+Documented the [recipe, market, and mail inputs](systems/forever-economy.md) and their evidence limits for end-to-end Deepcraft accounting.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-audit6.md) and linked the existing Paladin stance note to the profile-specific roster.

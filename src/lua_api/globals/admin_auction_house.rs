@@ -5,6 +5,8 @@
 //! `C_AuctionHouse.GetReplicateItemInfo`, and the player-owned auctions
 //! / bids lists.
 
+#[cfg(feature = "client-wowforever")]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, val_to_string};
 use crate::lua_api::state::{
     AuctionBrowseResult, AuctionReplicateItem, AuctionRowInfo, BidAuction,
@@ -33,8 +35,11 @@ pub(super) fn add_auction_browse_result(state: &mut LuaState) -> LuaResult<u32> 
         auction_id,
         item_id,
         item_level,
+        item_suffix: 0,
+        battle_pet_species_id: 0,
+        item_name: None,
         min_price,
-        total_quantity,
+        total_quantity: i64::from(total_quantity),
         contains_owner_item,
     });
     if let Some(auction_id) = auction_id {
@@ -188,6 +193,11 @@ fn dispatch_queued_browse_results(state: &mut LuaState) -> LuaResult<()> {
     };
 
     if let Some(query) = queued_query {
+        #[cfg(feature = "client-wowforever")]
+        if borrow_state(state)?.forever_auction.has_markets() {
+            crate::c_api::forever_auction::queue_browse(state, query)?;
+            return Ok(());
+        }
         borrow_state_mut(state)?.auction_last_browse_query = Some(query);
         dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
     }

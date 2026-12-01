@@ -25,6 +25,8 @@ IDs are unique within each market. Each item ID uses one pricing kind within tha
 
 The 18-result tuple and the event name are declared in the pinned Forever API documentation. The snapshot timing, auctioneer lifetime, and supplied prices are simulator scenario policy.
 
+Browse joins active offers by the full item key and reports the total quantity and lowest price for each key. The modeled filters cover item name, exact name, supplied usability, quality, known level and item class, and favorites. A commodity search sends `COMMODITY_SEARCH_RESULTS_RECEIVED` before the first `COMMODITY_SEARCH_RESULTS_UPDATED`. Purchases and sales refresh any open detail pages from the remaining offers.
+
 ## Selling and settlement
 
 `A_Admin.SetAuctionMarketPolicy(marketID, policyJSON)` supplies the sender, the short/medium/long duration in seconds, whether the next post requires confirmation, and deposit observations in copper.
@@ -40,3 +42,5 @@ A_Admin.SetAuctionMarketPolicy(1, [[
 Commodity deposits use the matching quantity. Item deposits use an exact batch quote or the observed single-item deposit per lot. An unavailable quote gives nil. Successful posting transfers inventory and deducts the deposit before `AUCTION_HOUSE_AUCTION_CREATED`, after the initiating Lua call and its hooks have returned. Confirmation is consumed once. Cancellation and expiry mail the remaining stock and retain the outstanding deposit as a cost.
 
 `A_Admin.CompleteAuctionSale(marketID, auctionID, saleJSON)` settles a whole or partial sale. Supply a positive `executionId` unique to the market, `quantity`, `gross`, `cut`, `depositReturned`, `deliverySeconds` and an optional `buyer`. The payout equals gross plus the returned deposit minus the cut. Replay of the same execution leaves balances and mail intact. A delayed payment starts as a temporary seller invoice and becomes claimable at its deadline. These fee and delay values belong to the scenario's observations.
+
+`ReloadUI` closes the active auction interface. Listings, sale execution IDs and pending seller payouts persist within the same simulation session.

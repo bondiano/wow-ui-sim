@@ -21,6 +21,7 @@
 //! Rust impls overwrite any pre-existing stub_nil entries.
 
 use crate::c_api::c_mail::request_claim;
+use crate::c_api::c_player_interaction_manager::{MAIL_INFO_INTERACTION, clear_interaction_type};
 use crate::event::Event;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
@@ -211,6 +212,10 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
+        return Ok(0);
+    }
     close_inbox(state)
 }
 

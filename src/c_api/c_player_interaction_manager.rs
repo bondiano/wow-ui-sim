@@ -26,6 +26,7 @@ use rilua::vm::state::LuaState;
 /// after `None=0`, `TradePartner=1`, ..., `Banker=8`).
 const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
+pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
@@ -79,6 +80,8 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
             sim.auction_item_searches.clear();
             sim.auction_commodity_searches.clear();
             sim.auction_owned.clear();
+            sim.auction_queued_browse_query = None;
+            sim.auction_last_browse_query = None;
         }
         sim.active_player_interactions.remove(&interaction_type)
     };
@@ -105,6 +108,7 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     }
     match interaction_type {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
+        MAIL_INFO_INTERACTION if ACTIVE == ClientProfile::WowForever => Some("MAIL_CLOSED"),
         #[cfg(feature = "client-wowforever")]
         super::forever_auction::AUCTIONEER_INTERACTION => Some("AUCTION_HOUSE_CLOSED"),
         _ => None,

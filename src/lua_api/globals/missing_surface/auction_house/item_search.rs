@@ -230,8 +230,18 @@ fn push_browse_result_table(state: &mut LuaState, row: &AuctionBrowseResult) -> 
         "itemLevel",
         Val::Num(row.item_level as f64),
     );
-    table_set_static(state, item_key, "itemSuffix", Val::Num(0.0));
-    table_set_static(state, item_key, "battlePetSpeciesID", Val::Num(0.0));
+    table_set_static(
+        state,
+        item_key,
+        "itemSuffix",
+        Val::Num(f64::from(row.item_suffix)),
+    );
+    table_set_static(
+        state,
+        item_key,
+        "battlePetSpeciesID",
+        Val::Num(f64::from(row.battle_pet_species_id)),
+    );
 
     table_set_static(state, t, "itemKey", item_key);
     table_set_static(state, t, "minPrice", Val::Num(row.min_price as f64));
@@ -360,6 +370,14 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
 
 fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some(key) = extract_item_search_key(state, arg)
+        && let Some(has) = search::has_results(state, key)?
+    {
+        state.push(Val::Bool(has));
+        return Ok(1);
+    }
+
     let has =
         with_item_search_bucket(state, arg, |bucket| !bucket.entries.is_empty())?.unwrap_or(false);
     state.push(Val::Bool(has));

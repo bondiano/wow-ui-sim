@@ -5,7 +5,7 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table_with_fields,
 };
-use crate::lua_api::state::ItemSearchKey;
+use crate::lua_api::state::{AuctionBrowseResult, BrowseQuery, ItemSearchKey};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -20,12 +20,16 @@ pub(crate) mod search;
 /// Ordinal of `Enum.PlayerInteractionType.Auctioneer`.
 pub(crate) const AUCTIONEER_INTERACTION: i32 = 21;
 const MAX_EXACT_LUA_INTEGER: u64 = (1 << 53) - 1;
+const BROWSE_USABLE_ONLY: i32 = 2;
+const BROWSE_EXACT_MATCH: i32 = 5;
+const BROWSE_QUALITY_FILTERS: std::ops::RangeInclusive<i32> = 6..=12;
 
 #[derive(Debug, Default)]
 pub(crate) struct AuctionHouse {
     markets: BTreeMap<u32, Market>,
     session: Option<Session>,
     replication_scheduled: bool,
+    browse_scheduled: bool,
     search_scheduled: bool,
     purchases_scheduled: bool,
     next_session_id: u64,
@@ -48,6 +52,8 @@ struct Session {
     creature_id: u32,
     replication_requested: bool,
     snapshot: Vec<Offer>,
+    pending_browse: Option<BrowseQuery>,
+    browse: Option<BrowseQuery>,
     searches: search::Searches,
     pending_searches: Vec<search::SearchRequest>,
     pending_confirmation: Option<sales::Post>,
@@ -116,7 +122,7 @@ impl Offer {
         matches!(self.price, Price::Commodity { .. })
     }
 
-    fn item_key(&self) -> ItemSearchKey {
+    pub(crate) fn item_key(&self) -> ItemSearchKey {
         (
             self.item_id as i32,
             self.item_level,
@@ -184,6 +190,12 @@ impl Offer {
         self.item_link.as_deref()
     }
 
+    pub(crate) fn bidder(&self) -> Option<&str> {
+        self.bidder_full_name
+            .as_deref()
+            .or(self.high_bidder.as_deref())
+    }
+
     pub(crate) fn time_left(&self) -> u32 {
         self.time_left
     }
@@ -195,6 +207,14 @@ fn push_string(state: &mut LuaState, value: Option<&str>) {
 }
 
 impl AuctionHouse {
+    pub(crate) fn discard_ui_session(&mut self) {
+        self.close();
+        self.replication_scheduled = false;
+        self.browse_scheduled = false;
+        self.search_scheduled = false;
+        self.purchases_scheduled = false;
+    }
+
     pub(crate) fn auctioneer(&self) -> Option<u32> {
         self.session.as_ref().map(|session| session.creature_id)
     }
@@ -233,10 +253,150 @@ impl AuctionHouse {
         !self.markets.is_empty()
     }
 
+    pub(crate) fn browse_results(&self, player_name: &str) -> Vec<AuctionBrowseResult> {
+        let Some((session, offers)) = self.session.as_ref().zip(self.active_offers()) else {
+            return Vec::new();
+        };
+        let Some(query) = session.browse.as_ref() else {
+            return Vec::new();
+        };
+        let mut rows = BTreeMap::<ItemSearchKey, AuctionBrowseResult>::new();
+        let term = query.search_string.to_lowercase();
+        for offer in offers.iter().filter(|offer| offer.sale_status == 0) {
+            if !matches_browse_filter(offer, query, &term) {
+                continue;
+            }
+            let key @ (item_id, item_level, item_suffix, battle_pet_species_id) = offer.item_key();
+            let price = match offer.price {
+                Price::Commodity { unit_price } => unit_price,
+                Price::Item { min_bid, buyout } => buyout
+                    .filter(|price| *price != 0)
+                    .unwrap_or(min_bid.max(offer.bid_amount)),
+            } as i64;
+            let row = rows.entry(key).or_insert_with(|| AuctionBrowseResult {
+                auction_id: None,
+                item_id,
+                item_level,
+                item_suffix,
+                battle_pet_species_id,
+                item_name: offer.name.clone(),
+                min_price: price,
+                total_quantity: 0,
+                contains_owner_item: false,
+            });
+            row.min_price = row.min_price.min(price);
+            row.total_quantity += i64::from(offer.quantity);
+            row.contains_owner_item |= offer.owner.as_deref() == Some(player_name);
+        }
+        rows.into_values().collect()
+    }
+
+    pub(crate) fn browse_query(&self) -> Option<&BrowseQuery> {
+        self.session.as_ref()?.browse.as_ref()
+    }
+
+    pub(crate) fn owned_offer(&self, auction_id: i32) -> Option<&Offer> {
+        let market = self.active_market()?;
+        let id = auction_id as u64;
+        if !market.escrow.contains_key(&id) {
+            return None;
+        }
+        market.offers.iter().find(|offer| offer.auction_id == id)
+    }
+
     pub(crate) fn can_cancel(&self, auction_id: i32) -> bool {
         self.active_market()
             .is_some_and(|market| market.escrow.contains_key(&(auction_id as u64)))
     }
+}
+
+fn matches_browse_filter(offer: &Offer, query: &BrowseQuery, term: &str) -> bool {
+    let item = crate::items::get_item(offer.item_id);
+    if !term.is_empty() {
+        let name = offer
+            .name
+            .as_deref()
+            .or_else(|| item.map(|item| item.name))
+            .unwrap_or_default()
+            .to_lowercase();
+        let matches = if query.filters.contains(&BROWSE_EXACT_MATCH) {
+            name == term
+        } else {
+            name.contains(term)
+        };
+        if !matches {
+            return false;
+        }
+    }
+    if query.filters.contains(&BROWSE_USABLE_ONLY) && offer.usable != Some(true) {
+        return false;
+    }
+    if query
+        .filters
+        .iter()
+        .any(|id| BROWSE_QUALITY_FILTERS.contains(id))
+        && !query.filters.contains(&offer.quality.saturating_add(6))
+    {
+        return false;
+    }
+    if let Some(min) = query.min_level
+        && min > 0
+        && item.is_none_or(|item| i32::from(item.required_level) < min)
+    {
+        return false;
+    }
+    if let Some(max) = query.max_level
+        && max > 0
+        && item.is_none_or(|item| i32::from(item.required_level) > max)
+    {
+        return false;
+    }
+    query.item_class_filters.is_empty()
+        || item.is_some_and(|item| {
+            query.item_class_filters.iter().any(|filter| {
+                item.item_class.map(i32::from) == Some(filter.class_id)
+                    && filter
+                        .sub_class_id
+                        .is_none_or(|subclass| item.item_subclass.map(i32::from) == Some(subclass))
+                    && filter
+                        .inventory_type
+                        .is_none_or(|inventory| i32::from(item.inventory_type) == inventory)
+            })
+        })
+}
+
+pub(crate) fn queue_browse(state: &mut LuaState, query: BrowseQuery) -> LuaResult<u32> {
+    let schedule = {
+        let mut sim = borrow_state_mut(state)?;
+        let house = &mut sim.forever_auction;
+        let Some(session) = house.session.as_mut() else {
+            return Ok(0);
+        };
+        session.pending_browse = Some(query);
+        !house.browse_scheduled
+    };
+    if schedule {
+        defer_rust_event(state, publish_browse, "C_AuctionHouse.BrowseResultsReady")?;
+        borrow_state_mut(state)?.forever_auction.browse_scheduled = true;
+    }
+    Ok(0)
+}
+
+fn publish_browse(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let house = &mut sim.forever_auction;
+        house.browse_scheduled = false;
+        let Some(session) = house.session.as_mut() else {
+            return Ok(0);
+        };
+        let Some(query) = session.pending_browse.take() else {
+            return Ok(0);
+        };
+        session.browse = Some(query);
+    }
+    dispatch_event_now(state, "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", &[])?;
+    Ok(0)
 }
 
 pub(crate) fn item_key_info(state: &mut LuaState, key: ItemSearchKey) -> LuaResult<Option<Val>> {
@@ -365,6 +525,8 @@ fn open(state: &mut LuaState) -> LuaResult<u32> {
             creature_id,
             replication_requested: false,
             snapshot: Vec::new(),
+            pending_browse: None,
+            browse: None,
             searches: search::Searches::default(),
             pending_searches: Vec::new(),
             pending_confirmation: None,

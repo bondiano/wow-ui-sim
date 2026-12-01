@@ -81,6 +81,61 @@ fn snapshot_does_not_cross_auctioneer_sessions() {
 }
 
 #[test]
+fn browse_projects_live_lots_by_complete_key_and_ignores_stale_replies() {
+    let env = WowLuaEnv::new().expect("Forever Lua environment");
+    env.exec(r#"
+        A_Admin.SetManualClock(0)
+        A_Admin.SetPlayerName("FixturePlayer")
+        A_Admin.SetAuctionMarket(1, [[
+          [
+            {"auctionId":1,"itemId":2589,"name":"Linen Cloth","quantity":4,"quality":1,
+             "price":{"kind":"commodity","unitPrice":25}},
+            {"auctionId":2,"itemId":2589,"name":"Linen Cloth","quantity":3,"quality":1,
+             "price":{"kind":"commodity","unitPrice":30},"owner":"FixturePlayer"},
+            {"auctionId":3,"itemId":2589,"name":"Linen Cloth","quantity":99,"quality":1,
+             "price":{"kind":"commodity","unitPrice":1},"saleStatus":1},
+            {"auctionId":4,"itemId":954,"name":"Scroll of Strength","itemSuffix":-2,"quantity":1,"quality":2,
+             "price":{"kind":"item","minBid":20}},
+            {"auctionId":5,"itemId":954,"name":"Scroll of Strength","itemSuffix":-3,"quantity":1,"quality":2,
+             "price":{"kind":"item","minBid":30,"buyout":90}}
+          ]
+        ]])
+        A_Admin.SetAuctionMarket(2, '[]')
+        A_Admin.OpenAuctionHouse(8670, 1)
+        local api = C_AuctionHouse
+        local delivered = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+        listener:SetScript("OnEvent", function(_, _, ...) assert(select('#', ...) == 0) delivered = delivered + 1 end)
+        A_Admin.SetAuctionThrottleReady(false)
+        api.SendBrowseQuery({ searchString = "linen" })
+        A_Admin.AdvanceTime(0)
+        assert(delivered == 0 and #api.GetBrowseResults() == 0)
+        A_Admin.SetAuctionThrottleReady(true)
+        A_Admin.AdvanceTime(0)
+        local rows = api.GetBrowseResults()
+        assert(delivered == 1 and #rows == 1 and rows[1].itemKey.itemID == 2589)
+        assert(rows[1].minPrice == 25 and rows[1].totalQuantity == 7 and rows[1].containsOwnerItem)
+        api.SendBrowseQuery({ searchString = "SCROLL OF STRENGTH", filters = {5, 8}, sorts = {{sortOrder=0, reverseSort=false}} })
+        assert(#api.GetBrowseResults() == 1)
+        A_Admin.AdvanceTime(0)
+        rows = api.GetBrowseResults()
+        assert(delivered == 2 and #rows == 2 and rows[1].minPrice == 20)
+        assert(rows[1].itemKey.itemSuffix == -2 and rows[2].itemKey.itemSuffix == -3)
+        api.SetFavoriteItem(rows[2].itemKey, true)
+        api.SearchForFavorites({})
+        A_Admin.AdvanceTime(0)
+        rows = api.GetBrowseResults()
+        assert(delivered == 3 and #rows == 1 and rows[1].itemKey.itemSuffix == -3)
+        api.SendBrowseQuery({ searchString = "cloth" })
+        api.CloseAuctionHouse()
+        A_Admin.OpenAuctionHouse(8661, 2)
+        A_Admin.AdvanceTime(0)
+        assert(delivered == 3 and #api.GetBrowseResults() == 0)
+    "#).expect("browse reads only current active-market offers");
+}
+
+#[test]
 fn search_pages_publish_after_hooks_with_exact_lot_keys() {
     let env = WowLuaEnv::new().expect("Forever Lua environment");
     env.exec(r#"
@@ -184,11 +239,18 @@ fn seller_confirmation_settles_one_lot_and_delivers_partial_payout() {
         A_Admin.AdvanceTime(0)
         assert(#created == 1 and GetMoney() == 80 and api.GetNumOwnedAuctions() == 1)
         local id = created[1]
+        local indexed, bulk = api.GetOwnedAuctionInfo(1), api.GetOwnedAuctions()[1]
+        assert(indexed.itemKey.itemID == 2862 and indexed.itemLink:match("item:2862"))
+        assert(bulk.auctionID == indexed.auctionID and bulk.itemLink == indexed.itemLink)
+        api.SendSearchQuery({itemID=2862}, {}, true)
+        A_Admin.AdvanceTime(0)
+        assert(api.GetCommoditySearchResultInfo(2862, 1).quantity == 2)
         local sale = '{"executionId":17,"quantity":1,"gross":500,"cut":25,"depositReturned":10,"deliverySeconds":3}'
         A_Admin.CompleteAuctionSale(1, id, sale)
         A_Admin.CompleteAuctionSale(1, id, sale)
         assert(GetInboxNumItems() == 1 and GetInboxInvoiceInfo(1) == "seller_temp_invoice")
         assert(GetMoney() == 80 and api.GetOwnedAuctionInfo(1).quantity == 1)
+        assert(api.GetCommoditySearchResultInfo(2862, 1).quantity == 1)
         A_Admin.AdvanceTime(2)
         assert(GetInboxInvoiceInfo(1) == "seller_temp_invoice")
         A_Admin.AdvanceTime(1)
@@ -203,9 +265,53 @@ fn seller_confirmation_settles_one_lot_and_delivers_partial_payout() {
         assert(GetMoney() == 565)
         A_Admin.AdvanceTime(57)
         assert(expired == id and api.GetNumOwnedAuctions() == 0)
+        assert(api.GetNumCommoditySearchResults(2862) == 0)
         assert(GetInboxNumItems() == 2 and select(2, GetInboxItem(2, 1)) == 2862)
         TakeInboxItem(2, 1)
         A_Admin.AdvanceTime(0)
         assert(C_Item.GetItemCount(2862) == 1 and GetMoney() == 565)
     "#).expect("seller payout and expiry are applied exactly once");
+}
+
+#[test]
+fn reload_preserves_committed_auction_and_pending_mail_settlement() {
+    let mut env = WowLuaEnv::new().expect("Forever Lua environment");
+    env.exec(r#"
+        A_Admin.SetManualClock(0)
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.SetAuctionMarket(1, '[]')
+        A_Admin.SetAuctionMarketPolicy(1, [[
+            {"sender":"Stormwind Auction House","durationSeconds":[60,120,240],"confirmationRequired":false,
+             "deposits":[{"itemId":2862,"commodity":true,"duration":1,"quantity":2,"copper":20}]}
+        ]])
+        A_Admin.AddBagItem(0, 1, 2862, 2)
+        A_Admin.OpenAuctionHouse(8670, 1)
+        C_AuctionHouse.PostCommodity({bagID=0, slotIndex=1}, 1, 2, 500)
+        A_Admin.AdvanceTime(0)
+        local id = C_AuctionHouse.GetOwnedAuctionInfo(1).auctionID
+        A_Admin.CompleteAuctionSale(1, id, '{"executionId":17,"quantity":1,"gross":500,"cut":25,"depositReturned":10,"deliverySeconds":3}')
+        assert(GetInboxInvoiceInfo(1) == "seller_temp_invoice")
+        A_Admin.AddMail("Vendor", "Refund", "", 15)
+        TakeInboxMoney(2)
+        assert(C_Mail.IsCommandPending() and GetMoney() == 80)
+        ReloadUI()
+    "#).unwrap();
+    assert!(env.service_reload(&mut None).expect("rebuild Forever UI"));
+    env.exec(
+        r#"
+        assert(not UnitExists("npc") and C_AuctionHouse.GetNumOwnedAuctions() == 0)
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 95 and not C_Mail.IsCommandPending())
+        TakeInboxMoney(2)
+        A_Admin.AdvanceTime(3)
+        assert(GetMoney() == 95 and GetInboxInvoiceInfo(1) == "seller")
+        assert(select(5, GetInboxHeaderInfo(1)) == 485)
+        A_Admin.AdvanceTime(57)
+        assert(GetInboxNumItems() == 3 and select(2, GetInboxItem(3, 1)) == 2862)
+        A_Admin.OpenAuctionHouse(8670, 1)
+        assert(C_AuctionHouse.GetNumOwnedAuctions() == 0)
+    "#,
+    )
+    .expect("pending mailbox transfer, seller payout and return survive UI reconstruction");
 }

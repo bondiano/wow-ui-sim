@@ -15,6 +15,8 @@ impl SimState {
         self.discard_ui_callbacks();
         self.discard_addon_runtime();
         self.discard_ui_input();
+        #[cfg(feature = "client-wowforever")]
+        self.discard_economy_ui();
         self.crafting.recipe_favorites = Default::default();
         self.quest_log_selected_map_id = None;
         self.housing.catalog.shown_preview_guids.clear();
@@ -33,6 +35,25 @@ impl SimState {
         self.texture_manager
             .borrow_mut()
             .invalidate_source_generation();
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn discard_economy_ui(&mut self) {
+        use crate::c_api::c_player_interaction_manager::MAIL_INFO_INTERACTION;
+        use crate::c_api::forever_auction::AUCTIONEER_INTERACTION;
+
+        self.active_player_interactions
+            .remove(&MAIL_INFO_INTERACTION);
+        self.active_player_interactions
+            .remove(&AUCTIONEER_INTERACTION);
+        if self.forever_auction.has_markets() {
+            self.forever_auction.discard_ui_session();
+            self.auction_last_browse_query = None;
+            self.auction_queued_browse_query = None;
+            self.auction_commodity_searches.clear();
+            self.auction_item_searches.clear();
+            self.auction_owned.clear();
+        }
     }
 
     fn discard_ui_registries(&mut self) {

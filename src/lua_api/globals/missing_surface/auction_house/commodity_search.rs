@@ -150,6 +150,10 @@ fn c_auction_house_send_browse_query(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn publish_browse_query(state: &mut LuaState, query: BrowseQuery) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return crate::c_api::forever_auction::queue_browse(state, query);
+    }
     borrow_state_mut(state)?.auction_last_browse_query = Some(query);
     // INFERRED server reply timing: the original AuctionHouseFrame fires
     // BrowseSearchStarted after SendBrowseQuery returns, clearing prior results.

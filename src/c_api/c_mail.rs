@@ -71,6 +71,14 @@ fn settle_pending_claim(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn resume_after_ui_reload(state: &mut LuaState) -> LuaResult<()> {
+    if borrow_state(state)?.player.pending_inbox_claim.is_some() {
+        defer_rust_event(state, settle_pending_claim, "C_Mail.ClaimResponse")?;
+    }
+    Ok(())
+}
+
 struct InboxTransfer {
     money_changed: bool,
     bags: BTreeSet<i32>,

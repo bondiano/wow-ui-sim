@@ -1,6 +1,9 @@
 //! Buyer requests against the active Forever market and their mail settlement.
 
-use super::{MAX_EXACT_LUA_INTEGER, Offer, Price};
+use super::{
+    MAX_EXACT_LUA_INTEGER, Offer, Price,
+    search::{SearchChanges, offers_changed},
+};
 use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -90,9 +93,9 @@ enum AuctionError {
 enum Reply {
     Price { unit: u64, total: u64 },
     PriceUnavailable,
-    CommodityPurchased(ItemQuantity),
+    CommodityPurchased(ItemQuantity, Option<SearchChanges>),
     CommodityFailed,
-    ItemPurchased(u64),
+    ItemPurchased(u64, Option<SearchChanges>),
     ItemFailed(AuctionError),
 }
 
@@ -286,10 +289,9 @@ fn apply_request(sim: &mut SimState, session_id: u64, request: Request) -> Optio
             else {
                 return Some(Reply::CommodityFailed);
             };
-            Some(if settle(sim, market_id, &plan).is_ok() {
-                Reply::CommodityPurchased(request)
-            } else {
-                Reply::CommodityFailed
+            Some(match settle(sim, market_id, &plan) {
+                Ok(changes) => Reply::CommodityPurchased(request, changes),
+                Err(_) => Reply::CommodityFailed,
             })
         }
         Request::Buyout {
@@ -305,7 +307,7 @@ fn apply_request(sim: &mut SimState, session_id: u64, request: Request) -> Optio
             });
             let result = plan.and_then(|plan| settle(sim, market_id, &plan));
             Some(match result {
-                Ok(()) => Reply::ItemPurchased(auction_id),
+                Ok(changes) => Reply::ItemPurchased(auction_id, changes),
                 Err(error) => Reply::ItemFailed(error),
             })
         }
@@ -410,8 +412,19 @@ impl Fill {
     }
 }
 
-fn settle(sim: &mut SimState, market_id: u32, plan: &PurchasePlan) -> Result<(), AuctionError> {
+fn settle(
+    sim: &mut SimState,
+    market_id: u32,
+    plan: &PurchasePlan,
+) -> Result<Option<SearchChanges>, AuctionError> {
     let total = i64::try_from(plan.total).map_err(|_| AuctionError::ItemNotAvailable)?;
+    let item_id = plan
+        .fills
+        .first()
+        .ok_or(AuctionError::ItemNotAvailable)?
+        .item
+        .key
+        .0 as u32;
     if sim.player.money < total {
         return Err(AuctionError::NotEnoughMoney);
     }
@@ -436,7 +449,7 @@ fn settle(sim: &mut SimState, market_id: u32, plan: &PurchasePlan) -> Result<(),
     for receipt in receipts {
         sim.player.deliver_inbox_mail(receipt);
     }
-    Ok(())
+    Ok(offers_changed(sim, market_id, item_id))
 }
 
 fn build_receipts(fills: &[Fill]) -> Vec<MailMessage> {
@@ -500,7 +513,7 @@ impl Reply {
             ),
             Self::PriceUnavailable => dispatch_event_now(state, "COMMODITY_PRICE_UNAVAILABLE", &[]),
             Self::CommodityFailed => dispatch_event_now(state, "COMMODITY_PURCHASE_FAILED", &[]),
-            Self::CommodityPurchased(request) => {
+            Self::CommodityPurchased(request, changes) => {
                 dispatch_event_now(state, "PLAYER_MONEY", &[])?;
                 dispatch_event_now(state, "COMMODITY_PURCHASE_SUCCEEDED", &[])?;
                 dispatch_event_now(
@@ -511,16 +524,16 @@ impl Reply {
                         Val::Num(f64::from(request.quantity)),
                     ],
                 )?;
-                dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])
+                notify_purchase_delivery(state, changes)
             }
-            Self::ItemPurchased(auction_id) => {
+            Self::ItemPurchased(auction_id, changes) => {
                 dispatch_event_now(state, "PLAYER_MONEY", &[])?;
                 dispatch_event_now(
                     state,
                     "AUCTION_HOUSE_PURCHASE_COMPLETED",
                     &[Val::Num(auction_id as f64)],
                 )?;
-                dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])
+                notify_purchase_delivery(state, changes)
             }
             Self::ItemFailed(error) => dispatch_event_now(
                 state,
@@ -529,6 +542,14 @@ impl Reply {
             ),
         }
     }
+}
+
+fn notify_purchase_delivery(state: &mut LuaState, changes: Option<SearchChanges>) -> LuaResult<()> {
+    dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
+    if let Some(changes) = changes {
+        changes.notify(state)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

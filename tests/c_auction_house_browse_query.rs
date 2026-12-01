@@ -284,7 +284,9 @@ fn search_for_favorites_fires_browse_results_updated() {
     let script = format!(
         r#"
         {listener}
+        A_Admin.SetManualClock(0)
         C_AuctionHouse.SearchForFavorites({{}})
+        A_Admin.AdvanceTime(0)
         return count
         "#,
         listener = count_listener_for("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"),

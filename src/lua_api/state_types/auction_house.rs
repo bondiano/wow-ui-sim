@@ -8,9 +8,12 @@ pub struct AuctionBrowseResult {
     pub auction_id: Option<i64>,
     pub item_id: i32,
     pub item_level: i32,
+    pub item_suffix: i32,
+    pub battle_pet_species_id: i32,
+    pub item_name: Option<String>,
     /// Seller-posted minimum price in copper.
     pub min_price: i64,
-    pub total_quantity: i32,
+    pub total_quantity: i64,
     pub contains_owner_item: bool,
 }
 

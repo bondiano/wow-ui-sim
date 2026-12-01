@@ -522,6 +522,13 @@ impl WowLuaEnv {
             Rc::clone(&self.state),
             bootstrap_screen,
         )?;
+        #[cfg(feature = "client-wowforever")]
+        if self.bootstrap_kind == BootstrapKind::Reload {
+            let mut lua = self.lua.borrow_mut();
+            let state = lua.state_mut();
+            crate::c_api::c_mail::resume_after_ui_reload(state)?;
+            crate::c_api::forever_auction::sales::resume_after_ui_reload(state)?;
+        }
         self.install_final_runtime_globals();
         if let Some(font_system) = font_system {
             self.set_font_system(font_system);

@@ -1559,32 +1559,6 @@ pub(super) fn build_admin_aura(
     }
 }
 
-/// Build a MailMessage for admin inbox functions.
-pub(crate) fn build_mail(
-    id: u64,
-    sender: String,
-    subject: String,
-    body: String,
-    money: u64,
-    items: Vec<crate::lua_api::state_types::MailAttachment>,
-) -> crate::lua_api::state_types::MailMessage {
-    crate::lua_api::state_types::MailMessage {
-        id,
-        sender,
-        subject,
-        body,
-        money,
-        cod_amount: 0,
-        items,
-        days_left: 30.0,
-        was_read: false,
-        was_returned: false,
-        can_reply: true,
-        is_gm: false,
-        stationery_icon: 0,
-    }
-}
-
 /// Extract a string from the stack, returning a default if nil or absent.
 pub(super) fn opt_string_stack(state: &LuaState, index: i32, default: &str) -> String {
     match crate::lua_bridge::stack_val(state, index) {

@@ -472,16 +472,22 @@ fn has_new_mail_global_reflects_unread_state() {
 #[test]
 fn take_inbox_item_removes_attachment() {
     let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.AddMail("AH", "Won", "", 0, {{item_id=6948, count=1}, {item_id=159, count=5}})
+        TakeInboxItem(1, 1)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
     let result: String = env
         .eval(
             r#"
-            A_Admin.AddMail("AH", "Won", "", 0, {{item_id=6948, count=1}, {item_id=159, count=5}})
-            TakeInboxItem(1, 1)
             -- Should have 1 item left (the second one)
-            local has1 = HasInboxItem(1, 1)
-            local has2 = HasInboxItem(1, 2)
-            if not has1 then return "item1_gone" end
-            if has2 then return "item2_still" end
+            if select(2, GetInboxItem(1, 1)) ~= 159 then return "missing_remaining_item" end
+            if HasInboxItem(1, 2) then return "extra_attachment" end
+            if C_Container.GetContainerItemID(0, 1) ~= 6948 then return "item_not_received" end
             return "ok"
             "#,
         )
@@ -492,19 +498,148 @@ fn take_inbox_item_removes_attachment() {
 #[test]
 fn auto_loot_clears_all() {
     let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(4000)
+        A_Admin.AddMail("AH", "Won", "", 500, {{item_id=6948, count=1}})
+        AutoLootMailItem(1)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
     let result: String = env
         .eval(
             r#"
-            A_Admin.AddMail("AH", "Won", "", 500, {{item_id=6948, count=1}})
-            AutoLootMailItem(1)
             local _, _, _, _, money, _, _, itemCount = GetInboxHeaderInfo(1)
             if money ~= 0 then return "money=" .. tostring(money) end
             if itemCount ~= 0 then return "items=" .. tostring(itemCount) end
+            if GetMoney() ~= 4500 then return "wrong_wallet" end
+            if C_Container.GetContainerItemID(0, 1) ~= 6948 then return "item_not_received" end
             return "ok"
             "#,
         )
         .unwrap();
     assert_eq!(result, "ok", "AutoLootMailItem: {result}");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_seller_claim_uses_original_mail_id_and_settles_after_post_hook() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.AddMail("Sender", "Prior letter", "", 33)
+        A_Admin.AddMail("Auction House", "Auction successful", "", 495, nil, nil, {
+            kind = "seller", itemName = "Rough Sharpening Stone", count = 2,
+            bid = 500, buyout = 500, deposit = 20, consignment = 25,
+        })
+        A_Admin.AddMail("Sender", "Following letter", "", 77)
+        local function fields(...)
+            assert(select('#', ...) == 12, "invoice needs all 12 results")
+            return { ... }
+        end
+        local invoice = fields(GetInboxInvoiceInfo(2))
+        assert(invoice[1] == "seller" and invoice[2] == "Rough Sharpening Stone")
+        assert(invoice[3] == nil and invoice[4] == 500 and invoice[5] == 500)
+        assert(invoice[6] == 20 and invoice[7] == 25 and invoice[8] == 0)
+        assert(invoice[9] == 0 and invoice[10] == 0 and invoice[11] == 2 and invoice[12] == false)
+        assert(select(5, GetInboxText(2)) == true)
+        assert(select('#', GetInboxInvoiceInfo(1)) == 0)
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_MONEY")
+        frame:RegisterEvent("MAIL_SUCCESS")
+        frame:RegisterEvent("MAIL_INBOX_UPDATE")
+        received = {}
+        frame:SetScript("OnEvent", function(_, event)
+            received[#received + 1] = event
+        end)
+        hooksecurefunc("TakeInboxMoney", function(index)
+            observedOriginal = select(5, GetInboxHeaderInfo(index)) == 495
+                and GetMoney() == 100 and C_Mail.IsCommandPending()
+        end)
+        TakeInboxMoney(2)
+        assert(observedOriginal, "sale receipt must remain visible through the post-hook")
+        assert(#received == 0)
+        DeleteMail(1)
+        received = {}
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(not C_Mail.IsCommandPending())
+        assert(GetMoney() == 595)
+        assert(select(5, GetInboxHeaderInfo(1)) == 0)
+        assert(select(5, GetInboxHeaderInfo(2)) == 77)
+        assert(table.concat(received, ",") == "PLAYER_MONEY,MAIL_SUCCESS,MAIL_INBOX_UPDATE")
+        TakeInboxMoney(1)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(GetMoney() == 595 and #received == 3)")
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_auto_loot_is_atomic_and_preserves_variant_link_after_retry() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.ClearInbox()
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(100)
+        for bag = 0, 4 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                A_Admin.AddBagItem(bag, slot, 6948, 1)
+            end
+        end
+        variantLink = "|cffffffff|Hitem:159:0:0:0:0:0:-19|h[Refreshing Spring Water]|h|r"
+        A_Admin.AddMail("Auction House", "Auction won", "", 20, {
+            { item_id = 159, count = 2, hyperlink = variantLink },
+        }, nil, { kind = "buyer", itemName = "Refreshing Spring Water", count = 2, bid = 70 })
+        local qty, link = select(14, GetInboxHeaderInfo(1))
+        assert(qty == 2 and link == variantLink and GetInboxItemLink(1, 1) == variantLink)
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("MAIL_FAILED")
+        listener:RegisterEvent("BAG_UPDATE")
+        listener:RegisterEvent("BAG_UPDATE_DELAYED")
+        notifications = {}
+        listener:SetScript("OnEvent", function(_, event, ...)
+            notifications[#notifications + 1] = event .. ":" .. tostring((...))
+        end)
+        AutoLootMailItem(1)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(GetMoney() == 100 and select(5, GetInboxHeaderInfo(1)) == 20)
+        assert(GetInboxItemLink(1, 1) == variantLink)
+        assert(table.concat(notifications, ",") == "MAIL_FAILED:nil")
+        A_Admin.RemoveBagItem(0, 1)
+        notifications = {}
+        AutoLootMailItem(1)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(GetMoney() == 120 and select(5, GetInboxHeaderInfo(1)) == 0)
+        assert(not HasInboxItem(1, 1))
+        assert(C_Container.GetContainerItemLink(0, 1) == variantLink)
+        assert(C_Container.GetContainerItemInfo(0, 1).stackCount == 2)
+        assert(table.concat(notifications, ",") == "BAG_UPDATE:0,BAG_UPDATE_DELAYED:nil")
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

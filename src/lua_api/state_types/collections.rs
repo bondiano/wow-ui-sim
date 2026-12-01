@@ -670,6 +670,47 @@ pub struct MailAttachment {
     pub item_id: u32,
     pub count: i32,
     pub quality: i32,
+    /// Full item link when the attachment represents a specific item variant.
+    pub hyperlink: Option<String>,
+}
+
+/// Auction invoice variants displayed by the original MailFrame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuctionMailInvoiceKind {
+    Buyer,
+    Seller,
+    PendingSeller,
+}
+
+/// Observed transaction details for the auction invoice in a mail message.
+#[derive(Debug, Clone)]
+pub struct AuctionMailInvoice {
+    pub kind: AuctionMailInvoiceKind,
+    pub item_name: String,
+    pub player_name: Option<String>,
+    /// Gross bid or purchase amount across the entire quantity, in copper.
+    pub bid: u64,
+    pub buyout: u64,
+    pub deposit: u64,
+    pub consignment: u64,
+    pub money_delay: u32,
+    pub eta_hour: u8,
+    pub eta_minute: u8,
+    pub count: u32,
+    pub commerce_auction: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum InboxClaimPart {
+    Money,
+    Attachment(usize),
+    All,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct InboxClaim {
+    pub mail_id: u64,
+    pub part: InboxClaimPart,
 }
 
 /// A mail message in the player's inbox.
@@ -688,6 +729,35 @@ pub struct MailMessage {
     pub can_reply: bool,
     pub is_gm: bool,
     pub stationery_icon: u32,
+    pub invoice: Option<AuctionMailInvoice>,
+}
+
+impl MailMessage {
+    /// Build a new undelivered message with the ordinary inbox defaults.
+    pub fn new(
+        sender: String,
+        subject: String,
+        body: String,
+        money: u64,
+        items: Vec<MailAttachment>,
+    ) -> Self {
+        Self {
+            id: 0,
+            sender,
+            subject,
+            body,
+            money,
+            cod_amount: 0,
+            items,
+            days_left: 30.0,
+            was_read: false,
+            was_returned: false,
+            can_reply: true,
+            is_gm: false,
+            stationery_icon: 0,
+            invoice: None,
+        }
+    }
 }
 
 /// Explicit guild-bank tab snapshot; no tab is supplied by default.

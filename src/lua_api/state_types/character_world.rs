@@ -6,8 +6,9 @@ use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
 use super::collections::{
-    EquippedItem, GreatVaultActivity, HeirloomData, MailAttachment, MailMessage, MailStationery,
-    MountData, PetData, PremadeListing, ToyData, TransmogAppearance, WarbandSceneData,
+    EquippedItem, GreatVaultActivity, HeirloomData, InboxClaim, MailAttachment, MailMessage,
+    MailStationery, MountData, PetData, PremadeListing, ToyData, TransmogAppearance,
+    WarbandSceneData,
 };
 
 /// Computed character stats (base + gear).
@@ -302,6 +303,8 @@ pub struct PlayerState {
     pub pending_spec_change: Option<i32>,
     /// Mail inbox.
     pub inbox: Vec<MailMessage>,
+    /// Claim waiting for the mailbox response tick.
+    pub(crate) pending_inbox_claim: Option<InboxClaim>,
     /// Supplied stationery catalog; empty by simulator scenario default.
     pub stationery_catalog: Vec<MailStationery>,
     /// Selected zero-based catalog index for this session.
@@ -361,6 +364,15 @@ pub struct PlayerState {
 }
 
 impl PlayerState {
+    /// Append a delivered message and assign its stable identity.
+    pub(crate) fn deliver_inbox_mail(&mut self, mut mail: MailMessage) -> u64 {
+        let id = self.next_mail_id;
+        self.next_mail_id = id.checked_add(1).expect("mail identifiers exhausted");
+        mail.id = id;
+        self.inbox.push(mail);
+        id
+    }
+
     /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {

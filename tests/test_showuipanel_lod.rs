@@ -918,3 +918,30 @@ fn inbox_expiry_displays_singular_and_plural_days() {
         assert_eq!(text.trim(), expected);
     }
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mail_frame_claims_the_displayed_auction_payout() {
+    let env = setup_env();
+    env.exec(r#"
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.AddMail("Auction House", "Auction successful", "", 495, nil, nil, {
+            kind = "seller", itemName = "Rough Sharpening Stone", count = 2,
+            bid = 500, buyout = 500, deposit = 20, consignment = 25,
+        })
+        assert(C_AddOns.LoadAddOn("Blizzard_MailFrame"))
+        A_Admin.OpenMailbox()
+        InboxFrame_OnClick(MailItem1Button, 1)
+        assert(OpenMailInvoiceFrame:IsVisible() and OpenMailMoneyButton:IsVisible())
+        assert(OpenMailTransactionAmountMoneyFrame.staticMoney == 495)
+        OpenMailMoneyButton:Click("LeftButton")
+        assert(C_Mail.IsCommandPending() and GetMoney() == 100)
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        assert(GetMoney() == 595)
+        assert(not C_Mail.IsCommandPending())
+        assert(not OpenMailMoneyButton:IsVisible())
+    "#).unwrap();
+}

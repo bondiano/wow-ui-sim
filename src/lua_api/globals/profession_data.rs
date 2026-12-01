@@ -1,6 +1,19 @@
 //! Profession and recipe data for the WoW UI simulator.
 //!
-//! Provides static profession info and Blacksmithing recipes for the crafting panel UI.
+//! Supplies fixture professions and the pinned Forever crafting catalog.
+
+#[cfg(feature = "client-wowforever")]
+mod forever;
+#[cfg(feature = "client-wowforever")]
+pub(crate) use forever::{
+    ForeverRecipe, forever_child_lines, forever_parent_line, forever_recipe,
+    forever_recipe_cast_ms, forever_recipe_description, forever_recipe_focus_name,
+    forever_recipe_item, forever_recipe_requirements, forever_recipe_spell,
+    forever_recipe_tool_name, forever_session_category_ids, forever_session_recipe_ids,
+};
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) use forever::base_line_for_profession as forever_base_line_for_profession;
 
 /// A profession known by the player.
 pub struct ProfessionInfo {
@@ -498,15 +511,16 @@ pub static BLACKSMITHING_RECIPES: &[RecipeEntry] = &[
 ];
 
 pub fn get_profession(profession_id: i32) -> Option<&'static ProfessionInfo> {
-    PROFESSIONS
-        .iter()
-        .find(|p| p.profession_id == profession_id)
+    get_profession_by_skill_line_id(profession_id)
 }
 
 pub fn get_profession_by_skill_line_id(skill_line_id: i32) -> Option<&'static ProfessionInfo> {
-    PROFESSIONS
+    let profession = PROFESSIONS
         .iter()
-        .find(|p| p.skill_line_id == skill_line_id)
+        .find(|p| p.skill_line_id == skill_line_id);
+    #[cfg(feature = "client-wowforever")]
+    let profession = profession.or_else(|| forever::profession(skill_line_id));
+    profession
 }
 
 pub fn get_profession_by_index(index: usize) -> Option<&'static ProfessionInfo> {
@@ -514,14 +528,31 @@ pub fn get_profession_by_index(index: usize) -> Option<&'static ProfessionInfo> 
 }
 
 pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(record) = forever_recipe(recipe_id) {
+        return Some(&record.recipe);
+    }
     BLACKSMITHING_RECIPES
         .iter()
         .find(|r| r.recipe_id == recipe_id)
 }
 
-/// The current recipe catalog contains only Blacksmithing entries.
+/// Return the base profession that owns the recipe.
 pub fn get_profession_for_recipe(recipe_id: i32) -> Option<&'static ProfessionInfo> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(record) = forever_recipe(recipe_id) {
+        return get_profession(record.base_skill_line);
+    }
     get_recipe(recipe_id).and_then(|_| get_profession_by_index(0))
+}
+
+pub(crate) fn recipe_catalog() -> impl Iterator<Item = &'static RecipeEntry> {
+    let fixtures = BLACKSMITHING_RECIPES.iter();
+    #[cfg(feature = "client-wowforever")]
+    let fixtures = fixtures
+        .filter(|recipe| forever_recipe(recipe.recipe_id).is_none())
+        .chain(forever::RECIPES.iter().map(|record| &record.recipe));
+    fixtures
 }
 
 pub fn get_all_recipe_ids() -> Vec<i32> {
@@ -544,6 +575,10 @@ pub fn get_category_ids() -> Vec<i32> {
 }
 
 pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(category) = forever::category(category_id) {
+        return Some(category);
+    }
     RECIPE_CATEGORIES
         .iter()
         .find(|c| c.category_id == category_id)

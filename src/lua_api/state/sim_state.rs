@@ -240,6 +240,8 @@ pub struct SimState {
     pub quest_portrait_state: Option<QuestPortraitState>,
     /// Writable session storage selected before any persisted state is loaded.
     pub session_wtf_path: PathBuf,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) mail_account: Option<crate::c_api::c_mail::account::MailAccount>,
     pub cvars: CVarStorage,
     /// INFERRED helper-result input for the Retail Midnight landing-page unlock; defaults locked.
     pub expansion_landing_page_unlocked: bool,
@@ -1172,7 +1174,12 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) lfd_shortage_offers:
+        HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
     pub tutorial_flags: HashSet<u32>,
@@ -1294,6 +1301,8 @@ pub struct SimState {
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) gathering_loot: crate::lua_api::globals::real::gathering_loot::GatheringLoot,
     pub last_loot_roll_choice: Option<i32>,
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
@@ -1303,6 +1312,8 @@ pub struct SimState {
     pub titles: Vec<String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,
     pub glyph: GlyphState,
@@ -1330,6 +1341,7 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
+    pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,
@@ -1443,6 +1455,8 @@ pub struct SimState {
     pub selected_friend_guid: Option<String>,
     pub auction_browse_results: Vec<AuctionBrowseResult>,
     pub auction_replicate_items: Vec<AuctionReplicateItem>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_auction: crate::c_api::forever_auction::AuctionHouse,
     pub auction_owned: Vec<OwnedAuction>,
     pub auction_bids: Vec<BidAuction>,
     pub auction_item_searches: ::std::collections::HashMap<ItemSearchKey, ItemSearchResults>,
@@ -1458,6 +1472,7 @@ pub struct SimState {
     pub selected_auction_owner: i32,
     pub auction_index: HashMap<i64, AuctionRowInfo>,
     pub commodity_purchase_quote: Option<CommodityPurchaseQuote>,
+    pub(crate) auction_commodity_reply_queued: bool,
     pub auction_throttle_ready: bool,
     pub auction_should_auto_populate_price: bool,
     pub wow_token: WowTokenState,
@@ -1701,7 +1716,7 @@ pub struct SimState {
 }
 
 impl SimState {
-    /// Change class and keep the Camelot class-specific talent configuration in sync.
+    /// Change class and update its forms and Camelot talent configuration.
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         #[cfg(feature = "client-wowforever")]
@@ -1709,7 +1724,11 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(feature = "client-retail")]
+        if changed {
+            self.runes = Default::default();
+        }
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         if changed {
             self.update_class_stances();
         }
@@ -1722,10 +1741,14 @@ impl SimState {
         changed
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn update_class_stances(&mut self) {
-        self.shapeshift_forms =
+        #[cfg(feature = "client-retail")]
+        let forms = super::retail_class_forms(self.player.class_index);
+        #[cfg(feature = "client-wowforever")]
+        let forms =
             super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
+        self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
     }
 

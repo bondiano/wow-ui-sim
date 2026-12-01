@@ -188,8 +188,7 @@ impl Default for CraftingInputs {
 }
 
 fn default_recipe_slots() -> HashMap<i32, Vec<ReagentSlotSchematic>> {
-    profession_data::BLACKSMITHING_RECIPES
-        .iter()
+    profession_data::recipe_catalog()
         .map(|recipe| {
             let slots = recipe
                 .reagents

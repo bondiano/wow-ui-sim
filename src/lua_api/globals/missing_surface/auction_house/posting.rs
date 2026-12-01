@@ -209,6 +209,12 @@ fn c_auction_house_calculate_item_deposit(state: &mut LuaState) -> LuaResult<u32
         state.push(Val::Nil);
         return Ok(1);
     };
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        let value = sales::deposit(state, item_id, PostKind::Item, duration, quantity)?;
+        state.push(value.map_or(Val::Nil, |copper| Val::Num(copper as f64)));
+        return Ok(1);
+    }
     let deposit = deposit_for(item_id, duration, quantity);
     state.push(Val::Num(deposit as f64));
     Ok(1)
@@ -218,12 +224,28 @@ fn c_auction_house_calculate_commodity_deposit(state: &mut LuaState) -> LuaResul
     let item_id = i32::from_stack(state, 1)?;
     let duration = i32::from_stack(state, 2)?;
     let quantity = i32::from_stack(state, 3)?;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        let value = sales::deposit(
+            state,
+            item_id as u32,
+            PostKind::Commodity,
+            duration,
+            quantity,
+        )?;
+        state.push(value.map_or(Val::Nil, |copper| Val::Num(copper as f64)));
+        return Ok(1);
+    }
     let deposit = deposit_for(item_id as u32, duration, quantity);
     state.push(Val::Num(deposit as f64));
     Ok(1)
 }
 
 fn c_auction_house_post_item(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return sales::request_post(state, PostKind::Item);
+    }
     let location = Val::from_stack(state, 1)?;
     let duration = i32::from_stack(state, 2)?;
     let quantity = i32::from_stack(state, 3)?;
@@ -247,6 +269,10 @@ fn c_auction_house_post_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return sales::request_post(state, PostKind::Commodity);
+    }
     let location = Val::from_stack(state, 1)?;
     let duration = i32::from_stack(state, 2)?;
     let quantity = i32::from_stack(state, 3)?;
@@ -269,20 +295,34 @@ fn c_auction_house_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_confirm_post_item(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return sales::confirm_post(state, PostKind::Item);
+    }
     c_auction_house_post_item(state)
 }
 
 fn c_auction_house_confirm_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return sales::confirm_post(state, PostKind::Commodity);
+    }
     c_auction_house_post_commodity(state)
 }
 
 fn c_auction_house_cancel_sell(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    sales::cancel_confirmation(state)?;
     borrow_state_mut(state)?.auction_sell_quote = None;
     Ok(0)
 }
 
 fn c_auction_house_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
     let auction_id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return sales::cancel_auction(state, auction_id as u64);
+    }
     let Some((bid_amount, buyout_amount)) = mark_owned_auction_canceled(state, auction_id)? else {
         return Ok(0);
     };

@@ -5,6 +5,8 @@
 //! `C_AuctionHouse.GetReplicateItemInfo`, and the player-owned auctions
 //! / bids lists.
 
+#[cfg(feature = "client-wowforever")]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, val_to_string};
 use crate::lua_api::state::{
     AuctionBrowseResult, AuctionReplicateItem, AuctionRowInfo, BidAuction,
@@ -33,8 +35,11 @@ pub(super) fn add_auction_browse_result(state: &mut LuaState) -> LuaResult<u32> 
         auction_id,
         item_id,
         item_level,
+        item_suffix: 0,
+        battle_pet_species_id: 0,
+        item_name: None,
         min_price,
-        total_quantity,
+        total_quantity: i64::from(total_quantity),
         contains_owner_item,
     });
     if let Some(auction_id) = auction_id {
@@ -135,26 +140,35 @@ pub(super) fn add_auction_commodity_search_result(state: &mut LuaState) -> LuaRe
     let auction_id = i64::from_stack(state, 4)?;
     let owner = val_to_string(state, Val::from_stack(state, 5)?).unwrap_or_default();
 
-    borrow_state_mut(state)?
+    let lot = CommoditySearchResultInfo {
+        item_id,
+        quantity,
+        unit_price,
+        auction_id,
+        owners: vec![owner],
+        time_left_seconds: 4 * 60 * 60,
+        num_owner_items: 0,
+        contains_owner_item: false,
+        contains_account_item: false,
+    };
+    insert_commodity_lot(state, lot)?;
+    Ok(0)
+}
+
+fn insert_commodity_lot(state: &LuaState, lot: CommoditySearchResultInfo) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let bucket = sim
         .auction_commodity_searches
-        .entry(item_id)
+        .entry(lot.item_id)
         .or_insert_with(|| CommoditySearchResults {
             entries: Vec::new(),
             has_full_results: true,
-        })
-        .entries
-        .push(CommoditySearchResultInfo {
-            item_id,
-            quantity,
-            unit_price,
-            auction_id,
-            owners: vec![owner],
-            time_left_seconds: 4 * 60 * 60,
-            num_owner_items: 0,
-            contains_owner_item: false,
-            contains_account_item: false,
         });
-    Ok(0)
+    let index = bucket
+        .entries
+        .partition_point(|row| row.unit_price <= lot.unit_price);
+    bucket.entries.insert(index, lot);
+    Ok(())
 }
 
 pub(super) fn clear_auction_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {
@@ -174,6 +188,8 @@ pub(super) fn set_auction_throttle_ready(state: &mut LuaState) -> LuaResult<u32>
     if should_dispatch_ready {
         dispatch_event_now(state, AUCTION_HOUSE_THROTTLED_SYSTEM_READY, &[])?;
         dispatch_queued_browse_results(state)?;
+        #[cfg(feature = "client-wowforever")]
+        crate::c_api::forever_auction::search::schedule(state)?;
     }
 
     Ok(0)
@@ -186,6 +202,11 @@ fn dispatch_queued_browse_results(state: &mut LuaState) -> LuaResult<()> {
     };
 
     if let Some(query) = queued_query {
+        #[cfg(feature = "client-wowforever")]
+        if borrow_state(state)?.forever_auction.has_markets() {
+            crate::c_api::forever_auction::queue_browse(state, query)?;
+            return Ok(());
+        }
         borrow_state_mut(state)?.auction_last_browse_query = Some(query);
         dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
     }

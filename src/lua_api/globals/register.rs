@@ -296,7 +296,7 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "merchant-purchases")]
     super::real::merchant_purchases::register_all(lua)?;
     #[cfg(feature = "client-retail")]
     super::real::session_logging::register_all(lua)?;

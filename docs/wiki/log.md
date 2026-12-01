@@ -1,3 +1,15 @@
+## [2026-12-02] implementation | Forever resource gathering, tailoring and character mail
+
+Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters.
+
+## [2026-12-01] implementation | Forever economy
+
+Documented the [recipe, market, and mail inputs](systems/forever-economy.md) and their evidence limits for end-to-end Deepcraft accounting.
+
+## [2026-12-01] investigation | Retail visible UI audit 7
+
+Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-audit6.md) and linked the existing Paladin stance note to the profile-specific roster.
@@ -5,6 +17,9 @@ Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-aud
 ## [2026-11-30] investigation | Retail visibility, color and error audio
 
 Added [Retail consumer selection and evidence limits](investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio) for frame visibility, combat-log colors (R88h138) and vocal error sounds (R88h135).
+## [2026-11-30] investigation | Retail map highlights, LFG incentives and client scenes
+
+[Retail map and service observations](investigations/retail-map-and-service-observations.md) ties three original UI outcomes to Rust model inputs and records the scope of R88h140.
 
 ## [2026-11-30] investigation | Chromie Time title geometry and supplied service panels
 

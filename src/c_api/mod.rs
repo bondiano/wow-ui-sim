@@ -3,8 +3,9 @@
 //! Real/state-backed surfaces live at the root of this module. Intentionally
 //! unsupported compatibility gaps stay isolated under `permanent_shims`.
 
+pub(crate) mod auction_commodity;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-mod auction_result_reads;
+pub(crate) mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -20,6 +21,7 @@ pub mod c_gossip_dialog;
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
+pub(crate) mod c_mail;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
@@ -84,6 +86,8 @@ pub(crate) mod covenant_display;
 pub mod credits;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod currency_list;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_auction;
 pub mod forever_talents;
 pub(crate) mod game_mode;
 pub mod game_mode_display;
@@ -217,6 +221,8 @@ pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_click_bindings_spell;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_client_scene;
 pub mod c_club;
 pub(crate) mod c_club_finder;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -813,6 +819,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    forever_auction::register(state)?;
     color_conversions::register(state)?;
     c_transmog_collection::register_filter_aggregates(state)?;
     Ok(())
@@ -902,6 +910,8 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_character_creation_naming::register(state)?;
     c_character_creation_trial_boost::register(state)?;
     c_ui::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_client_scene::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
 }
 

@@ -87,6 +87,13 @@ fn can_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
     let auction = i32::from_stack(state, 1)?;
     let allowed = {
         let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        if sim.forever_auction.has_markets() {
+            let allowed = sim.forever_auction.can_cancel(auction);
+            drop(sim);
+            state.push(Val::Bool(allowed));
+            return Ok(1);
+        }
         sim.scenario_observations
             .activity_catalog
             .cancelable_auction_ids

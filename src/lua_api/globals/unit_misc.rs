@@ -86,9 +86,16 @@ pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) ->
 
 /// Unit identity lookups accept case-insensitive unit tokens (inferred native behavior).
 pub(crate) fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
-    Ok(Option::<String>::from_stack(state, 1)?
-        .unwrap_or_default()
-        .to_ascii_lowercase())
+    let token = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    Ok(normalize_unit_token(&token).into_owned())
+}
+
+pub(crate) fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
+    if unit.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        unit.to_ascii_lowercase().into()
+    } else {
+        unit.into()
+    }
 }
 
 fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
@@ -289,10 +296,7 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
     }
     match unit {
         "player" => SEEDED_LOCAL_CHARACTER_GUID.to_string(),
-        "npc" => sim
-            .active_merchant_npc()
-            .map(|npc| format!("Creature-0-0-0-0-{}-0000000001", npc.creature_id))
-            .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
+        "npc" => npc_guid(sim),
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
         other => super::unit_api::active_group_member_index(sim, other)
@@ -300,6 +304,16 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
             .or_else(|| party_guid_for_unit(other))
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
+}
+
+fn npc_guid(sim: &crate::lua_api::state::SimState) -> String {
+    let creature_id = sim.active_merchant_npc().map(|npc| npc.creature_id);
+    #[cfg(feature = "client-wowforever")]
+    let creature_id = sim.forever_auction.auctioneer().or(creature_id);
+    creature_id.map_or_else(
+        || UNKNOWN_CREATURE_GUID.to_string(),
+        |id| format!("Creature-0-0-0-0-{id}-0000000001"),
+    )
 }
 
 fn target_guid(sim: &crate::lua_api::state::SimState) -> String {

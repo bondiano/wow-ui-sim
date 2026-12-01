@@ -6,8 +6,14 @@
 
 - [ ] For a modeled recipe, sum each required reagent across its default allocations, then return the smallest whole craft quantity allowed by the bags or modeled currency. The count does not depend on the selected transaction.
 - [ ] A zero amount hides the count. Distinct reagent supplies display distinct counts when the original recipe list rebuilds.
-- **INFERRED** (R88h141): the list uses the simulator's default required allocations. Native handling of bank inventory, alternative quality grades, learning restrictions, cooldowns and the optional recipe level is **UNKNOWN** and not modeled by this contract.
+- **INFERRED** (R88h141) The list uses the simulator's default required allocations. In Forever, it follows the same reagent slot policy as a craft, using character bank materials when `ReagentsFromBankAllowed()` permits them. Native handling of bank inventory, alternative quality grades, learning restrictions, cooldowns and the optional recipe level remains **UNKNOWN**. [Forever execution](forever-crafting-execution.md)
+
+## Selected recipe bulk controls
+
+- [ ] Publish `canCreateMultiple` as a Boolean on known recipe info (Retail, PTR and Forever `TradeSkillUITypesDocumentation.lua:425`). INFERRED (R88h142): Use the declared default `true` for modeled recipes without an overriding capability; do not derive it from bag contents. The original crafting page independently sets the quantity range and Create All text from the selected transaction's count (`Blizzard_ProfessionsCrafting.lua:631–671`).
 
 ## Tests asserting this spec
+
+- `tests/visible_ui_defects.rs`: `retail_professions_show_bulk_controls_for_two_reagent_counts`.
 
 - `tests/forever_audit6_consumers.rs`: `recipe_list_displays_two_bag_limited_counts`.

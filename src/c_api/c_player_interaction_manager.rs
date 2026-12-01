@@ -25,7 +25,9 @@ use rilua::vm::state::LuaState;
 /// `globals/enum_data/game_system.rs` `PLAYER_INTERACTION_TYPE` (position 9
 /// after `None=0`, `TradePartner=1`, ..., `Banker=8`).
 const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
+pub(crate) const MERCHANT_INTERACTION: i32 = 5;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
+pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
@@ -70,9 +72,23 @@ fn clear_interaction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32) -> LuaResult<()> {
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction_type);
+    let was_active = {
+        let mut sim = borrow_state_mut(state)?;
+        #[cfg(feature = "client-wowforever")]
+        if interaction_type == super::forever_auction::AUCTIONEER_INTERACTION
+            && sim.forever_auction.close()
+        {
+            sim.auction_item_searches.clear();
+            sim.auction_commodity_searches.clear();
+            sim.auction_owned.clear();
+            sim.auction_queued_browse_query = None;
+            sim.auction_last_browse_query = None;
+        }
+        if ACTIVE == ClientProfile::WowForever && interaction_type == MERCHANT_INTERACTION {
+            sim.merchant_frame_open = false;
+        }
+        sim.active_player_interactions.remove(&interaction_type)
+    };
     if was_active {
         if let Some(event) = close_event_for_interaction(interaction_type) {
             fire_named_event_state(state, event, &[]);
@@ -96,6 +112,10 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     }
     match interaction_type {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
+        MERCHANT_INTERACTION if ACTIVE == ClientProfile::WowForever => Some("MERCHANT_CLOSED"),
+        MAIL_INFO_INTERACTION if ACTIVE == ClientProfile::WowForever => Some("MAIL_CLOSED"),
+        #[cfg(feature = "client-wowforever")]
+        super::forever_auction::AUCTIONEER_INTERACTION => Some("AUCTION_HOUSE_CLOSED"),
         _ => None,
     }
 }

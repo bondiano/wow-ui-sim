@@ -4,6 +4,7 @@ use crate::lua_api::state::SimState;
 use rilua::{LuaResult, runtime_error};
 use std::collections::BTreeMap;
 
+#[derive(Debug, Clone)]
 pub(crate) struct ReagentDeltas {
     pub items: Vec<(u32, i32)>,
     pub currencies: Vec<(u32, i32)>,
@@ -117,9 +118,12 @@ fn subtract_resource_returns(
     }
     Ok(returns)
 }
-/// INFERRED (R88h141): the list uses the model's default required allocations,
-/// not a selected transaction, optional finishers, or bank inventory.
-fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
+/// INFERRED (R88h141): the list uses the model's default required allocations.
+fn listed_craft_count(
+    sim: &SimState,
+    recipe_id: i32,
+    includes_slot: impl Fn((i32, i32)) -> bool,
+) -> LuaResult<i64> {
     let Some(slots) = sim.crafting.reagents.recipe_slots.get(&recipe_id) else {
         return Ok(0);
     };
@@ -127,7 +131,9 @@ fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
     let count = totals
         .into_iter()
         .filter(|(_, needed)| *needed > 0)
-        .map(|(reagent, needed)| available_quantity(sim, reagent) / i64::from(needed))
+        .map(|(reagent, needed)| {
+            available_quantity_in(sim, reagent, &includes_slot) / i64::from(needed)
+        })
         .min()
         .unwrap_or(0);
     Ok(count.max(0))
@@ -136,25 +142,69 @@ fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
 pub(crate) fn get_craftable_count(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let recipe_id = i32::from_stack(state, 1)?;
-    let count = listed_craft_count(&*crate::lua_api::methods::borrow_state(state)?, recipe_id)?;
+    #[cfg(feature = "client-wowforever")]
+    let from_bank = crate::lua_api::globals::real::bank_reagents::allowed(state)?;
+    let count = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let includes_slot = |slot| {
+            super::crafting_execution::forever::reagent_slot_is_accessible(&sim, slot, from_bank)
+        };
+        #[cfg(not(feature = "client-wowforever"))]
+        let includes_slot = |_| true;
+        listed_craft_count(&sim, recipe_id, includes_slot)?
+    };
     state.push(rilua::Val::Num(count as f64));
     Ok(1)
 }
 
-pub(crate) fn has_resources(sim: &SimState, deltas: &ReagentDeltas) -> bool {
-    deltas
-        .required
-        .iter()
-        .all(|entry| available_quantity(sim, entry.reagent) >= i64::from(entry.quantity))
+/// Forever 71037's professions UI checks whether a recipe can be tracked or repeated.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn has_no_reagent_cost(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::{stack_val, val_to_i32};
+    let original = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let recipe_id = val_to_i32(original, 1)?;
+    let free = crate::lua_api::methods::borrow_state(state)?
+        .crafting
+        .reagents
+        .recipe_slots
+        .get(&recipe_id)
+        .is_some_and(|slots| {
+            !slots.iter().any(|slot| {
+                slot.required && slot.reagents.iter().any(|id| slot.quantity_for(*id) > 0)
+            })
+        });
+    state.push(rilua::Val::Bool(free));
+    Ok(1)
 }
 
-fn available_quantity(sim: &SimState, reagent: CraftingReagent) -> i64 {
+pub(crate) fn has_resources(sim: &SimState, deltas: &ReagentDeltas) -> bool {
+    has_resources_in(sim, deltas, 1, |_| true)
+}
+
+pub(super) fn has_resources_in(
+    sim: &SimState,
+    deltas: &ReagentDeltas,
+    count: i32,
+    includes_slot: impl Fn((i32, i32)) -> bool,
+) -> bool {
+    deltas.required.iter().all(|entry| {
+        available_quantity_in(sim, entry.reagent, &includes_slot)
+            >= i64::from(entry.quantity) * i64::from(count)
+    })
+}
+
+fn available_quantity_in(
+    sim: &SimState,
+    reagent: CraftingReagent,
+    includes_slot: impl Fn((i32, i32)) -> bool,
+) -> i64 {
     match reagent {
         CraftingReagent::Item(id) => sim
             .bag_items
-            .values()
-            .filter(|slot| slot.item_id == id)
-            .map(|slot| i64::from(slot.stack_count))
+            .iter()
+            .filter(|(slot, item)| item.item_id == id && includes_slot(**slot))
+            .map(|(_, item)| i64::from(item.stack_count))
             .sum(),
         CraftingReagent::Currency(id) => sim
             .currency_info

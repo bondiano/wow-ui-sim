@@ -127,6 +127,8 @@ impl WowLuaEnv {
                 super::placed_frames::save(self, manager)?;
             }
         }
+        #[cfg(feature = "client-wowforever")]
+        self.state.borrow().save_mail_account()?;
         Ok(())
     }
 

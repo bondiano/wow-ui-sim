@@ -1,6 +1,12 @@
 //! Profile-aware spell description lookup.
 pub fn get_spell_description(id: u32) -> Option<&'static str> {
     #[cfg(feature = "client-wowforever")]
+    if let Some(description) =
+        crate::lua_api::globals::profession_data::forever_recipe_description(id)
+    {
+        return Some(description);
+    }
+    #[cfg(feature = "client-wowforever")]
     if let Some(description) = crate::c_api::forever_talents::spell_catalog::DESCRIPTIONS.get(&id) {
         return Some(description);
     }

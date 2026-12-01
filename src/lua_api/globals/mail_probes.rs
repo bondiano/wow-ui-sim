@@ -4,11 +4,13 @@
 //! - `HasNewMail()` / `C_Mail.HasNewMail()` — true when any inbox message is
 //!   still unread.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items;
 use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
+use crate::lua_api::state_types::{AuctionMailInvoiceKind, MailAttachment};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -105,8 +107,13 @@ fn attachment_at(
     mail_index: f64,
     attachment_index: f64,
 ) -> Option<crate::lua_api::state_types::MailAttachment> {
+    let mail_index = mailbox_index(mail_index)?;
     let attachment_index = mailbox_index(attachment_index)?;
-    inbox_entry(state, mail_index)?
+    borrow_state(state)
+        .ok()?
+        .player
+        .inbox
+        .get(mail_index)?
         .items
         .get(attachment_index)
         .cloned()
@@ -185,10 +192,18 @@ fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(mail.was_read));
     state.push(Val::Bool(mail.was_returned));
     state.push(Val::Bool(
-        !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0,
+        !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0 || mail.invoice.is_some(),
     ));
     state.push(Val::Bool(mail.can_reply));
     state.push(Val::Bool(mail.is_gm));
+    if ACTIVE == ClientProfile::WowForever {
+        let attachment = mail.items.first();
+        let count = attachment.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
+        state.push(count);
+        let link = attachment.and_then(attachment_link);
+        push_optional_string(state, link.as_deref());
+        return Ok(15);
+    }
     Ok(13)
 }
 
@@ -210,14 +225,21 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(attachment) = attachment_at(state, mail_index, attachment_index) else {
         return Ok(0);
     };
-    match item_link_for_id(attachment.item_id) {
-        Some(link) => {
-            let link = create_string(state, &link);
-            state.push(link);
-        }
-        None => state.push(Val::Nil),
-    }
+    let link = attachment_link(&attachment);
+    push_optional_string(state, link.as_deref());
     Ok(1)
+}
+
+fn attachment_link(attachment: &MailAttachment) -> Option<String> {
+    attachment
+        .hyperlink
+        .clone()
+        .or_else(|| item_link_for_id(attachment.item_id))
+}
+
+fn push_optional_string(state: &mut LuaState, text: Option<&str>) {
+    let value = text.map_or(Val::Nil, |text| create_string(state, text));
+    state.push(value);
 }
 
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -232,13 +254,43 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty_sender);
     state.push(empty_subject);
     state.push(Val::Bool(true));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(mail.invoice.is_some()));
     state.push(Val::Bool(false));
     Ok(6)
 }
 
-fn get_inbox_invoice_info(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
+fn get_inbox_invoice_info(state: &mut LuaState) -> LuaResult<u32> {
+    let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
+    let Some(index) = mailbox_index(raw_index) else {
+        return Ok(0);
+    };
+    let invoice = borrow_state(state)?
+        .player
+        .inbox
+        .get(index)
+        .and_then(|mail| mail.invoice.clone());
+    let Some(invoice) = invoice else {
+        return Ok(0);
+    };
+    let kind = match invoice.kind {
+        AuctionMailInvoiceKind::Buyer => "buyer",
+        AuctionMailInvoiceKind::Seller => "seller",
+        AuctionMailInvoiceKind::PendingSeller => "seller_temp_invoice",
+    };
+    let kind = create_string_static(state, kind);
+    state.push(kind);
+    push_optional_string(state, Some(&invoice.item_name));
+    push_optional_string(state, invoice.player_name.as_deref());
+    state.push(Val::Num(invoice.bid as f64));
+    state.push(Val::Num(invoice.buyout as f64));
+    state.push(Val::Num(invoice.deposit as f64));
+    state.push(Val::Num(invoice.consignment as f64));
+    state.push(Val::Num(f64::from(invoice.money_delay)));
+    state.push(Val::Num(f64::from(invoice.eta_hour)));
+    state.push(Val::Num(f64::from(invoice.eta_minute)));
+    state.push(Val::Num(f64::from(invoice.count)));
+    state.push(Val::Bool(invoice.commerce_auction));
+    Ok(12)
 }
 
 fn has_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -298,13 +350,8 @@ fn get_send_mail_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let Some(attachment) = send_mail_attachment_at(state, raw_index) else {
         return Ok(0);
     };
-    match item_link_for_id(attachment.item_id) {
-        Some(link) => {
-            let link = create_string(state, &link);
-            state.push(link);
-        }
-        None => state.push(Val::Nil),
-    }
+    let link = attachment_link(&attachment);
+    push_optional_string(state, link.as_deref());
     Ok(1)
 }
 
@@ -396,5 +443,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     table_set_rust_fn_static(state, table_ref, "HasInboxMoney", has_inbox_money)?;
     table_set_rust_fn_static(state, table_ref, "GetNumItems", get_num_items)?;
     table_set_rust_fn_static(state, table_ref, "SetOpeningAll", set_opening_all)?;
+    crate::c_api::c_mail::register(state, table_ref)?;
     Ok(())
 }

@@ -6,8 +6,9 @@ use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
 use super::collections::{
-    EquippedItem, GreatVaultActivity, HeirloomData, MailAttachment, MailMessage, MailStationery,
-    MountData, PetData, PremadeListing, ToyData, TransmogAppearance, WarbandSceneData,
+    EquippedItem, GreatVaultActivity, HeirloomData, InboxClaim, MailAttachment, MailMessage,
+    MailStationery, MountData, PetData, PremadeListing, ToyData, TransmogAppearance,
+    WarbandSceneData,
 };
 
 /// Computed character stats (base + gear).
@@ -302,6 +303,8 @@ pub struct PlayerState {
     pub pending_spec_change: Option<i32>,
     /// Mail inbox.
     pub inbox: Vec<MailMessage>,
+    /// Claim waiting for the mailbox response tick.
+    pub(crate) pending_inbox_claim: Option<InboxClaim>,
     /// Supplied stationery catalog; empty by simulator scenario default.
     pub stationery_catalog: Vec<MailStationery>,
     /// Selected zero-based catalog index for this session.
@@ -361,6 +364,15 @@ pub struct PlayerState {
 }
 
 impl PlayerState {
+    /// Append a delivered message and assign its stable identity.
+    pub(crate) fn deliver_inbox_mail(&mut self, mut mail: MailMessage) -> u64 {
+        let id = self.next_mail_id;
+        self.next_mail_id = id.checked_add(1).expect("mail identifiers exhausted");
+        mail.id = id;
+        self.inbox.push(mail);
+        id
+    }
+
     /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
@@ -841,6 +853,13 @@ pub struct LootRollInfo {
     /// WM97 DQ7 ingress: the link is decoded once at ingress. The getter reads this
     /// stored descriptor and never parses link text.
     pub descriptor: Option<crate::c_api::item_descriptor::ItemDescriptor>,
+}
+
+impl LootRollInfo {
+    pub(crate) fn remaining_ms(&self, now: std::time::Instant) -> f64 {
+        let elapsed_ms = now.saturating_duration_since(self.started_at).as_millis();
+        (self.roll_time - elapsed_ms as f64).max(0.0)
+    }
 }
 
 /// A saved equipment ("gear") set surfaced through `C_EquipmentSet`.

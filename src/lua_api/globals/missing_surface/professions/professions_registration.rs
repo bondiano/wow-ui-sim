@@ -67,7 +67,7 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         crate::c_api::crafting_plan::get_craftable_count,
     ),
     ("GetRecraftRemovalWarnings", stub_empty_table),
-    ("GetRemainingRecasts", stub_zero),
+    ("GetRemainingRecasts", remaining_recasts),
     ("IsRecraftItemEquipped", stub_false),
     ("RecraftLimitCategoryValid", stub_true),
     ("CanStoreEnchantInItem", stub_false),
@@ -183,6 +183,13 @@ const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
 pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
     register_namespace_methods(state, table_ref, TRADE_SKILL_METHODS)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "HasNoReagentCost",
+        crate::c_api::crafting_plan::has_no_reagent_cost,
+    )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_legacy_trade_skill_globals(state)?;
     Ok(())
@@ -269,6 +276,17 @@ fn stub_true(state: &mut LuaState) -> LuaResult<u32> {
 fn stub_zero(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
+}
+
+fn remaining_recasts(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    {
+        crate::c_api::crafting_execution::forever::remaining_recasts(state)
+    }
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        stub_zero(state)
+    }
 }
 
 fn stub_empty_table(state: &mut LuaState) -> LuaResult<u32> {

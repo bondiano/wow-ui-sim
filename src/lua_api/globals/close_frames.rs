@@ -52,11 +52,48 @@ define_close_verb!(
     guild_bank_frame_open,
     "GUILDBANKFRAME_CLOSED"
 );
+#[cfg(not(feature = "client-wowforever"))]
 define_close_verb!(close_merchant, merchant_frame_open, "MERCHANT_CLOSED");
+
+#[cfg(feature = "client-wowforever")]
+fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_player_interaction_manager::{
+        MERCHANT_INTERACTION, clear_interaction_type,
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if sim
+        .active_player_interactions
+        .contains(&MERCHANT_INTERACTION)
+    {
+        drop(sim);
+        clear_interaction_type(state, MERCHANT_INTERACTION)?;
+    } else if sim.merchant_frame_open {
+        sim.merchant_frame_open = false;
+        drop(sim);
+        push_event(state, "MERCHANT_CLOSED")?;
+    }
+    Ok(0)
+}
 define_close_verb!(close_tabard_creation, tabard_frame_open, "TABARD_CANCELED");
 define_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
 define_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
+#[cfg(not(feature = "client-wowforever"))]
 define_close_verb!(close_loot, loot_frame_open, "LOOT_CLOSED");
+
+#[cfg(feature = "client-wowforever")]
+fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.loot_frame_open {
+        // The original LootFrame calls CloseLoot again from its OnHide.
+        return Ok(0);
+    }
+    sim.loot_frame_open = false;
+    sim.loot_slots.clear();
+    sim.gathering_loot.clear_source();
+    drop(sim);
+    push_event(state, "LOOT_CLOSED")?;
+    Ok(0)
+}
 define_close_verb!(
     close_guild_registrar,
     guild_registrar_open,

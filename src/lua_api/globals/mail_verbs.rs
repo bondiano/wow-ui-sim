@@ -20,13 +20,14 @@
 //! Registered from `register_tail_globals` after `missing_surface` so the
 //! Rust impls overwrite any pre-existing stub_nil entries.
 
+use crate::c_api::c_mail::request_claim;
+use crate::c_api::c_player_interaction_manager::{MAIL_INFO_INTERACTION, clear_interaction_type};
 use crate::event::Event;
-use crate::lua_api::globals::admin::build_mail;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
-use crate::lua_api::state_types::{CursorInfo, MailAttachment, MailMessage};
+use crate::lua_api::state_types::{CursorInfo, InboxClaimPart, MailAttachment, MailMessage};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -79,6 +80,10 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let body = opt_string(state, 3).unwrap_or_default();
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.mail_account.is_some() {
+        return crate::c_api::c_mail::account::request_send(state, &recipient, subject, body);
+    }
 
     {
         let mut st = borrow_state_mut(state)?;
@@ -86,11 +91,9 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         let money = std::mem::take(&mut st.player.send_mail_money);
         let cod = std::mem::take(&mut st.player.send_mail_cod);
 
-        let id = st.player.next_mail_id;
-        st.player.next_mail_id = st.player.next_mail_id.saturating_add(1);
-        let mut mail = build_mail(id, recipient, subject, body, money, items);
+        let mut mail = MailMessage::new(recipient, subject, body, money, items);
         mail.cod_amount = cod;
-        st.player.inbox.push(mail);
+        st.player.deliver_inbox_mail(mail);
     }
     push_event(state, "MAIL_SEND_SUCCESS")?;
     push_event(state, "MAIL_INBOX_UPDATE")?;
@@ -149,15 +152,12 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
         }
         let original = st.player.inbox.remove(zero_based);
         let subject = new_subject.unwrap_or_else(|| format!("Fwd: {}", original.subject));
-        let id = st.player.next_mail_id;
-        st.player.next_mail_id = st.player.next_mail_id.saturating_add(1);
-        st.player.inbox.push(build_mail(
-            id,
+        st.player.deliver_inbox_mail(MailMessage::new(
             recipient,
             subject,
-            original.body.clone(),
+            original.body,
             original.money,
-            original.items.clone(),
+            original.items,
         ));
         true
     };
@@ -179,74 +179,32 @@ fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    let (Some(mail_index), Some(attachment_index)) = (stack_i32(state, 1), stack_i32(state, 2))
-    else {
+    let (Some(mail_index), Some(attachment_index)) = (
+        stack_i32(state, 1).and_then(inbox_index),
+        stack_i32(state, 2).and_then(inbox_index),
+    ) else {
         return Ok(0);
     };
-    let changed = {
-        let mut st = borrow_state_mut(state)?;
-        let Some(mail_index) = inbox_index(mail_index) else {
-            return Ok(0);
-        };
-        let Some(attachment_index) = inbox_index(attachment_index) else {
-            return Ok(0);
-        };
-        let Some(mail) = st.player.inbox.get_mut(mail_index) else {
-            return Ok(0);
-        };
-        if attachment_index >= mail.items.len() {
-            return Ok(0);
-        }
-        mail.items.remove(attachment_index);
-        true
-    };
-    if changed {
-        push_event(state, "MAIL_INBOX_UPDATE")?;
-    }
-    Ok(0)
+    request_claim(
+        state,
+        mail_index,
+        InboxClaimPart::Attachment(attachment_index),
+    )
 }
 
 fn auto_loot_mail_item(state: &mut LuaState) -> LuaResult<u32> {
-    clear_inbox_payload_from_stack(state, true)
+    request_payload(state, InboxClaimPart::All)
 }
 
 fn take_inbox_money(state: &mut LuaState) -> LuaResult<u32> {
-    clear_inbox_payload_from_stack(state, false)
+    request_payload(state, InboxClaimPart::Money)
 }
 
-fn clear_inbox_payload_from_stack(state: &mut LuaState, include_items: bool) -> LuaResult<u32> {
-    let Some(mail_index) = stack_i32(state, 1) else {
+fn request_payload(state: &mut LuaState, part: InboxClaimPart) -> LuaResult<u32> {
+    let Some(mail_index) = stack_i32(state, 1).and_then(inbox_index) else {
         return Ok(0);
     };
-    let changed = clear_inbox_mail_payload(state, mail_index, include_items)?;
-    if changed {
-        push_event(state, "MAIL_INBOX_UPDATE")?;
-    }
-    Ok(0)
-}
-
-fn clear_inbox_mail_payload(
-    state: &mut LuaState,
-    mail_index: i32,
-    include_items: bool,
-) -> LuaResult<bool> {
-    let mut st = borrow_state_mut(state)?;
-    let Some(mail_index) = inbox_index(mail_index) else {
-        return Ok(false);
-    };
-    let Some(mail) = st.player.inbox.get_mut(mail_index) else {
-        return Ok(false);
-    };
-    Ok(clear_mail_payload(mail, include_items))
-}
-
-fn clear_mail_payload(mail: &mut MailMessage, include_items: bool) -> bool {
-    let changed = mail.money > 0 || (include_items && !mail.items.is_empty());
-    mail.money = 0;
-    if include_items {
-        mail.items.clear();
-    }
-    changed
+    request_claim(state, mail_index, part)
 }
 
 fn delete_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -258,6 +216,10 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
+        return Ok(0);
+    }
     close_inbox(state)
 }
 
@@ -376,6 +338,7 @@ fn attach_cursor_item_to_send_mail(state: &mut LuaState, slot: Option<usize>) ->
         item_id,
         count: stack_count,
         quality,
+        hyperlink: None,
     });
     st.cursor_item = None;
     true

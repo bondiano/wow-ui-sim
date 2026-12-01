@@ -63,7 +63,10 @@ fn register_loot_slot_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLootSlotLink", get_loot_slot_link)?;
     LuaApiMut::register_function(lua, "GetLootSlotType", get_loot_slot_type)?;
     LuaApiMut::register_function(lua, "LootSlotHasItem", loot_slot_has_item)?;
+    #[cfg(not(feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "LootSlot", loot_slot)?;
+    #[cfg(feature = "client-wowforever")]
+    super::real::gathering_loot::register(lua)?;
     LuaApiMut::register_function(lua, "IsFishingLoot", is_fishing_loot)?;
     LuaApiMut::register_function(lua, "RollOnLoot", roll_on_loot)?;
     LuaApiMut::register_function(lua, "ConfirmLootRoll", confirm_loot_roll)?;
@@ -170,13 +173,10 @@ fn get_loot_roll_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
     let remaining = {
         let sim = borrow_state(state)?;
-        sim.world.loot_rolls.get(&roll_id).map(|roll| {
-            let elapsed_ms = sim
-                .clock_now()
-                .saturating_duration_since(roll.started_at)
-                .as_millis();
-            (roll.roll_time - elapsed_ms as f64).max(0.0)
-        })
+        sim.world
+            .loot_rolls
+            .get(&roll_id)
+            .map(|roll| roll.remaining_ms(sim.clock_now()))
     };
     state.push(Val::Num(remaining.unwrap_or(0.0)));
     Ok(1)
@@ -198,7 +198,7 @@ fn get_active_loot_roll_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn loot_slot_index(state: &mut LuaState) -> LuaResult<Option<usize>> {
+pub(super) fn loot_slot_index(state: &mut LuaState) -> LuaResult<Option<usize>> {
     let slot = i32::from_stack(state, 1)?;
     Ok((slot > 0).then_some((slot - 1) as usize))
 }
@@ -217,7 +217,7 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         LootSlot::Item(item) => items::get_item(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
-        LootSlot::Currency { .. } => None,
+        LootSlot::Currency { .. } | LootSlot::Empty => None,
     };
     let texture = item
         .map(|item| item.icon_file_data_id)
@@ -228,6 +228,10 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let quantity = match &slot {
         LootSlot::Item(item) => item.stack_count.max(1),
         LootSlot::Currency { quantity, .. } => *quantity,
+        LootSlot::Empty => {
+            state.push(Val::Nil);
+            return Ok(1);
+        }
     };
 
     let name = create_string(state, name);
@@ -253,7 +257,7 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
                 .hyperlink
                 .clone()
                 .or_else(|| item_link_for_id(item.item_id)),
-            LootSlot::Currency { .. } => None,
+            LootSlot::Currency { .. } | LootSlot::Empty => None,
         });
     match link {
         Some(link) => {
@@ -273,7 +277,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
     let slot_type = match borrow_state(state)?.loot_slots.get(index) {
         Some(LootSlot::Item(_)) => 1.0,
         Some(LootSlot::Currency { .. }) => 3.0,
-        None => 0.0,
+        Some(LootSlot::Empty) | None => 0.0,
     };
     state.push(Val::Num(slot_type));
     Ok(1)
@@ -281,12 +285,18 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn loot_slot_has_item(state: &mut LuaState) -> LuaResult<u32> {
     let has_item = loot_slot_index(state)?.is_some_and(|index| {
-        borrow_state(state).is_ok_and(|sim| sim.loot_slots.get(index).is_some())
+        borrow_state(state).is_ok_and(|sim| {
+            matches!(
+                sim.loot_slots.get(index),
+                Some(LootSlot::Item(_) | LootSlot::Currency { .. })
+            )
+        })
     });
     state.push(Val::Bool(has_item));
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = loot_slot_index(state)? else {
         return Ok(0);

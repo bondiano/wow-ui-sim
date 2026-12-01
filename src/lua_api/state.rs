@@ -198,6 +198,8 @@ macro_rules! build_empty_sim_state {
             account_cvar_callback_pending: false,
             ui_reloaded: false,
             session_wtf_path: $session_wtf_path,
+            #[cfg(feature = "client-wowforever")]
+            mail_account: None,
             cvars,
             #[cfg(feature = "client-wrath")]
             legacy_gamma: 0.0,
@@ -965,8 +967,12 @@ macro_rules! build_empty_sim_state {
             lfg_role_check: None,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
+            #[cfg(feature = "client-retail")]
+            lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            active_client_scenes: HashSet::new(),
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
@@ -1055,6 +1061,8 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            gathering_loot: Default::default(),
             last_loot_roll_choice: None,
             auction_browse_items: Vec::new(),
             #[cfg(feature = "client-wrath")]
@@ -1069,6 +1077,8 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
+            #[cfg(feature = "client-retail")]
+            runes: Default::default(),
             shapeshift_forms: if cfg!(feature = "client-wowforever") {
                 Vec::new()
             } else {
@@ -1092,6 +1102,7 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
+            map_highlights: HashMap::new(),
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),
@@ -1178,6 +1189,8 @@ macro_rules! build_empty_sim_state {
             selected_friend_guid: None,
             auction_browse_results: default_auction_browse_results(),
             auction_replicate_items: default_auction_replicate_items(),
+            #[cfg(feature = "client-wowforever")]
+            forever_auction: Default::default(),
             auction_owned: Vec::new(),
             auction_bids: Vec::new(),
             auction_item_searches: ::std::collections::HashMap::new(),
@@ -1193,6 +1206,7 @@ macro_rules! build_empty_sim_state {
             selected_auction_owner: 0,
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
+            auction_commodity_reply_queued: false,
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),
@@ -1693,6 +1707,45 @@ fn default_paladin_aura_forms() -> Vec<ShapeshiftForm> {
             is_castable: true,
         })
         .collect()
+}
+
+#[cfg(feature = "client-retail")]
+const TRAVEL_FORM: u32 = 783;
+
+#[cfg(feature = "client-retail")]
+fn retail_class_forms(class_id: i32) -> Vec<ShapeshiftForm> {
+    // INFERRED scenario membership and order. Spell IDs and icons are catalog data.
+    let spells: &[u32] = match class_id {
+        1 => &[386164, 386208, 386196],
+        2 => return default_paladin_aura_forms(),
+        4 => &[1784],
+        11 => &[768, 5487, TRAVEL_FORM],
+        _ => &[],
+    };
+    spells
+        .iter()
+        .copied()
+        .filter_map(retail_class_form)
+        .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
+    // The spellbook catalog records Travel Form's display data under its learned entry.
+    const TRAVEL_FORM_LEARNED_ENTRY: u32 = 159456;
+    let display_id = if spell_id == TRAVEL_FORM {
+        TRAVEL_FORM_LEARNED_ENTRY
+    } else {
+        spell_id
+    };
+    let (name, _, icon) = super::globals::spellbook_data::spell_metadata(display_id)?;
+    Some(ShapeshiftForm {
+        name: name.to_owned(),
+        texture: icon.to_string(),
+        spell_id,
+        is_active: false,
+        is_castable: true,
+    })
 }
 
 fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {

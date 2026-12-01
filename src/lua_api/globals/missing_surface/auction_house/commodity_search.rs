@@ -50,6 +50,11 @@ fn c_auction_house_get_max_commodity_search_result_price(state: &mut LuaState) -
 
 fn c_auction_house_refresh_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if queue_forever_search(state, (item_id, 0, 0, 0), 2)? {
+        return Ok(0);
+    }
+    crate::c_api::auction_commodity::queue_results_received(state, item_id)?;
     dispatch_event_now(
         state,
         COMMODITY_SEARCH_RESULTS_UPDATED,
@@ -60,6 +65,12 @@ fn c_auction_house_refresh_commodity_search_results(state: &mut LuaState) -> Lua
 
 fn c_auction_house_request_more_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.is_open() {
+        let complete = search::request_more(state, SearchKey::Commodity(item_id as u32))?;
+        state.push(Val::Bool(complete));
+        return Ok(1);
+    }
     let already_full = borrow_state(state)?
         .auction_commodity_searches
         .get(&item_id)
@@ -105,6 +116,7 @@ fn push_commodity_search_result_info_table(
             ("unitPrice", Val::Num(entry.unit_price as f64)),
             ("auctionID", Val::Num(entry.auction_id as f64)),
             ("owners", owners),
+            ("totalNumberOfOwners", Val::Num(entry.owners.len() as f64)),
             ("timeLeftSeconds", Val::Num(entry.time_left_seconds as f64)),
             ("numOwnerItems", Val::Num(entry.num_owner_items as f64)),
             ("containsOwnerItem", Val::Bool(entry.contains_owner_item)),
@@ -139,6 +151,10 @@ fn c_auction_house_send_browse_query(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn publish_browse_query(state: &mut LuaState, query: BrowseQuery) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.has_markets() {
+        return crate::c_api::forever_auction::queue_browse(state, query);
+    }
     borrow_state_mut(state)?.auction_last_browse_query = Some(query);
     // INFERRED server reply timing: the original AuctionHouseFrame fires
     // BrowseSearchStarted after SendBrowseQuery returns, clearing prior results.
@@ -203,6 +219,12 @@ fn dispatch_search_query_event(
     item_key_arg: Val,
     side: SearchSide,
 ) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(key) = extract_item_search_key(state, item_key_arg)
+        && queue_forever_search(state, key, 4)?
+    {
+        return Ok(0);
+    }
     if dispatch_throttle_if_pending(state)? {
         return Ok(0);
     }
@@ -216,6 +238,7 @@ fn dispatch_search_query_event(
             COMMODITY_SEARCH_RESULTS_UPDATED,
             &[Val::Num(key.0 as f64)],
         )?;
+        crate::c_api::auction_commodity::queue_results_received(state, key.0)?;
         return Ok(0);
     }
     let has_bucket = bucket_exists(state, side, &key)?;
@@ -226,6 +249,29 @@ fn dispatch_search_query_event(
         dispatch_event_now(state, AUCTION_HOUSE_BROWSE_FAILURE, &[])?;
     }
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn queue_forever_search(
+    state: &mut LuaState,
+    item: ItemSearchKey,
+    levels_slot: i32,
+) -> LuaResult<bool> {
+    if !borrow_state(state)?.forever_auction.is_open() || item.0 <= 0 {
+        return Ok(false);
+    }
+    let minimum_level = Option::<u32>::from_stack(state, levels_slot)?.filter(|&level| level > 0);
+    let maximum_level =
+        Option::<u32>::from_stack(state, levels_slot + 1)?.filter(|&level| level > 0);
+    search::enqueue(
+        state,
+        SearchRequest::Start(SearchQuery {
+            item,
+            minimum_level,
+            maximum_level,
+        }),
+    )?;
+    Ok(true)
 }
 
 fn has_buyer_commodity_bucket(

@@ -26,6 +26,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - Retail: [SetManagedFrameVisibility](../specs/managed-frame-visibility.md) supplies a frame-type decision; [SetGameMessageInfo](../specs/vocal-ui-errors.md) supplies one game-error metadata row.
 - [Gamepad input](gamepad.md) — SetUsingGamepad, GetGamePadCursorControlEnabled
 - [Loot Journal](loot-journal.md) — SetLootJournalItemSets
+- [Forever gathering loot](loot.md) — HarvestNode
 - [Raid locks](raid-locks.md) — SetCompletedEncounters
 - [Kiosk session](kiosk.md) — SetKioskSession
 - [Communities](communities.md) — SetAccountMutedClub, SetClubTypeAllowed, SetDiscordServers, SetDiscordUser
@@ -58,6 +59,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Equipment locks](equipment.md) — SetEquipmentItemLock, ClearEquipmentItemLock
 - [Transmog outfits](transmog-outfits.md) — SetUnlockedOutfitSlots
 - [Economy](economy.md) — SetMoney, SetItemLevel, AddBagItem, RemoveBagItem, SetBagItemDurability, SetEquippedItemGUID
+- [Forever auction house](auction-house.md) — SetAuctionMarket, OpenAuctionHouse, SetAuctionMarketPolicy, CompleteAuctionSale
 - [Bank state](bank.md) — SetBankViewableTypes, SetShouldUsePlayerBagsInBank, SetPurchasedBankTabData
 - [Dye colors](dye-colors.md) — SetDyeColorsForItem
 - [Collections](collections.md) — AddTransmog, RemoveTransmog, SetTransmogAvailability, CollectMount, UncollectMount, CollectPet, UncollectPet, CollectToy, UncollectToy, CollectCampsite, UncollectCampsite, SetAchievementEarned, EarnAchievement

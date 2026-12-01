@@ -51,11 +51,6 @@ fn register_mythic_plus(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wowforever")]
-    let builder = builder.set_function(
-        "AddBuybackItem",
-        crate::lua_api::globals::real::merchant_buyback::add_buyback_item,
-    )?;
     builder
         .set_function("SetQuestCampaignAssociations", supply_campaigns)?
         .set_function("SetCurrencyAccountWide", supply_account_wide_currency)?

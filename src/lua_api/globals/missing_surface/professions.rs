@@ -53,6 +53,16 @@ const PROFESSION_INVENTORY_SLOTS: &[i32] = &[20, 21, 22, 23, 24, 25, 26, 27, 28]
 
 pub(super) fn register_profession_surface(state: &mut LuaState) -> LuaResult<()> {
     register_trade_skill_namespace(state)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        let namespace = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetRecipeRequirements",
+            professions_tables::push_forever_recipe_requirements,
+        )?;
+    }
     crate::c_api::c_trade_skill_filter::register(state)?;
     register_crafting_order_namespace(state)?;
     table_set_rust_fn_static(
@@ -143,7 +153,12 @@ pub(crate) fn open_trade_skill_for_skill_line(
     }
 
     select_profession(state, skill_line_id)?;
-    borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
+    #[cfg(feature = "client-wowforever")]
+    let base_skill_line =
+        profession_data::forever_parent_line(skill_line_id).unwrap_or(skill_line_id);
+    #[cfg(not(feature = "client-wowforever"))]
+    let base_skill_line = skill_line_id;
+    borrow_state_mut(state)?.crafting.active_base_profession_id = Some(base_skill_line);
     ensure_professions_frame_loaded(state);
     fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
     show_professions_frame(state);
@@ -197,6 +212,15 @@ fn c_trade_skill_ui_get_all_profession_trade_skill_lines(state: &mut LuaState) -
 }
 
 fn c_trade_skill_ui_get_all_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    let recipe_ids = borrow_state(state)?
+        .crafting
+        .active_base_profession_id
+        .map_or_else(
+            profession_data::get_all_recipe_ids,
+            profession_data::forever_session_recipe_ids,
+        );
+    #[cfg(not(feature = "client-wowforever"))]
     let recipe_ids = profession_data::get_all_recipe_ids();
     let table = recipe_id_table(state, &recipe_ids);
     state.push(table);
@@ -287,6 +311,15 @@ fn dependent_reagent_table(
 }
 
 fn c_trade_skill_ui_get_categories(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    let category_ids = borrow_state(state)?
+        .crafting
+        .active_base_profession_id
+        .map_or_else(
+            profession_data::get_category_ids,
+            profession_data::forever_session_category_ids,
+        );
+    #[cfg(not(feature = "client-wowforever"))]
     let category_ids = profession_data::get_category_ids();
     for category_id in &category_ids {
         state.push(Val::Num(*category_id as f64));
@@ -327,6 +360,10 @@ fn c_trade_skill_ui_get_profession_skill_line_id(state: &mut LuaState) -> LuaRes
 }
 
 fn profession_skill_line_id(profession_id: i32) -> i32 {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(skill_line) = profession_data::forever_base_line_for_profession(profession_id) {
+        return skill_line;
+    }
     profession_data::PROFESSIONS
         .iter()
         .find(|profession| profession.profession == profession_id)
@@ -437,8 +474,9 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
 
     state.push(name);
     state.push(icon);
-    state.push(Val::Num(profession.skill_level as f64));
-    state.push(Val::Num(profession.max_skill_level as f64));
+    let (rank, max_rank) = professions_tables::profession_ranks(state, profession);
+    state.push(Val::Num(f64::from(rank)));
+    state.push(Val::Num(f64::from(max_rank)));
     state.push(Val::Num(num_spells as f64));
     state.push(Val::Num(spell_offset));
     state.push(Val::Num(profession.skill_line_id as f64));
@@ -586,10 +624,16 @@ fn c_trade_skill_ui_is_recipe_craftable(state: &mut LuaState) -> LuaResult<u32> 
 fn c_trade_skill_ui_is_recipe_in_skill_line(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id = i32::from_stack(state, 1)?;
     let skill_line_id = i32::from_stack(state, 2)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some(record) = profession_data::forever_recipe(recipe_id) {
+        state.push(Val::Bool(
+            skill_line_id == record.base_skill_line || skill_line_id == record.skill_up_line,
+        ));
+        return Ok(1);
+    }
     let in_skill_line = profession_data::get_recipe(recipe_id)
         .and_then(|_| profession_data::get_profession(skill_line_id))
-        .map(|profession| profession.profession == BLACKSMITHING_PROFESSION)
-        .unwrap_or(false);
+        .is_some_and(|profession| profession.profession == BLACKSMITHING_PROFESSION);
     state.push(Val::Bool(in_skill_line));
     Ok(1)
 }
@@ -607,10 +651,11 @@ fn c_trade_skill_ui_get_trade_skill_line(state: &mut LuaState) -> LuaResult<u32>
         selected_profession(state).or_else(|| profession_data::get_profession_by_index(0));
     let (skill_line_id, skill_level, max_skill_level) = profession
         .map(|profession| {
+            let (rank, max_rank) = professions_tables::profession_ranks(state, profession);
             (
-                profession.skill_line_id as f64,
-                profession.skill_level as f64,
-                profession.max_skill_level as f64,
+                f64::from(profession.skill_line_id),
+                f64::from(rank),
+                f64::from(max_rank),
             )
         })
         .unwrap_or((0.0, 0.0, 0.0));

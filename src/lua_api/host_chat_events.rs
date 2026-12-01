@@ -3,7 +3,7 @@
 use super::WowLuaEnv;
 use super::host_chat_inputs::{DiscordChatInfo, HostChatArgument, HostChatMessage};
 use crate::event::EventArg;
-use crate::lua_api::methods::{create_string, create_table, table_set};
+use crate::lua_api::methods::create_string;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, Val};
 
@@ -58,37 +58,7 @@ const DISCORD_INFO_POSITION: usize = 17;
 fn append_discord_info(state: &mut LuaState, arguments: &mut Vec<Val>, info: &DiscordChatInfo) {
     arguments.resize(DISCORD_INFO_POSITION, Val::Nil);
     // INFERRED: the struct is never secret-wrapped, including during lockdown.
-    let table = create_table(state);
-    state.push(table);
-    for (name, text) in [
-        ("globalName", &info.global_name),
-        ("lastOnlineGUID", &info.last_online_guid),
-        ("lastOnlineName", &info.last_online_name),
-        ("forwardedMessage", &info.forwarded_message),
-    ] {
-        let value = create_string(state, text);
-        table_set(state, table, name, value);
-    }
-    table_set(state, table, "userID", Val::Num(info.user_id));
-    table_set(
-        state,
-        table,
-        "type",
-        Val::Num(f64::from(info.display_name_type)),
-    );
-    for (name, flag) in [
-        ("hasAttachment", info.has_attachment),
-        ("hasPoll", info.has_poll),
-        ("hasEmbed", info.has_embed),
-        ("hasSticker", info.has_sticker),
-        ("hasEmoji", info.has_emoji),
-        ("hasError", info.has_error),
-        ("hasForwardedMessage", info.has_forwarded_message),
-        ("fromDiscord", info.from_discord),
-    ] {
-        table_set(state, table, name, Val::Bool(flag));
-    }
-    arguments.push(table);
+    arguments.push(info.push_lua_table(state));
 }
 
 #[cfg(not(feature = "retail-12-1-0"))]

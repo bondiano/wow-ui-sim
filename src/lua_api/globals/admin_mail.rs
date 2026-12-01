@@ -5,10 +5,13 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
-use super::admin::{build_mail, opt_string_stack};
+use super::admin::opt_string_stack;
 use crate::items;
 use crate::lua_api::methods::{borrow_state_mut, table_get};
-use crate::lua_api::state_types::{MailAttachment, MailStationery, MailStationeryTexture};
+use crate::lua_api::state_types::{
+    AuctionMailInvoice, AuctionMailInvoiceKind, MailAttachment, MailMessage, MailStationery,
+    MailStationeryTexture,
+};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, RuntimeError, Val};
@@ -21,7 +24,7 @@ fn invalid_stationery(message: &str) -> LuaError {
     })
 }
 
-fn stationery_string(state: &LuaState, value: Val) -> Option<String> {
+fn owned_lua_string(state: &LuaState, value: Val) -> Option<String> {
     let Val::Str(value) = value else { return None };
     state
         .gc
@@ -32,11 +35,11 @@ fn stationery_string(state: &LuaState, value: Val) -> Option<String> {
 
 fn parse_stationery(state: &mut LuaState, entry: Val) -> LuaResult<MailStationery> {
     let name_value = table_get(state, entry, "name");
-    let name = stationery_string(state, name_value)
+    let name = owned_lua_string(state, name_value)
         .ok_or_else(|| invalid_stationery("name must be a string"))?;
     let texture = match table_get(state, entry, "texture") {
         Val::Str(value) => MailStationeryTexture::Path(
-            stationery_string(state, Val::Str(value))
+            owned_lua_string(state, Val::Str(value))
                 .ok_or_else(|| invalid_stationery("invalid texture"))?,
         ),
         Val::Num(value) if value.is_finite() && value > 0.0 => MailStationeryTexture::FileId(value),
@@ -111,10 +114,12 @@ fn parse_mail_items(state: &mut LuaState, value: Val) -> Vec<MailAttachment> {
                     .map(|item| item.quality as i32)
                     .unwrap_or(1),
             };
+            let hyperlink = table_get(state, *entry, "hyperlink");
             Some(MailAttachment {
                 item_id,
                 count,
                 quality,
+                hyperlink: owned_lua_string(state, hyperlink),
             })
         })
         .collect()
@@ -139,15 +144,88 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
 
-    let mut st = borrow_state_mut(state)?;
-    let id = st.player.next_mail_id;
-    st.player.next_mail_id += 1;
-    let mut mail = build_mail(id, sender, subject, body, money, items);
+    let invoice = match stack_val(state, 7) {
+        Val::Nil => None,
+        record @ Val::Table(_) => Some(parse_auction_invoice(state, record)?),
+        _ => return Err(invalid_invoice("expected an invoice table")),
+    };
+    let mut mail = MailMessage::new(sender, subject, body, money, items);
     if let Some(days) = expiry {
         mail.days_left = days;
     }
-    st.player.inbox.push(mail);
+    if invoice.is_some() {
+        mail.can_reply = false;
+        mail.invoice = invoice;
+    }
+    borrow_state_mut(state)?.player.deliver_inbox_mail(mail);
     Ok(0)
+}
+
+fn invalid_invoice(message: &str) -> LuaError {
+    rilua::runtime_error(format!("A_Admin.AddMail: {message}"))
+}
+
+fn parse_auction_invoice(state: &mut LuaState, record: Val) -> LuaResult<AuctionMailInvoice> {
+    let kind = table_get(state, record, "kind");
+    let kind = match owned_lua_string(state, kind).as_deref() {
+        Some("buyer") => AuctionMailInvoiceKind::Buyer,
+        Some("seller") => AuctionMailInvoiceKind::Seller,
+        Some("seller_temp_invoice") => AuctionMailInvoiceKind::PendingSeller,
+        _ => return Err(invalid_invoice("invalid invoice kind")),
+    };
+    let name = table_get(state, record, "itemName");
+    let item_name = owned_lua_string(state, name)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| invalid_invoice("invoice itemName must be a nonempty string"))?;
+    let player_name = match table_get(state, record, "playerName") {
+        Val::Nil => None,
+        name => Some(
+            owned_lua_string(state, name)
+                .ok_or_else(|| invalid_invoice("invoice playerName must be a string"))?,
+        ),
+    };
+    let commerce_auction = match table_get(state, record, "commerceAuction") {
+        Val::Nil => false,
+        Val::Bool(value) => value,
+        _ => return Err(invalid_invoice("invoice commerceAuction must be a boolean")),
+    };
+    let count = invoice_integer(state, record, "count")?;
+    if count == 0 {
+        return Err(invalid_invoice("invoice count must be positive"));
+    }
+    Ok(AuctionMailInvoice {
+        kind,
+        item_name,
+        player_name,
+        bid: invoice_integer(state, record, "bid")?,
+        buyout: invoice_integer(state, record, "buyout")?,
+        deposit: invoice_integer(state, record, "deposit")?,
+        consignment: invoice_integer(state, record, "consignment")?,
+        money_delay: invoice_integer(state, record, "moneyDelay")?,
+        eta_hour: invoice_integer(state, record, "etaHour")?,
+        eta_minute: invoice_integer(state, record, "etaMin")?,
+        count,
+        commerce_auction,
+    })
+}
+
+fn invoice_integer<T: TryFrom<u64>>(
+    state: &mut LuaState,
+    record: Val,
+    field: &str,
+) -> LuaResult<T> {
+    const MAX_EXACT_LUA_INTEGER: f64 = 9_007_199_254_740_991.0;
+    let error = || invalid_invoice(&format!("invoice {field} must be a nonnegative integer"));
+    let number = match table_get(state, record, field) {
+        Val::Nil => 0,
+        Val::Num(value)
+            if (0.0..=MAX_EXACT_LUA_INTEGER).contains(&value) && value.fract() == 0.0 =>
+        {
+            value as u64
+        }
+        _ => return Err(error()),
+    };
+    T::try_from(number).map_err(|_| error())
 }
 
 pub(super) fn clear_inbox(state: &mut LuaState) -> LuaResult<u32> {
@@ -160,14 +238,11 @@ pub(super) fn set_inbox_count(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     st.player.inbox.clear();
     for i in 0..count {
-        let id = st.player.next_mail_id;
-        st.player.next_mail_id += 1;
         let sender = format!("Player{}", i + 1);
         let subject = format!("Test Mail #{}", i + 1);
         let body = format!("This is test mail message {}.", i + 1);
         st.player
-            .inbox
-            .push(build_mail(id, sender, subject, body, 0, Vec::new()));
+            .deliver_inbox_mail(MailMessage::new(sender, subject, body, 0, Vec::new()));
     }
     Ok(0)
 }

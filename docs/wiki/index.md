@@ -1,3 +1,15 @@
+## [2026-12-02] system | Forever resource gathering, tailoring and character mail
+
+[Forever economy](systems/forever-economy.md#deepcraft-workflows) follows two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character.
+
+## [2026-12-01] system | Forever economy
+
+[Forever crafting, auction and mail](systems/forever-economy.md) lists the inputs needed to replay a real addon purchase, cast, sale, and payout with integer copper accounting.
+
+## [2026-12-01] investigation | Retail visible UI audit 7
+
+[Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 [Camelot visible UI audit 6](investigations/forever-visible-ui-audit6.md) links the original-consumer failures to their producers and records the scope of R88h141 native evidence.
@@ -4776,6 +4788,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 
 | Page | Summary |
 |------|---------|
+| [[forever-economy]] | Pinned recipes, supplied auction policies, typed mail settlement, and the packaged Deepcraft replay |
 | [[layout-system]] | AnchorPoint enum, single/multi-anchor resolution, coordinate systems, SetPoint, cycle detection, and Retail screen clamping with scaled frame insets and shared queued/synchronous resolution |
 | [[rendering-pipeline]] | QuadBatch (60-byte QuadVertex), mipmapped five-tier RGBA GPU atlas plus glyph/BC1/BC3 bindings, WGSL shaders, mask resolution and inferred sliced-mask UV mapping, presentation-only ScrollFrame geometry/clips with traversal-local offset reuse, strata/level sorting, monotonic top-level show segments, alpha propagation, hit testing, [bounded FontString smooth scaling](../specs/fontstring-smooth-scaling.md), inline `|T`/`|A` icons in text |
 | [[widget-system]] | Frame struct (~140 fields), WidgetType enum (18 types), WidgetRegistry storage accounting, lazy boxed model-family state, verified bounded ColorSelect RGB/XML/unchanged-Retail-consumer proof, requested offsets, designated-child ownership, presentation-only ScrollFrame geometry, default children, button text rendering, three-slice pattern, and 3D no-op boundary |
@@ -4892,6 +4905,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[hit-testing]] | HitGrid ordering, event-specific targets, and Forever scroll controls |
 | [[journeys-midnight-empty]] | Journeys tab was empty because current expansion was Midnight but default major-faction data only seeded War Within rows |
 | [[keybinding-system]] | Two Lua tables, key press pipeline, default bindings, Lua API |
+| [[retail-map-and-service-observations]] | Original World Map highlights, Dungeon Finder role incentives, and client scene unit-frame filtering |
 | [[lfd-dungeon-list-empty]] | Dungeons & Raids panel showed empty Specific list: missing `GetLFGLockList` etc., never-fired `LFG_UPDATE_RANDOM_INFO`, header marked `is_random` |
 | [[lfd-role-icon-slowness]] | LFD role icons use small button atlas crops from a 2048x2048 shared LFG prompt BLP; persistent crop caching avoids re-decoding the full source texture for repeated crop requests |
 | [[mask-texture]] | UV computation, flipped coordinate clamping, useAtlasSize default, SmallActionButtonMixin override |

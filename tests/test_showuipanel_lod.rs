@@ -918,3 +918,47 @@ fn inbox_expiry_displays_singular_and_plural_days() {
         assert_eq!(text.trim(), expected);
     }
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mail_frame_claims_the_displayed_auction_payout() {
+    let env = common::forever_game_env();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(0)
+        A_Admin.ClearInbox()
+        A_Admin.SetMoney(100)
+        A_Admin.AddMail("Auction House", "Auction successful", "", 495, nil, nil, {
+            kind = "seller", itemName = "Rough Sharpening Stone", count = 2,
+            bid = 500, buyout = 500, deposit = 20, consignment = 25,
+        })
+        assert(C_AddOns.LoadAddOn("Blizzard_MailFrame"))
+        local opens, closes = 0, 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("MAIL_SHOW")
+        listener:RegisterEvent("MAIL_CLOSED")
+        listener:SetScript("OnEvent", function(_, event, ...)
+            assert(select('#', ...) == 0)
+            if event == "MAIL_SHOW" then opens = opens + 1
+            else closes = closes + 1 end
+        end)
+        A_Admin.OpenMailbox()
+        A_Admin.OpenMailbox()
+        assert(opens == 1 and closes == 0)
+        assert(MailItem1Button:IsVisible() and MailItem1Button.index == 1)
+        MailItem1Button:Click("LeftButton")
+        assert(OpenMailInvoiceFrame:IsVisible() and OpenMailMoneyButton:IsVisible())
+        assert(OpenMailTransactionAmountMoneyFrame.staticMoney == 495)
+        OpenMailMoneyButton:Click("LeftButton")
+        assert(C_Mail.IsCommandPending() and GetMoney() == 100)
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 595)
+        assert(not C_Mail.IsCommandPending())
+        assert(not OpenMailMoneyButton:IsVisible())
+        HideUIPanel(MailFrame)
+        A_Admin.CloseMailbox()
+        assert(not MailFrame:IsShown() and opens == 1 and closes == 1)
+    "#,
+    )
+    .expect("native mail selection, invoice amount and payout");
+}

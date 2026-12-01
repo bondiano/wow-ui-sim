@@ -1,0 +1,150 @@
+{
+  "build": "1.60.1.70707",
+  "recipe_ids": [
+    2149,
+    2152,
+    2329,
+    2385,
+    2538,
+    2657,
+    2659,
+    2660,
+    2662,
+    2963,
+    2964,
+    3275,
+    3304,
+    3918,
+    3920
+  ],
+  "sources": {
+    "SkillLineAbility": {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70707",
+      "bytes": 407320,
+      "sha256": "9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7",
+      "retrieved_utc": "2026-12-01T14:31:52.868181+00:00",
+      "subset": "CraftingSkillLineAbility.csv",
+      "subset_sha256": "fdbb7ce4ee4ee3d68b1d18a90707fb7a59b2d0abc69271b12f7e9c91243f55f1",
+      "subset_rows": 15
+    },
+    "SpellName": {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70707",
+      "bytes": 839852,
+      "sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
+      "retrieved_utc": "2026-12-01T14:31:52.815055+00:00",
+      "subset": "CraftingSpellName.csv",
+      "subset_sha256": "20e7329fbd9e79893b246a16e45a2cf3155f3a016d0c447a23108974abcb10c2",
+      "subset_rows": 15
+    },
+    "Spell": {
+      "url": "https://wago.tools/db2/Spell/csv?build=1.60.1.70707",
+      "bytes": 2215052,
+      "sha256": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
+      "retrieved_utc": "2026-12-01T14:31:53.194683+00:00",
+      "subset": "CraftingSpell.csv",
+      "subset_sha256": "d808846e7c55e243fc478d9601bbb4f89fbc1a2120bf7fb419774a27f79e008c",
+      "subset_rows": 15
+    },
+    "SpellMisc": {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.70707",
+      "bytes": 3036373,
+      "sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "retrieved_utc": "2026-12-01T14:31:53.872133+00:00",
+      "subset": "CraftingSpellMisc.csv",
+      "subset_sha256": "a62341766842ac3f7c32dde840f2180f23ba98fe983a7e12247c3b4d590aaa63",
+      "subset_rows": 15
+    },
+    "SpellEffect": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.70707",
+      "bytes": 3865692,
+      "sha256": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
+      "retrieved_utc": "2026-12-01T14:31:51.746787+00:00",
+      "subset": "CraftingSpellEffect.csv",
+      "subset_sha256": "8b55cad1cf7dc9b0852827fcc5a3aaf9d93b9fc3a68b0c0e7836924e0bc118d1",
+      "subset_rows": 15
+    },
+    "SpellReagents": {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70707",
+      "bytes": 289845,
+      "sha256": "47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d",
+      "subset": "CraftingSpellReagents.csv",
+      "subset_sha256": "4ede7675b7c2c6afca0dcda3dd9a91fd75d4f60a444c480174885a93e9145f52",
+      "subset_rows": 15
+    },
+    "SpellTotems": {
+      "url": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.70707",
+      "bytes": 25403,
+      "sha256": "f7739ac776586cda10a13adfa7de6285d0148c87be34bf635e6bbe8a52facf2a",
+      "retrieved_utc": "2026-12-01T14:31:50.482045+00:00",
+      "subset": "CraftingSpellTotems.csv",
+      "subset_sha256": "b496ce32e6ff2ed2a68836d849efe41ea3908b093802b551cb55ee5f1aefce6c",
+      "subset_rows": 1
+    },
+    "SpellCastingRequirements": {
+      "url": "https://wago.tools/db2/SpellCastingRequirements/csv?build=1.60.1.70707",
+      "bytes": 87057,
+      "sha256": "dcff78a416942a50e81ce26dd577c66fdeb51a14bacfecdd90cc378819609de0",
+      "retrieved_utc": "2026-12-01T14:31:51.804158+00:00",
+      "subset": "CraftingSpellCastingRequirements.csv",
+      "subset_sha256": "d7f2b4c05b6b72898c37ef75e21101d55357c7d7fa991c5d4efe244555bc3486",
+      "subset_rows": 5
+    },
+    "Item": {
+      "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70707",
+      "bytes": 1442543,
+      "sha256": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
+      "retrieved_utc": "2026-12-01T14:31:51.493167+00:00",
+      "subset": "CraftingItem.csv",
+      "subset_sha256": "ba2dfa586ceb8abe521ac8f14688e412909a0cd5756ec8f298873e3a9da5cf09",
+      "subset_rows": 29
+    },
+    "ItemSparse": {
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707",
+      "bytes": 5335758,
+      "sha256": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+      "retrieved_utc": "2026-12-01T14:31:51.584092+00:00",
+      "subset": "CraftingItemSparse.csv",
+      "subset_sha256": "b5c20e1c4742abe499f6f96358a0178fbe5e741fc907f5067c24d8acb50501db",
+      "subset_rows": 29
+    },
+    "SpellFocusObject": {
+      "url": "https://wago.tools/db2/SpellFocusObject/csv?build=1.60.1.70707",
+      "bytes": 6422,
+      "sha256": "e0585e2650c2e7747eba4e62c2c92df7cdbe63122a333157854be2d088cabbe4",
+      "retrieved_utc": "2026-12-01T14:31:52.308041+00:00",
+      "subset": "CraftingSpellFocusObject.csv",
+      "subset_sha256": "efd114814ebb2031e3ade5d9996b5c7cf7e00a1e09c14c12ba918229523ec4e8",
+      "subset_rows": 3
+    },
+    "TotemCategory": {
+      "url": "https://wago.tools/db2/TotemCategory/csv?build=1.60.1.70707",
+      "bytes": 846,
+      "sha256": "8455ad1e7467791ed9b57145f2f30b1ccd761206e535ac9e8576a9612c9a82b1",
+      "subset": "CraftingTotemCategory.csv",
+      "subset_sha256": "4fb1e3350bb5de6069b2240f741688b1207c33d7f7564f5745e2b0f9055a250e",
+      "subset_rows": 1
+    },
+    "SpellCastTimes": {
+      "url": "https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.70707",
+      "bytes": 982,
+      "sha256": "f94e1e3a3495d11af875fd7b007124fdd660a19ba626bc1de00a609da81f25d8",
+      "subset": "CraftingSpellCastTimes.csv",
+      "subset_sha256": "c0eb1d3f003258497718d3427ac3f865792b4ac0ecbc2621dd527c551d1ac460",
+      "subset_rows": 2
+    },
+    "TradeSkillCategory": {
+      "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=1.60.1.70707",
+      "sha256": "96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8",
+      "bytes": 7960,
+      "retrieved_utc": "2026-12-01T14:35:54.892479+00:00",
+      "subset": "CraftingTradeSkillCategory.csv",
+      "subset_sha256": "bea810744e480d3036997a7c10a674a8077c4095a430202e671f62ecedc18aef",
+      "subset_rows": 20
+    },
+    "SkillLine": {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70707",
+      "subset": "../SkillLine.csv",
+      "subset_sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7"
+    }
+  }
+}

@@ -9,3 +9,5 @@ pub mod c_nameplate;
 #[cfg(feature = "retail-12-0-5")]
 pub mod c_photo_sharing_service;
 pub mod c_ui;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod c_wow_survey;

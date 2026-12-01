@@ -150,6 +150,17 @@ pub(crate) fn defer_rust_event(
     dispatch: RustFn,
     label: &'static str,
 ) -> LuaResult<u64> {
+    let fire_at = borrow_state(state)?.clock_now();
+    defer_rust_event_at(state, dispatch, label, fire_at)
+}
+
+/// Queue a host response at a deadline on the simulator clock.
+pub(crate) fn defer_rust_event_at(
+    state: &mut LuaState,
+    dispatch: RustFn,
+    label: &'static str,
+    fire_at: Instant,
+) -> LuaResult<u64> {
     let callback = Val::Function(
         state
             .gc
@@ -160,12 +171,9 @@ pub(crate) fn defer_rust_event(
     let app = state
         .app_data::<WowLuaAppData>()
         .ok_or_else(|| runtime_error("missing WowLuaAppData"))?;
-    let (owner_addon, fire_at) = {
+    let owner_addon = {
         let sim = app.sim_state.borrow();
-        (
-            sim.loading_addon_index.or(sim.executing_addon_index),
-            sim.clock_now(),
-        )
+        sim.loading_addon_index.or(sim.executing_addon_index)
     };
     enqueue_rust_event_timer(&app, id, owner_addon, fire_at);
     Ok(id)

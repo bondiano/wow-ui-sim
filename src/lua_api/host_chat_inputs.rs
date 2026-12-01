@@ -16,26 +16,7 @@ pub struct HostChatMessage {
     pub discord_info: DiscordChatInfo,
 }
 
-/// `DiscordChatInfo` (DiscordConstantsDocumentation.lua). `user_id == 0`
-/// marks a message that did not originate from Discord.
-#[derive(Clone, Debug, Default)]
-pub struct DiscordChatInfo {
-    pub user_id: f64,
-    pub global_name: String,
-    /// `Enum.DiscordDisplayNameType`.
-    pub display_name_type: i32,
-    pub last_online_guid: String,
-    pub last_online_name: String,
-    pub has_attachment: bool,
-    pub has_poll: bool,
-    pub has_embed: bool,
-    pub has_sticker: bool,
-    pub has_emoji: bool,
-    pub has_error: bool,
-    pub has_forwarded_message: bool,
-    pub forwarded_message: String,
-    pub from_discord: bool,
-}
+pub use super::discord_chat_info::DiscordChatInfo;
 
 pub struct HostChatArgument {
     pub value: EventArg,

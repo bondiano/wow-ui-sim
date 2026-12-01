@@ -3,18 +3,23 @@
 //! These belong under `A_Admin` because they drive test/simulator state. They
 //! must not leak as WoW globals.
 
+use crate::c_api::c_player_interaction_manager::{MAIL_INFO_INTERACTION, clear_interaction_type};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction_type = player_interaction_type("MailInfo");
-    borrow_state_mut(state)?
+    let interaction_type = MAIL_INFO_INTERACTION;
+    let opened = borrow_state_mut(state)?
         .active_player_interactions
         .insert(interaction_type);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    if ACTIVE == ClientProfile::WowForever && !opened {
+        return Ok(0);
+    }
+    if ACTIVE == ClientProfile::Wrath {
         fire_named_event_state(state, "MAIL_SHOW", &[]);
     } else {
         fire_named_event_state(
@@ -22,6 +27,13 @@ pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
             "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
             &[Val::Num(interaction_type as f64)],
         );
+        if ACTIVE == ClientProfile::WowForever
+            && borrow_state(state)?
+                .active_player_interactions
+                .contains(&interaction_type)
+        {
+            fire_named_event_state(state, "MAIL_SHOW", &[]);
+        }
     }
     Ok(0)
 }
@@ -67,12 +79,16 @@ fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
 }
 
 pub(super) fn close_mailbox(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction_type = player_interaction_type("MailInfo");
+    let interaction_type = MAIL_INFO_INTERACTION;
+    if ACTIVE == ClientProfile::WowForever {
+        clear_interaction_type(state, interaction_type)?;
+        return Ok(0);
+    }
     let was_active = borrow_state_mut(state)?
         .active_player_interactions
         .remove(&interaction_type);
     if was_active {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        if ACTIVE == ClientProfile::Wrath {
             fire_named_event_state(state, "MAIL_CLOSED", &[]);
         } else {
             fire_named_event_state(
@@ -97,6 +113,9 @@ pub(super) fn player_interaction_type(name: &str) -> i32 {
 mod tests {
     #[test]
     fn mail_info_interaction_type_matches_retail_ordinal() {
-        assert_eq!(super::player_interaction_type("MailInfo"), 17);
+        assert_eq!(
+            super::player_interaction_type("MailInfo"),
+            super::MAIL_INFO_INTERACTION
+        );
     }
 }

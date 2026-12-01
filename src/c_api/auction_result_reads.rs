@@ -29,17 +29,37 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn replicate_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.auction_replicate_items.len();
+    let count = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let rows = sim.forever_auction.snapshot().map(<[_]>::len);
+        #[cfg(not(feature = "client-wowforever"))]
+        let rows = None;
+        rows.unwrap_or(sim.auction_replicate_items.len())
+    };
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 fn replicate_link(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let link = borrow_state(state)?
-        .auction_replicate_items
-        .get(index)
-        .and_then(|row| row.item_link.clone());
+    let link = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let published = sim
+            .forever_auction
+            .snapshot()
+            .map(|rows| rows.get(index).and_then(|row| row.item_link()));
+        #[cfg(not(feature = "client-wowforever"))]
+        let published = None;
+        published
+            .unwrap_or_else(|| {
+                sim.auction_replicate_items
+                    .get(index)
+                    .and_then(|row| row.item_link.as_deref())
+            })
+            .map(str::to_owned)
+    };
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
@@ -47,16 +67,31 @@ fn replicate_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn replicate_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let time = borrow_state(state)?
-        .auction_replicate_items
-        .get(index)
-        .map_or(0, |row| row.time_left);
+    let time = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let published = sim
+            .forever_auction
+            .snapshot()
+            .map(|rows| rows.get(index).map_or(0, |row| row.time_left()));
+        #[cfg(not(feature = "client-wowforever"))]
+        let published: Option<u32> = None;
+        published.unwrap_or_else(|| {
+            sim.auction_replicate_items
+                .get(index)
+                .map_or(0, |row| row.time_left)
+        })
+    };
     state.push(Val::Num(f64::from(time)));
     Ok(1)
 }
 
 fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.snapshot().is_some() {
+        return Ok(0);
+    }
     let pet = borrow_state(state)?
         .auction_replicate_items
         .get(index)
@@ -69,25 +104,47 @@ fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn item_key(state: &mut LuaState, item: i32, level: i32) -> Val {
-    // Same item-key defaults as the existing indexed auction reads.
+fn item_key(state: &mut LuaState, (item, level, suffix, species): (i32, i32, i32, i32)) -> Val {
     create_table_with_fields(
         state,
         &[
             ("itemID", Val::Num(f64::from(item))),
             ("itemLevel", Val::Num(f64::from(level))),
-            ("itemSuffix", Val::Num(0.0)),
-            ("battlePetSpeciesID", Val::Num(0.0)),
+            ("itemSuffix", Val::Num(f64::from(suffix))),
+            ("battlePetSpeciesID", Val::Num(f64::from(species))),
         ],
     )
 }
 
-fn owned_row(state: &mut LuaState, row: &OwnedAuction) -> Val {
-    let key = item_key(state, row.item_id, row.item_level);
+pub(crate) fn owned_row(state: &mut LuaState, row: &OwnedAuction) -> Val {
+    let default = ((row.item_id, row.item_level, 0, 0), None, None);
+    #[cfg(feature = "client-wowforever")]
+    let (key, link, bidder) = borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            let offer = sim.forever_auction.owned_offer(row.auction_id)?;
+            Some((
+                offer.item_key(),
+                offer.item_link().map(str::to_owned),
+                offer.bidder().map(str::to_owned),
+            ))
+        })
+        .unwrap_or(default);
+    #[cfg(not(feature = "client-wowforever"))]
+    let (key, link, bidder): (_, Option<String>, Option<String>) = default;
+    let key = item_key(state, key);
+    let link = link
+        .as_deref()
+        .map_or(Val::Nil, |link| create_string(state, link));
+    let bidder = bidder
+        .as_deref()
+        .map_or(Val::Nil, |name| create_string(state, name));
     create_table_with_fields(
         state,
         &[
             ("itemKey", key),
+            ("itemLink", link),
+            ("bidder", bidder),
             ("auctionID", Val::Num(f64::from(row.auction_id))),
             ("status", Val::Num(f64::from(row.status))),
             ("quantity", Val::Num(f64::from(row.quantity))),
@@ -100,7 +157,7 @@ fn owned_row(state: &mut LuaState, row: &OwnedAuction) -> Val {
 }
 
 fn bid_row(state: &mut LuaState, row: &BidAuction) -> Val {
-    let key = item_key(state, row.item_id, row.item_level);
+    let key = item_key(state, (row.item_id, row.item_level, 0, 0));
     let bidder = row
         .bidder
         .as_deref()

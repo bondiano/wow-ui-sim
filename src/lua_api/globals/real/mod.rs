@@ -63,6 +63,8 @@ pub mod frame_level_helpers;
 pub(crate) mod game_clock;
 #[cfg(feature = "client-retail")]
 pub(crate) mod game_message_info;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod gathering_loot;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -143,6 +145,8 @@ pub(crate) mod legacy_sound;
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
+#[cfg(feature = "client-retail")]
+pub(crate) mod lfd_role_shortage;
 pub mod lfg_role_check;
 pub mod locale_info;
 pub mod loot_method;
@@ -157,7 +161,7 @@ pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "merchant-purchases")]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;
@@ -223,6 +227,8 @@ pub(crate) mod region;
 pub(crate) mod release_timer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
+#[cfg(feature = "client-retail")]
+pub(crate) mod runes;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
 #[cfg(feature = "client-retail")]

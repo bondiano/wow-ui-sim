@@ -103,7 +103,7 @@ const AUCTION_HOUSE_METHODS: &[(&'static str, AuctionHouseMethod)] = &[
     ),
     (
         "GetQuoteDurationRemaining",
-        c_auction_house_get_quote_duration_remaining,
+        crate::c_api::auction_commodity::quote_duration_remaining,
     ),
     (
         "GetNumItemSearchResults",
@@ -201,15 +201,15 @@ const AUCTION_HOUSE_METHODS: &[(&'static str, AuctionHouseMethod)] = &[
     ),
     (
         "StartCommoditiesPurchase",
-        purchases::c_auction_house_start_commodities_purchase,
+        crate::c_api::auction_commodity::start_purchase,
     ),
     (
         "ConfirmCommoditiesPurchase",
-        purchases::c_auction_house_confirm_commodities_purchase,
+        crate::c_api::auction_commodity::confirm_purchase,
     ),
     (
         "CancelCommoditiesPurchase",
-        purchases::c_auction_house_cancel_commodities_purchase,
+        crate::c_api::auction_commodity::cancel_purchase,
     ),
 ];
 
@@ -274,6 +274,21 @@ fn standard_subclass_count(class_id: i32) -> i32 {
 
 fn c_auction_house_get_replicate_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        let snapshot_row = borrow_state(state)?
+            .forever_auction
+            .snapshot()
+            .map(|snapshot| {
+                usize::try_from(index)
+                    .ok()
+                    .and_then(|index| snapshot.get(index))
+                    .cloned()
+            });
+        if let Some(snapshot_row) = snapshot_row {
+            return Ok(snapshot_row.map_or(0, |row| row.push_replication_fields(state)));
+        }
+    }
     let entry = {
         let sim = borrow_state(state)?;
         // Retail uses 0-based indexing here (unlike most Blizzard APIs).
@@ -311,6 +326,17 @@ fn c_auction_house_get_browse_results(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: the supplied market rows are the catalog; browse search text
 // selects its case-insensitive item-name matches without destroying the catalog.
 fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseResult> {
+    #[cfg(feature = "client-wowforever")]
+    if sim.forever_auction.has_markets() {
+        let Some(query) = sim.forever_auction.browse_query() else {
+            return Vec::new();
+        };
+        return apply_browse_selection(
+            sim,
+            sim.forever_auction.browse_results(&sim.player.name),
+            Some(query),
+        );
+    }
     let term = sim
         .auction_last_browse_query
         .as_ref()
@@ -323,7 +349,7 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
         .cloned()
         .collect();
     #[cfg(feature = "client-wowforever")]
-    return apply_browse_selection(sim, rows);
+    return apply_browse_selection(sim, rows, sim.auction_last_browse_query.as_ref());
     #[cfg(not(feature = "client-wowforever"))]
     rows
 }
@@ -332,14 +358,19 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
 fn apply_browse_selection(
     sim: &crate::lua_api::SimState,
     mut rows: Vec<AuctionBrowseResult>,
+    query: Option<&BrowseQuery>,
 ) -> Vec<AuctionBrowseResult> {
-    let Some(query) = &sim.auction_last_browse_query else {
+    let Some(query) = query else {
         return rows;
     };
     if query.favorites_only {
         rows.retain(|row| {
-            sim.auction_favorites
-                .contains(&(row.item_id, row.item_level, 0, 0))
+            sim.auction_favorites.contains(&(
+                row.item_id,
+                row.item_level,
+                row.item_suffix,
+                row.battle_pet_species_id,
+            ))
         });
     }
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
@@ -373,13 +404,15 @@ fn compare_browse_rows(
     Ordering::Equal
 }
 
-#[cfg(feature = "client-wowforever")]
 fn browse_item_name(row: &AuctionBrowseResult) -> &str {
-    items::get_item(row.item_id as u32).map_or("", |item| item.name)
+    row.item_name
+        .as_deref()
+        .or_else(|| items::get_item(row.item_id as u32).map(|item| item.name))
+        .unwrap_or_default()
 }
 
 fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
-    items::get_item(row.item_id as u32).is_some_and(|item| item.name.to_lowercase().contains(term))
+    browse_item_name(row).to_lowercase().contains(term)
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {
@@ -403,6 +436,13 @@ fn c_auction_house_request_more_browse_results(state: &mut LuaState) -> LuaResul
 
 fn c_auction_house_get_item_key_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_key = Val::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some(key) = extract_item_search_key(state, item_key)
+        && let Some(info) = crate::c_api::forever_auction::item_key_info(state, key)?
+    {
+        state.push(info);
+        return Ok(1);
+    }
     let Some(item) = item_from_item_key(state, item_key) else {
         state.push(Val::Nil);
         return Ok(1);
@@ -497,6 +537,8 @@ fn c_auction_house_get_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_close_auction_house(_state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::forever_auction::close(_state)?;
     Ok(0)
 }
 
@@ -543,6 +585,10 @@ fn c_auction_house_get_bid_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_query_owned_auctions(_state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(_state)?.forever_auction.is_open() {
+        return sales::query_owned(_state);
+    }
     // Real WoW would fire OWNED_AUCTIONS_UPDATED; the sim has no
     // back-end query, so it's a no-op — `auction_owned` is whatever
     // `A_Admin.AddOwnedAuction` (or seeded defaults) put there.
@@ -565,7 +611,14 @@ fn c_auction_house_get_owned_auction_info(state: &mut LuaState) -> LuaResult<u32
         .get((index - 1) as usize)
         .cloned();
     let Some(entry) = entry else { return Ok(0) };
-    let owned = push_owned_auction_table(state, &entry);
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let owned = crate::c_api::auction_result_reads::owned_row(state, &entry);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let owned = {
+        let table = push_auction_row_table(state, &entry);
+        table_set_static(state, table, "status", Val::Num(f64::from(entry.status)));
+        table
+    };
     state.push(owned);
     Ok(1)
 }
@@ -617,12 +670,6 @@ fn c_auction_house_get_max_owned_auction_buyout(state: &mut LuaState) -> LuaResu
         |entry: &OwnedAuction| entry.buyout_amount,
         |sim| &sim.auction_owned,
     )
-}
-
-fn push_owned_auction_table(state: &mut LuaState, entry: &OwnedAuction) -> Val {
-    let t = push_auction_row_table(state, entry);
-    table_set_static(state, t, "status", Val::Num(entry.status as f64));
-    t
 }
 
 fn push_bid_auction_table(state: &mut LuaState, entry: &BidAuction) -> Val {
@@ -689,6 +736,7 @@ trait AuctionRow {
     fn time_left_seconds(&self) -> i64;
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 impl AuctionRow for OwnedAuction {
     fn item_id(&self) -> i32 {
         self.item_id

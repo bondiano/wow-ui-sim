@@ -658,6 +658,7 @@ fn scenario_mail(
             item_id,
             count,
             quality: item.quality.into(),
+            hyperlink: None,
         }],
         days_left,
         was_read: false,
@@ -665,6 +666,7 @@ fn scenario_mail(
         can_reply: true,
         is_gm: false,
         stationery_icon: 134327,
+        invoice: None,
     }
 }
 

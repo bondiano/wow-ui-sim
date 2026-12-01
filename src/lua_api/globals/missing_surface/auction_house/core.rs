@@ -15,6 +15,10 @@
 //!   containsOwnerItem, appearanceLink nilable).
 
 use super::super::{ensure_namespace, set_table_array};
+#[cfg(feature = "client-wowforever")]
+use crate::c_api::forever_auction::sales::{self, PostKind};
+#[cfg(feature = "client-wowforever")]
+use crate::c_api::forever_auction::search::{self, SearchKey, SearchQuery, SearchRequest};
 use crate::items;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{

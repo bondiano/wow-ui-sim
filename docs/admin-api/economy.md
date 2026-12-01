@@ -82,7 +82,7 @@ local equipped, bag, pvp = GetAverageItemLevel()
 -- equipped=480
 ```
 
-## Merchant offers and buyback (Retail)
+## Merchant offers and buyback (Retail and WoW Forever)
 
 Implementation: `src/lua_api/globals/real/merchant_purchases.rs`. Offers are
 the rows of `A_Admin.SetMerchantItems`.
@@ -91,7 +91,7 @@ the rows of `A_Admin.SetMerchantItems`.
 
 Opens the merchant interaction (`canRepair` makes it a repair merchant): fires
 `PLAYER_INTERACTION_MANAGER_FRAME_SHOW(Enum.PlayerInteractionType.Merchant)`,
-which shows `MerchantFrame`. `CloseMerchant()` ends it.
+which shows `MerchantFrame`. On Forever an opened merchant also publishes `MERCHANT_SHOW` for addons tracking vendor purchases. `CloseMerchant()` ends the interaction.
 
 ### A_Admin.SetMerchantOfferCost(index, price, itemCosts, currencyCosts)
 

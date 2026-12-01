@@ -59,9 +59,9 @@ use super::admin_encounter::{
     add_loot_item, clear_loot, end_loot_roll, get_last_loot_roll_choice, simulate_boss_kill,
     start_loot_roll,
 };
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-use super::admin_equipment::set_equipped_item_guid;
 use super::admin_equipment::{equip_item, set_equipped_item_durability, unequip_item};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use super::admin_equipment::{set_equipped_item_guid, set_player_block_chance};
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
 use super::admin_interactions::{close_mailbox, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -618,7 +618,9 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("UnequipItem", unequip_item)?
         .set_function("SetEquippedItemDurability", set_equipped_item_durability)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function("SetEquippedItemGUID", set_equipped_item_guid)?;
+    let b = b
+        .set_function("SetEquippedItemGUID", set_equipped_item_guid)?
+        .set_function("SetPlayerBlockChance", set_player_block_chance)?;
     #[cfg(feature = "client-wowforever")]
     let b = b
         .set_function(
@@ -738,6 +740,8 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function("SpendRune", super::real::runes::spend_rune)?;
     b.set_function("SetShiftKeyDown", set_shift_key_down)?
         .set_function("SetControlKeyDown", set_control_key_down)?
         .set_function("SetAltKeyDown", set_alt_key_down)?
@@ -822,6 +826,10 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
 fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_housing_and_pet_battles(b)?;
     let b = register_lfg_services(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = super::real::lfd_role_shortage::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::c_client_scene::register_admin(b)?;
     register_photo_sharing(b)
 }
 
@@ -984,6 +992,8 @@ fn register_mail_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_auction_house_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::forever_auction::register_admin(b)?;
     b.set_function("AddAuctionBrowseResult", add_auction_browse_result)?
         .set_function("ClearAuctionBrowseResults", clear_auction_browse_results)?
         .set_function("AddAuctionItemSearchResult", add_auction_item_search_result)?
@@ -1098,7 +1108,7 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::player_requests::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "merchant-purchases")]
     let b = super::real::merchant_purchases::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
         .set_function("SimulateBossKill", simulate_boss_kill)?
@@ -1111,6 +1121,10 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::crafting_execution::forever::register_admin(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = super::real::gathering_loot::register_admin(b)?;
     let b = b
         .set_function("LearnRecipe", learn_recipe)?
         .set_function("UnlearnRecipe", unlearn_recipe)?
@@ -1157,11 +1171,8 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         feature = "client-wowforever"
     )) && changed
     {
-        // INFERRED host notification: the original SpellBookFrame refreshes
-        // its visible catalogue on SPELLS_CHANGED.
+        // INFERRED host notifications: refresh the original spellbook and stance bar.
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
-    }
-    if cfg!(feature = "client-wowforever") && changed {
         publish_class_bar_updates(state)?;
     }
     Ok(0)
@@ -1169,7 +1180,9 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
 
 fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
-    dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
+    }
     dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])
 }
 
@@ -1554,32 +1567,6 @@ pub(super) fn build_admin_aura(
         is_from_player_or_player_pet: is_helpful,
         dispel_type,
         aura_instance_id: (st.player.buffs.len() + 1) as i32,
-    }
-}
-
-/// Build a MailMessage for admin inbox functions.
-pub(crate) fn build_mail(
-    id: u64,
-    sender: String,
-    subject: String,
-    body: String,
-    money: u64,
-    items: Vec<crate::lua_api::state_types::MailAttachment>,
-) -> crate::lua_api::state_types::MailMessage {
-    crate::lua_api::state_types::MailMessage {
-        id,
-        sender,
-        subject,
-        body,
-        money,
-        cod_amount: 0,
-        items,
-        days_left: 30.0,
-        was_read: false,
-        was_returned: false,
-        can_reply: true,
-        is_gm: false,
-        stationery_icon: 0,
     }
 }
 

@@ -46,6 +46,11 @@ struct Args {
     #[arg(long, value_name = "DIR", global = true)]
     session_wtf_path: Option<PathBuf>,
 
+    /// Share a Forever mail account between selected character logins in the writable session WTF.
+    #[cfg(feature = "client-wowforever")]
+    #[arg(long, requires = "session_wtf_path")]
+    account_mail: bool,
+
     /// Show debug borders and anchor points on all elements
     #[arg(long)]
     debug_elements: bool,
@@ -663,7 +668,7 @@ impl CommandDispatch {
 
 fn dispatch_command(mut dispatch: CommandDispatch) -> Result<(), Box<dyn std::error::Error>> {
     match dispatch.command {
-        Some(Commands::DumpTree { .. }) => dispatch_dump_tree(dispatch),
+        Some(Commands::DumpTree { .. }) => dispatch_dump_tree(dispatch)?,
         #[cfg(feature = "gui")]
         Some(Commands::Screenshot { .. }) => gui_commands::dispatch_screenshot(dispatch)?,
         Some(Commands::LuaErrors) => run_lua_errors(&mut dispatch),
@@ -694,7 +699,7 @@ fn dispatch_command(mut dispatch: CommandDispatch) -> Result<(), Box<dyn std::er
     Ok(())
 }
 
-fn dispatch_dump_tree(mut dispatch: CommandDispatch) {
+fn dispatch_dump_tree(mut dispatch: CommandDispatch) -> wow_ui_sim::Result<()> {
     let Some(Commands::DumpTree {
         filter,
         filter_key,
@@ -721,6 +726,11 @@ fn dispatch_dump_tree(mut dispatch: CommandDispatch) {
             exec_lua_secure: dispatch.exec_lua_secure,
         },
     );
+    #[cfg(feature = "client-wowforever")]
+    if dispatch.env.state().borrow().has_mail_account() {
+        dispatch.env.finalize_session(&mut dispatch.saved_vars)?;
+    }
+    Ok(())
 }
 
 fn run_lua_errors(dispatch: &mut CommandDispatch) {

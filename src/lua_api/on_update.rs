@@ -37,7 +37,7 @@ pub(crate) fn fire_state(
 ) -> crate::Result<OnUpdateStageTimings> {
     #[cfg(feature = "retail-12-0-7")]
     crate::c_api::c_party_info::solo_1207::tick(state)?;
-    super::globals::group_verbs::expire_ready_check(state)?;
+    publish_host_deadlines(state)?;
     let total_started = Instant::now();
     LuaApiMut::gc_stop(state);
     begin_tick(state, elapsed)?;
@@ -56,6 +56,16 @@ pub(crate) fn fire_state(
     super::editbox_update::flush_state_at_host_boundary(state)?;
     timings.total = total_started.elapsed();
     Ok(timings)
+}
+
+fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
+    super::globals::group_verbs::expire_ready_check(state)?;
+    super::globals::real::totems::expire_totems(state)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::admin_encounter::expire_loot_rolls(state)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::runes::expire_runes(state)?;
+    Ok(())
 }
 
 fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
@@ -77,6 +87,10 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::globals::real::loot_specialization::apply_pending(state)?;
     #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::crafting_execution::forever::tick(state)?;
+    #[cfg(feature = "client-wowforever")]
+    super::globals::real::gathering_loot::tick(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;
     {

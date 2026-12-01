@@ -343,6 +343,11 @@ name = "run_tests_cli"
 path = "tests/cli/run_tests.rs"
 
 [[test]]
+name = "screenshot_exec_lua"
+path = "tests/cli/screenshot_exec_lua.rs"
+required-features = ["gui"]
+
+[[test]]
 name = "patch_12_1_7_toc"
 path = "tests/patch_12_1_7_toc.rs"
 

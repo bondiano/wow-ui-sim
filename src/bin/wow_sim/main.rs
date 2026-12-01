@@ -225,6 +225,14 @@ impl Args {
         )
     }
 
+    fn screenshot_exec_lua(&self) -> Result<Option<String>, exec_lua::ExecLuaError> {
+        #[cfg(feature = "gui")]
+        if matches!(self.command, Some(Commands::Screenshot { .. })) {
+            return exec_lua::resolve_exec_lua(self.exec_lua.as_deref());
+        }
+        Ok(None)
+    }
+
     fn run_tests_addon(&self) -> Option<&str> {
         match &self.command {
             Some(Commands::RunTests { addon_name }) => Some(addon_name),
@@ -310,6 +318,8 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
     if args.window_size.is_some() && args.command.is_some() {
         return Err("--window-size is only available when opening the GUI".into());
     }
+    // A standalone screenshot resolves @file against its caller's directory.
+    let screenshot_lua = args.screenshot_exec_lua()?;
     let session_wtf_path = args.resolve_session_wtf_path()?;
     set_cwd_to_exe_dir_for_gui_launch();
     #[cfg(feature = "casc")]
@@ -338,7 +348,12 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(not(feature = "gui"))]
     let (env, _font_system, saved_vars) = init;
 
-    let mut exec_lua = resolve_exec_lua(&args.exec_lua);
+    let mut exec_lua = screenshot_lua.or_else(|| {
+        exec_lua::resolve_exec_lua(args.exec_lua.as_deref()).unwrap_or_else(|error| {
+            eprintln!("{error}");
+            Some(String::new())
+        })
+    });
     if let Some(selection) = selection {
         class_spec::schedule_selection(&env, selection);
         if exec_lua.is_none() {
@@ -399,19 +414,6 @@ fn restart_gc_after_bootstrap(env: &WowLuaEnv) {
         "[Startup] GC restart complete in {:.2?}",
         gc_restart_started.elapsed()
     ));
-}
-
-fn resolve_exec_lua(arg: &Option<String>) -> Option<String> {
-    arg.as_ref().map(|s| {
-        if let Some(path) = s.strip_prefix('@') {
-            std::fs::read_to_string(path).unwrap_or_else(|e| {
-                eprintln!("[exec-lua] Failed to read {path}: {e}");
-                String::new()
-            })
-        } else {
-            s.clone()
-        }
-    })
 }
 
 fn init_sound(env: &WowLuaEnv) {
@@ -546,9 +548,10 @@ fn install_path_settings_hint() -> String {
     wow_ui_sim::install_paths::settings_hint(product)
 }
 
-fn report_fatal_error(error: &dyn std::error::Error) {
+fn report_fatal_error(error: &(dyn std::error::Error + 'static)) {
     eprintln!("{error}");
-    if std::env::var_os("WOW_SIM_NO_ERROR_DIALOG").is_some() {
+    if error.is::<exec_lua::ExecLuaError>() || std::env::var_os("WOW_SIM_NO_ERROR_DIALOG").is_some()
+    {
         return;
     }
     #[cfg(all(windows, feature = "gui"))]
@@ -662,7 +665,7 @@ fn dispatch_command(mut dispatch: CommandDispatch) -> Result<(), Box<dyn std::er
     match dispatch.command {
         Some(Commands::DumpTree { .. }) => dispatch_dump_tree(dispatch),
         #[cfg(feature = "gui")]
-        Some(Commands::Screenshot { .. }) => gui_commands::dispatch_screenshot(dispatch),
+        Some(Commands::Screenshot { .. }) => gui_commands::dispatch_screenshot(dispatch)?,
         Some(Commands::LuaErrors) => run_lua_errors(&mut dispatch),
         Some(Commands::SelfTest {
             max_ticks,

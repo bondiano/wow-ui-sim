@@ -1,5 +1,6 @@
 use super::CommandDispatch;
 use super::Commands;
+use super::exec_lua::ExecLuaError;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -65,7 +66,7 @@ fn headless_click_probe_plan(
     }
 }
 
-pub(super) fn dispatch_screenshot(mut dispatch: CommandDispatch) {
+pub(super) fn dispatch_screenshot(mut dispatch: CommandDispatch) -> Result<(), ExecLuaError> {
     let Some(Commands::Screenshot {
         output,
         width,
@@ -98,7 +99,7 @@ pub(super) fn dispatch_screenshot(mut dispatch: CommandDispatch) {
             quality,
             ui_scale,
         },
-    );
+    )
 }
 
 pub(super) fn dispatch_dump_texture(dispatch: CommandDispatch) {
@@ -269,8 +270,8 @@ pub(super) fn run_screenshot(
     saved_vars: &mut Option<SavedVariablesManager>,
     font_system: &Rc<RefCell<WowFontSystem>>,
     command: ScreenshotCommand<'_>,
-) {
-    prepare_screenshot_env(env, saved_vars, &command);
+) -> Result<(), ExecLuaError> {
+    prepare_screenshot_env(env, saved_vars, &command)?;
     let (batch, glyph_atlas) = build_screenshot_batch(
         env,
         font_system,
@@ -292,13 +293,14 @@ pub(super) fn run_screenshot(
         img.height(),
         output.display()
     );
+    Ok(())
 }
 
 fn prepare_screenshot_env(
     env: &mut WowLuaEnv,
     saved_vars: &mut Option<SavedVariablesManager>,
     command: &ScreenshotCommand<'_>,
-) {
+) -> Result<(), ExecLuaError> {
     settle_headless_startup(env);
     env.service_headless_ui_transition(saved_vars)
         .expect("screenshot startup UI transition failed");
@@ -308,21 +310,15 @@ fn prepare_screenshot_env(
     apply_delay_with_tick(env, command.delay);
     env.service_headless_ui_transition(saved_vars)
         .expect("screenshot delay UI transition failed");
-    run_screenshot_exec_lua(env, command);
+    if let Some(code) = command.exec_lua {
+        env.exec_maybe_secure(code, command.exec_lua_secure)?;
+    }
     env.service_headless_ui_transition(saved_vars)
         .expect("screenshot script UI transition failed");
     run_extra_update_ticks(env, 3);
     env.service_headless_ui_transition(saved_vars)
         .expect("screenshot timer UI transition failed");
-}
-
-fn run_screenshot_exec_lua(env: &WowLuaEnv, command: &ScreenshotCommand<'_>) {
-    let Some(code) = command.exec_lua else {
-        return;
-    };
-    if let Err(e) = env.exec_maybe_secure(code, command.exec_lua_secure) {
-        eprintln!("[exec-lua] error: {e}");
-    }
+    Ok(())
 }
 
 fn log_screenshot_batch(batch: &wow_ui_sim::render::QuadBatch) {
@@ -500,7 +496,7 @@ mod reload_tests {
             quality: 15.0,
             ui_scale: 1.0,
         };
-        prepare_screenshot_env(&mut env, &mut None, &command);
+        prepare_screenshot_env(&mut env, &mut None, &command).unwrap();
         assert!(
             env.eval::<bool>("return reload_sentinel == nil").unwrap(),
             "screenshot must service reload before building render output"

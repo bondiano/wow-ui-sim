@@ -8,6 +8,7 @@
 - [x] Accept `--png` in both CLIs, propagate the choice through live IPC, write lossless PNG preserving supplied RGBA bytes, and force `.png` regardless of the requested extension.
 - [x] Preserve the default 1600×1200 viewport and existing source pixels, crop, color handling, and layout; format selection changes encoding only.
 - [x] Report write failures rather than success; success messages identify the actual output path.
+- [x] For standalone screenshots, resolve `--exec-lua @file` from the caller's working directory before starting the simulator. Report read failures and uncaught script errors on stderr and exit unsuccessfully before writing the image. An existing output file keeps its original contents.
 - [x] Leave Windows screenshot IPC unsupported.
 
 ## How it works
@@ -29,6 +30,7 @@ At Rust revision `8feefbdbd`, the targeted screenshot selection passed 12 tests 
 
 - `src/screenshot_output.rs`: `png_preserves_every_rgba_byte_and_forces_extension`, `webp_has_riff_webp_signature_and_forces_extension`, `missing_parent_returns_write_error_for_both_formats`, `directory_destination_returns_write_error_for_both_formats` — encoder fixtures, extensions, and write errors only; not rendered output.
 - `src/bin/wow_sim/main.rs`: `screenshot_png_selection_preserves_defaults` — standalone parsing/defaults only.
+- `tests/cli/screenshot_exec_lua.rs` exercises the standalone process with a missing script, a successful capture, and a failing Lua assertion against an existing output file.
 - `src/lua_server/screenshot_tests.rs`: actual Unix socket framing, public client forwarding, mpsc selection, omitted-field default, and response roundtrip.
 - `src/iced_app/update_servers.rs`: `screenshot_commands_save_selected_format_after_crop` — live App command dispatch, GPU capture, crop, output signatures/dimensions, and success paths.
 - `src/bin/wow_cli/main.rs`: `screenshot_png_flag_parses`, `screenshot_png_choice_survives_wire_roundtrip`, `screenshot_defaults_are_unchanged` — live parsing, serialization, and default control only; not a running-server capture.

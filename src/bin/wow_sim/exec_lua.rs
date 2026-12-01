@@ -1,3 +1,26 @@
+#[derive(Debug, thiserror::Error)]
+pub(super) enum ExecLuaError {
+    #[error("[exec-lua] Failed to read {path}: {source}")]
+    Read {
+        path: String,
+        source: std::io::Error,
+    },
+    #[cfg(feature = "gui")]
+    #[error("[exec-lua] error: {0}")]
+    Execution(#[from] wow_ui_sim::Error),
+}
+
+pub(super) fn resolve_exec_lua(arg: Option<&str>) -> Result<Option<String>, ExecLuaError> {
+    arg.map(|value| match value.strip_prefix('@') {
+        Some(path) => std::fs::read_to_string(path).map_err(|source| ExecLuaError::Read {
+            path: path.to_owned(),
+            source,
+        }),
+        None => Ok(value.to_owned()),
+    })
+    .transpose()
+}
+
 pub(super) fn wrap_headless_exec_lua(code: &str) -> String {
     format!(
         r#"

@@ -8,6 +8,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 #[derive(Debug, Clone, Default)]
 pub struct CraftingState {
     pub reagents: crate::c_api::crafting_reagents::CraftingInputs,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever: crate::c_api::crafting_execution::forever::ForeverCraftingState,
     /// Recipe-list search text; an empty string disables name filtering.
     pub recipe_name_filter: String,
     /// Recipe-list display filters other than the name search.

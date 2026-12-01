@@ -1080,7 +1080,6 @@ C_WeeklyRewards.ClaimReward # not-yet
 C_WeeklyRewards.GetSortedProgressForActivity # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowSurvey.OpenSurvey # not-yet
-C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CanUpgradeToCurrentExpansion # not-yet

@@ -135,6 +135,8 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
 }
 
 pub(crate) fn register_interaction_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    super::permanent_shims::c_wow_survey::register(state)?;
     super::combat_audio_spec_setting_enum::register(state);
     register_interaction_store_voice(state)?;
     register_interaction_combat(state)?;

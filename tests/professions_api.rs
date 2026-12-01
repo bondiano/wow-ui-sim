@@ -295,6 +295,8 @@ fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
 fn forever_crafting_selection_displays_two_recipe_outputs() {
     let env = crate::common::forever_game_env();
     env.exec(r#"
+        A_Admin.LearnRecipe(2660)
+        A_Admin.LearnRecipe(2662)
         OpenProfessionUIToSkillLine(164)
         local page = ProfessionsFrame.CraftingPage
         assert(page:IsVisible())
@@ -311,6 +313,18 @@ fn forever_crafting_selection_displays_two_recipe_outputs() {
             assert(form.FavoriteButton:GetLeft() >= page:GetLeft())
             assert(form.FavoriteButton:GetRight() <= page:GetRight())
         end
+        local moment = Enum.SurveyDeliveryMoment
+        assert(moment.ProfessionTable == 1 and moment.BattlegroundEnd == 7)
+        assert(Enum.SurveyDeliveryMomentMeta.NumValues == 8)
+        assert(select('#', C_WowSurvey.TriggerSurveyServe(moment.ProfessionTable)) == 0)
+        assert(not pcall(C_WowSurvey.TriggerSurveyServe, 8))
+        local previousHandler = geterrorhandler()
+        local errors = {}
+        seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
+        HideUIPanel(ProfessionsFrame)
+        seterrorhandler(previousHandler)
+        assert(not ProfessionsFrame:IsShown())
+        assert(#errors == 0, table.concat(errors, '\n'))
     "#).unwrap();
 }
 
@@ -352,7 +366,11 @@ fn original_crafting_page_populates_new_profession_session() {
     // Retail's existing same-dispatch event removal gap leaves the crafting child hidden
     // on reopen. Forever must still demonstrate the complete visible lifecycle.
     let script = if cfg!(feature = "client-wowforever") {
-        format!("{CRAFTING_SESSION_ROWS}\nopen(164, 2660, true)")
+        let script =
+            CRAFTING_SESSION_ROWS.replace("open(186, 2660, false)", "open(186, 2659, true)");
+        format!(
+            "A_Admin.LearnRecipe(2660); A_Admin.LearnRecipe(2659)\n{script}\nopen(164, 2660, true)"
+        )
     } else {
         CRAFTING_SESSION_ROWS.to_owned()
     };
@@ -418,8 +436,9 @@ fn blacksmithing_recipes_include_wago_db2_examples_for_each_expansion() {
     let result: String = env
         .eval(
             r#"
+            local classicCategory = select(4, GetBuildInfo()) == 16001 and "Weapon Stones" or "Classic Blacksmithing"
             local expected = {
-                {2660, "Rough Sharpening Stone", "Classic Blacksmithing"},
+                {2660, "Rough Sharpening Stone", classicCategory},
                 {29545, "Fel Iron Plate Gloves", "Outland Blacksmithing"},
                 {52567, "Cobalt Legplates", "Northrend Blacksmithing"},
                 {76178, "Folded Obsidium", "Cataclysm Blacksmithing"},
@@ -763,16 +782,31 @@ fn test_category_info_unknown() {
 #[test]
 fn test_all_recipes_retrievable() {
     let env = env();
-    let all_valid: bool = env
-        .eval(
-            "for _, id in ipairs(C_TradeSkillUI.GetAllRecipeIDs()) do \
-                 local r = C_TradeSkillUI.GetRecipeInfo(id); \
-                 if not r or not r.name or not r.learned then return false end \
-             end; \
-             return true",
+    env.exec(
+        r#"
+        local api = C_TradeSkillUI
+        local recipes = api.GetAllRecipeIDs()
+        local expectLearned = select(4, GetBuildInfo()) ~= 16001
+        assert(#recipes > 0)
+        for _, id in ipairs(recipes) do
+            local r = api.GetRecipeInfo(id)
+            assert(r and r.name and type(r.learned) == 'boolean', 'recipe '..id)
+            assert(not expectLearned or r.learned, 'unlearned recipe '..id)
+        end
+    "#,
+    )
+    .unwrap();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(
+            r#"
+            local api = C_TradeSkillUI
+            assert(not api.GetRecipeInfo(2660).learned)
+            A_Admin.LearnRecipe(2660)
+            assert(api.GetRecipeInfo(2660).learned)
+        "#,
         )
         .unwrap();
-    assert!(all_valid);
+    }
 }
 
 #[test]

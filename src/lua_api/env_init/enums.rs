@@ -327,6 +327,7 @@ fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
     {
         crate::c_api::forever_edit_mode_enums::register(lua.state_mut());
         crate::c_api::forever_finite_constants::register_player_swing_type(lua.state_mut());
+        crate::c_api::forever_finite_constants::register_survey_delivery_moments(lua.state_mut());
     }
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_POST_COMPAT_ENUM_OVERRIDES_LUA)?;

@@ -23,14 +23,13 @@ fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry) -> bool {
-    let learned_visible = if recipe.learned {
+fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry, learned: bool) -> bool {
+    let learned_visible = if learned {
         filters.show_learned
     } else {
         filters.show_unlearned
     };
     learned_visible
-        && (!filters.only_makeable || recipe.craftable)
         && !filters.filtered_category_ids.contains(&recipe.category_id)
         && filters
             .item_level_range
@@ -122,25 +121,14 @@ fn get_name_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn filter_recipe_ids(name_filter: &str, filters: &RecipeListFilters) -> Vec<i32> {
-    let needle = name_filter.to_lowercase();
-    profession_data::get_all_recipe_ids()
-        .into_iter()
-        .filter(|id| {
-            profession_data::get_recipe(*id).is_some_and(|recipe| {
-                filters_show(filters, recipe) && recipe.name.to_lowercase().contains(&needle)
-            })
-        })
-        .collect()
-}
-
 fn get_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = {
-        let sim = borrow_state(state)?;
-        filter_recipe_ids(
-            &sim.crafting.recipe_name_filter,
-            &sim.crafting.recipe_filters,
-        )
+    #[cfg(feature = "client-wowforever")]
+    let session_ids = session_filtered_recipe_ids(state)?;
+    #[cfg(not(feature = "client-wowforever"))]
+    let session_ids: Option<Vec<i32>> = None;
+    let ids = match session_ids {
+        Some(ids) => ids,
+        None => fixture_filtered_recipe_ids(state)?,
     };
     let table = create_table(state);
     for (index, id) in ids.into_iter().enumerate() {
@@ -148,6 +136,52 @@ fn get_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(table);
     Ok(1)
+}
+
+fn fixture_filtered_recipe_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
+    let sim = borrow_state(state)?;
+    let filters = &sim.crafting.recipe_filters;
+    let needle = sim.crafting.recipe_name_filter.to_lowercase();
+    Ok(profession_data::BLACKSMITHING_RECIPES
+        .iter()
+        .filter(|recipe| {
+            filters_show(filters, recipe, recipe.learned)
+                && (!filters.only_makeable || recipe.craftable)
+                && recipe.name.to_lowercase().contains(&needle)
+        })
+        .map(|recipe| recipe.recipe_id)
+        .collect())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn session_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<Option<Vec<i32>>> {
+    use crate::c_api::crafting_execution::{forever::is_recipe_available, recipe_is_craftable};
+    let (mut ids, only_makeable) = {
+        let sim = borrow_state(state)?;
+        let Some(base) = sim.crafting.active_base_profession_id else {
+            return Ok(None);
+        };
+        let filters = &sim.crafting.recipe_filters;
+        let needle = sim.crafting.recipe_name_filter.to_lowercase();
+        let ids = profession_data::forever_session_recipe_ids(base)
+            .into_iter()
+            .filter(|&id| {
+                let record = profession_data::forever_recipe(id)
+                    .expect("selected recipe is in the Forever catalog");
+                filters_show(
+                    filters,
+                    &record.recipe,
+                    sim.crafting.known_recipe_ids.contains(&id),
+                ) && record.recipe.name.to_lowercase().contains(&needle)
+                    && (!filters.only_makeable || is_recipe_available(&sim, id))
+            })
+            .collect::<Vec<_>>();
+        (ids, filters.only_makeable)
+    };
+    if only_makeable {
+        ids.retain(|&id| recipe_is_craftable(state, id, 1));
+    }
+    Ok(Some(ids))
 }
 
 fn read_filters<T>(

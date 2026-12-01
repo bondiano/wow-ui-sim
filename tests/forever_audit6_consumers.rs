@@ -169,6 +169,8 @@ const CRAFT_COUNT: &str = r#"
             end
         end
     end
+    A_Admin.LearnRecipe(2662)
+    A_Admin.SetCraftingFacility({1}, {162})
     A_Admin.AddBagItem(0,5,2840,4)
     OpenProfessionUIToSkillLine(164)
     local function assertCount(count)

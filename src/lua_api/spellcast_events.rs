@@ -106,6 +106,12 @@ pub(crate) fn fire_player_cast_interrupted(
     spell_id: u32,
     interrupted_by: &str,
 ) {
+    #[cfg(feature = "client-wowforever")]
+    let craft_cancelled = {
+        let mut sim = super::methods::borrow_state_mut(state)
+            .expect("registered cast producer has simulator state");
+        crate::c_api::crafting_execution::forever::cancel(&mut sim, cast_id)
+    };
     let [unit, guid, spell, bar_id] =
         player_cast_args(cast_id, spell_id, |text| create_string(state, text));
     let actor = create_string(state, interrupted_by);
@@ -117,4 +123,9 @@ pub(crate) fn fire_player_cast_interrupted(
     // Recreate Lua values after callbacks; IDs still describe the canceled cast.
     let stopped = player_cast_args(cast_id, spell_id, |text| create_string(state, text));
     fire_named_event_state(state, "UNIT_SPELLCAST_STOP", &stopped);
+    #[cfg(feature = "client-wowforever")]
+    if craft_cancelled {
+        crate::c_api::crafting_execution::forever::publish_stop(state)
+            .expect("registered cast producer has simulator state");
+    }
 }

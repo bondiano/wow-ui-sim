@@ -12,12 +12,19 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::{BTreeSet, HashMap};
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever;
+
 const CRAFTING_CAST_DURATION_SECONDS: f64 = 2.0;
 const DEFAULT_CRAFTING_ICON: &str = "Interface/Icons/INV_Misc_QuestionMark";
 
 /// Returns true iff the recipe exists in the catalogue AND all reagents are
 /// available in `player.bag_items` for the requested `count`.
 pub(crate) fn recipe_is_craftable(state: &mut LuaState, recipe_id: i32, count: i32) -> bool {
+    #[cfg(feature = "client-wowforever")]
+    let Ok(from_bank) = crate::lua_api::globals::real::bank_reagents::allowed(state) else {
+        return false;
+    };
     let Ok(sim) = borrow_state(state) else {
         return false;
     };
@@ -25,13 +32,20 @@ pub(crate) fn recipe_is_craftable(state: &mut LuaState, recipe_id: i32, count: i
         return false;
     };
     let allocations = crafting_plan::default_allocations(slots);
+    #[cfg(feature = "client-wowforever")]
+    let includes_slot = |slot| forever::reagent_slot_is_accessible(&sim, slot, from_bank);
+    #[cfg(not(feature = "client-wowforever"))]
+    let includes_slot = |_| true;
     crafting_plan::plan_deltas(&sim.crafting.reagents, recipe_id, &allocations, count)
-        .is_ok_and(|deltas| crafting_plan::has_resources(&sim, &deltas))
+        .is_ok_and(|deltas| crafting_plan::has_resources_in(&sim, &deltas, 1, includes_slot))
 }
 
-/// Consumes reagents from bags and adds output item if all reagents are available.
-/// Returns false and changes nothing when reagents are insufficient.
+/// Accepts a craft when its reagents and output are available.
 pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<bool> {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever::begin(state, recipe_id, count);
+    }
     let Some(plan) = craft_plan(state, recipe_id, count)? else {
         return Ok(false);
     };
@@ -53,13 +67,16 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
 
     start_crafting_cast(state, &plan);
 
-    for bag_id in &affected_bags {
-        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(*bag_id as f64)]);
-    }
-    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
-
+    publish_inventory_changes(state, affected_bags);
     publish_crafting_result(state, &plan, &output_guid);
     Ok(true)
+}
+
+fn publish_inventory_changes(state: &mut LuaState, affected_bags: BTreeSet<i32>) {
+    for bag_id in affected_bags {
+        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(bag_id))]);
+    }
+    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
 }
 
 fn commit_inventory(
@@ -75,7 +92,12 @@ fn commit_inventory(
     }
     let mut affected_bags = BTreeSet::new();
     let capacity = sim.bag_num_slots(0);
-    consume_reagents(&mut sim.bag_items, &plan.reagents.items, &mut affected_bags);
+    consume_reagents(
+        &mut sim.bag_items,
+        &plan.reagents.items,
+        &mut affected_bags,
+        |_| true,
+    );
     for (id, quantity) in &plan.reagents.currencies {
         sim.currency_info
             .get_mut(&(*id as i32))
@@ -103,6 +125,7 @@ fn add_new_output(
     output_slot.0
 }
 
+#[derive(Debug, Clone)]
 struct CraftPlan {
     recipe_id: i32,
     cast_name: String,
@@ -135,12 +158,16 @@ fn craft_plan(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<Opt
     if !crafting_plan::has_resources(&sim, &reagents) {
         return Ok(None);
     }
+    let output_count = count
+        .checked_mul(recipe.output_quantity)
+        .filter(|quantity| *quantity > 0)
+        .ok_or_else(|| rilua::runtime_error("invalid crafted output quantity"))?;
     Ok(Some(CraftPlan {
         recipe_id,
         cast_name: crafted_item_name(recipe).into(),
         reagents,
         output_item_id: recipe.output_item_id,
-        output_count: count,
+        output_count,
         hyperlink: super::item_spell::item_link_for_id(recipe.output_item_id)
             .ok_or_else(|| rilua::runtime_error("crafted output item catalog data unavailable"))?,
     }))
@@ -178,13 +205,13 @@ fn crafted_item_name(recipe: &profession_data::RecipeEntry) -> &'static str {
 }
 
 fn publish_crafting_result(state: &mut LuaState, plan: &CraftPlan, output_guid: &str) {
+    let saved_top = state.top;
     let table = crafting_tables::rooted_table(state);
     let returns = crafting_tables::regular_array(state, &plan.reagents.returns);
     crate::lua_api::methods::table_set(state, table, "resourcesReturned", returns);
     populate_result_fields(state, table, plan, output_guid);
-    // INFERRED: result publication accompanies the existing immediate inventory commit;
-    // native asynchronous crafting completion/proc probabilities are not simulated here.
     fire_named_event_state(state, "TRADE_SKILL_ITEM_CRAFTED_RESULT", &[table]);
+    state.top = saved_top;
 }
 fn populate_result_fields(state: &mut LuaState, table: Val, plan: &CraftPlan, output_guid: &str) {
     for (key, value) in [
@@ -220,11 +247,12 @@ fn consume_reagents(
     bag_items: &mut HashMap<(i32, i32), BagItem>,
     reagent_deltas: &[(u32, i32)],
     affected_bags: &mut BTreeSet<i32>,
+    includes_slot: impl Fn((i32, i32)) -> bool,
 ) {
     for &(item_id, needed) in reagent_deltas {
-        consume_item_stacks(bag_items, item_id, needed, affected_bags);
+        consume_item_stacks(bag_items, item_id, needed, affected_bags, &includes_slot);
     }
-    bag_items.retain(|_, item| item.stack_count > 0);
+    bag_items.retain(|slot, item| item.stack_count > 0 || !includes_slot(*slot));
 }
 
 fn consume_item_stacks(
@@ -232,10 +260,16 @@ fn consume_item_stacks(
     item_id: u32,
     mut needed: i32,
     affected_bags: &mut BTreeSet<i32>,
+    includes_slot: impl Fn((i32, i32)) -> bool,
 ) {
-    for ((bag_id, _), slot) in bag_items.iter_mut() {
-        if slot.item_id != item_id || needed == 0 {
-            continue;
+    let mut slots: Vec<_> = bag_items
+        .iter_mut()
+        .filter(|(slot, item)| item.item_id == item_id && includes_slot(**slot))
+        .collect();
+    slots.sort_unstable_by_key(|(slot, _)| (!(0..=5).contains(&slot.0), **slot));
+    for ((bag_id, _), slot) in slots {
+        if needed == 0 {
+            break;
         }
         let taken = needed.min(slot.stack_count);
         slot.stack_count -= taken;

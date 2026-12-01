@@ -52,6 +52,19 @@ pub(super) fn recipe_id_table(state: &mut LuaState, recipe_ids: &[i32]) -> Val {
 
 pub(super) fn all_profession_tables(state: &mut LuaState) -> Val {
     let table = create_table(state);
+    #[cfg(feature = "client-wowforever")]
+    {
+        let active_base = borrow_state(state)
+            .ok()
+            .and_then(|sim| sim.crafting.active_base_profession_id);
+        if let Some(base) = active_base {
+            for (index, profession) in profession_data::forever_child_lines(base).enumerate() {
+                let value = profession_table(state, Some(profession));
+                set_table_array(state, table, index as i64 + 1, value);
+            }
+            return table;
+        }
+    }
     let mut slot = 0i64;
     for profession in profession_data::PROFESSIONS.iter() {
         if !is_profession_unlearned(state, profession.skill_line_id) {
@@ -201,13 +214,9 @@ fn populate_profession_table(
         "parentProfessionName",
         profession.parent_profession_name,
     );
-    set_number_field(state, table, "skillLevel", profession.skill_level as f64);
-    set_number_field(
-        state,
-        table,
-        "maxSkillLevel",
-        profession.max_skill_level as f64,
-    );
+    let (rank, max_rank) = profession_ranks(state, profession);
+    set_number_field(state, table, "skillLevel", f64::from(rank));
+    set_number_field(state, table, "maxSkillLevel", f64::from(max_rank));
     set_number_field(
         state,
         table,
@@ -216,6 +225,20 @@ fn populate_profession_table(
     );
     set_number_field(state, table, "skillLineID", profession.skill_line_id as f64);
     set_number_field(state, table, "iconFileID", profession.icon as f64);
+}
+
+pub(super) fn profession_ranks(
+    _state: &LuaState,
+    profession: &profession_data::ProfessionInfo,
+) -> (i32, i32) {
+    #[cfg(feature = "client-wowforever")]
+    if let Ok(sim) = borrow_state(_state)
+        && let Some(ranks) =
+            crate::c_api::crafting_execution::forever::skill_rank(&sim, profession.skill_line_id)
+    {
+        return ranks;
+    }
+    (profession.skill_level, profession.max_skill_level)
 }
 
 fn populate_missing_recipe_info_table(state: &mut LuaState, table: Val) {
@@ -232,15 +255,86 @@ fn populate_recipe_info_table(
 ) {
     set_number_field(state, table, "recipeID", recipe.recipe_id as f64);
     set_string_field(state, table, "name", recipe.name);
+    set_number_field(state, table, "categoryID", recipe.category_id as f64);
+    set_number_field(state, table, "itemLevel", recipe.item_level as f64);
+    set_bool_field(state, table, "favorite", favorite);
+    #[cfg(feature = "client-wowforever")]
+    if let Some(record) = profession_data::forever_recipe(recipe.recipe_id) {
+        populate_forever_recipe_info(state, table, record);
+        return;
+    }
     set_bool_field(state, table, "learned", recipe.learned);
     set_bool_field(state, table, "craftable", recipe.craftable);
     set_number_field(state, table, "difficulty", recipe.difficulty as f64);
-    set_number_field(state, table, "categoryID", recipe.category_id as f64);
-    set_number_field(state, table, "itemLevel", recipe.item_level as f64);
     set_number_field(state, table, "maxTrivialLevel", recipe.difficulty as f64);
-    set_bool_field(state, table, "favorite", favorite);
     let first_craft = crate::c_api::c_trade_skill_first_craft::is_first_craft(recipe.recipe_id);
     set_bool_field(state, table, "firstCraft", first_craft);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn populate_forever_recipe_info(
+    state: &mut LuaState,
+    table: Val,
+    record: &profession_data::ForeverRecipe,
+) {
+    use crate::c_api::crafting_execution::forever::{is_recipe_available, skill_rank};
+    let (learned, available, rank, max_rank) = {
+        let sim = borrow_state(state).expect("crafting state installed");
+        let fallback = profession_data::get_profession(record.base_skill_line)
+            .map(|profession| (profession.skill_level, profession.max_skill_level))
+            .expect("generated recipe references a known base skill line");
+        let (rank, max_rank) = skill_rank(&sim, record.skill_up_line)
+            .or_else(|| skill_rank(&sim, record.base_skill_line))
+            .unwrap_or(fallback);
+        (
+            sim.crafting
+                .known_recipe_ids
+                .contains(&record.recipe.recipe_id),
+            is_recipe_available(&sim, record.recipe.recipe_id),
+            rank,
+            max_rank,
+        )
+    };
+    // INFERRED: the yellow/gray thresholds come from DB2. The green cutoff
+    // is the midpoint between them, independent of any skill-up RNG.
+    let green = record.yellow + (record.gray - record.yellow) / 2;
+    let difficulty = if rank < record.yellow {
+        0.0
+    } else if rank < green {
+        1.0
+    } else if rank < record.gray {
+        2.0
+    } else {
+        3.0
+    };
+    set_bool_field(state, table, "learned", learned);
+    set_bool_field(state, table, "craftable", available);
+    set_bool_field(state, table, "disabled", learned && !available);
+    set_bool_field(
+        state,
+        table,
+        "canSkillUp",
+        record.skill_ups > 0 && rank < record.gray && rank < max_rank,
+    );
+    set_bool_field(state, table, "firstCraft", false);
+    set_bool_field(state, table, "supportsQualities", false);
+    set_bool_field(state, table, "supportsCraftingStats", false);
+    set_bool_field(state, table, "hasSingleItemOutput", true);
+    set_number_field(state, table, "relativeDifficulty", difficulty);
+    set_number_field(state, table, "maxTrivialLevel", f64::from(record.gray));
+    set_number_field(state, table, "numSkillUps", f64::from(record.skill_ups));
+    set_number_field(
+        state,
+        table,
+        "skillLineAbilityID",
+        f64::from(record.ability_id),
+    );
+    set_number_field(
+        state,
+        table,
+        "icon",
+        item_icon(record.recipe.output_item_id),
+    );
 }
 
 fn populate_recipe_schematic_table(
@@ -354,4 +448,36 @@ pub(super) fn item_icon(item_id: u32) -> f64 {
         .map(|item| item.icon_file_data_id)
         .filter(|icon| *icon != 0)
         .unwrap_or(134400) as f64
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(super) fn push_forever_recipe_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::crafting_execution::forever::{has_spell_focus, has_tool_category};
+    let recipe_id = i32::from_stack(state, 1)?;
+    let (focus, tools) = profession_data::forever_recipe_requirements(recipe_id);
+    // Enum.RecipeRequirementType in the pinned TradeSkillUITypesDocumentation.lua.
+    let requirements = {
+        let sim = borrow_state(state)?;
+        let focus = focus.and_then(|id| {
+            let name = profession_data::forever_recipe_focus_name(id)?;
+            Some((name, has_spell_focus(&sim, id), 0))
+        });
+        focus
+            .into_iter()
+            .chain(tools.iter().filter_map(|&id| {
+                let name = profession_data::forever_recipe_tool_name(id)?;
+                Some((name, has_tool_category(&sim, id), 1))
+            }))
+            .collect::<Vec<_>>()
+    };
+    let result = create_table(state);
+    state.push(result);
+    for (index, (name, met, kind)) in requirements.into_iter().enumerate() {
+        let row = create_table(state);
+        set_table_array(state, result, index as i64 + 1, row);
+        set_string_field(state, row, "name", name);
+        set_bool_field(state, row, "met", met);
+        set_number_field(state, row, "type", f64::from(kind));
+    }
+    Ok(1)
 }

@@ -34,6 +34,8 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
         }
 
         let result: String = env.eval(r#"
+            local timed = select(4, GetBuildInfo()) == 16001
+            if timed then A_Admin.SetManualClock(0) end
             -- Seed: select Blacksmithing, learn the recipe, stock reagents.
             A_Admin.SetSelectedProfession(164)
             A_Admin.LearnRecipe(100001)
@@ -97,6 +99,7 @@ fn professions_crafting_data_pipeline_lists_recipes_details_and_crafts_one() {
 
             local ok = C_TradeSkillUI.CraftRecipe(100001, 1)
             if ok ~= true then return "craft=" .. tostring(ok) end
+            if timed then A_Admin.AdvanceTime(2) end
 
             if (before_r1 - count_item(210934)) ~= 12 then
                 return "r1_delta=" .. tostring(before_r1 - count_item(210934))

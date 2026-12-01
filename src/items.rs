@@ -33,6 +33,10 @@ static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
 
 pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
     #[cfg(feature = "client-wowforever")]
+    if let Some(row) = crate::lua_api::globals::profession_data::forever_recipe_item(id) {
+        return Some(row);
+    }
+    #[cfg(feature = "client-wowforever")]
     if let Some(row) = FOREVER_ITEMS.get(&id) {
         return Some(row);
     }

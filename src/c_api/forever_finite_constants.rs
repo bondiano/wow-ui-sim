@@ -33,6 +33,34 @@ fn register_enums(state: &mut LuaState) {
     register_loot_method_styles(state, enums);
 }
 
+const SURVEY_DELIVERY_MOMENTS: &[(&str, i32)] = &[
+    ("Login", 0),
+    ("ProfessionTable", 1),
+    ("QuestTurnIn", 2),
+    ("ChestLooted", 3),
+    ("MythicPlusCompleted", 4),
+    ("EncounterEnd", 5),
+    ("AchievementCompleted", 6),
+    ("BattlegroundEnd", 7),
+];
+
+pub(crate) fn register_survey_delivery_moments(state: &mut LuaState) {
+    let enums = super::helpers::ensure_enum_table(state);
+    // Forever 70707 WowSurveyConstantsDocumentation.lua:22–37.
+    publish(
+        state,
+        enums,
+        "SurveyDeliveryMoment",
+        SURVEY_DELIVERY_MOMENTS,
+    );
+    publish(
+        state,
+        enums,
+        "SurveyDeliveryMomentMeta",
+        &[("MinValue", 0), ("MaxValue", 7), ("NumValues", 8)],
+    );
+}
+
 fn register_loot_method_styles(state: &mut LuaState, enums: Val) {
     // Forever 70707 LootConstantsDocumentation.lua:22-32.
     let values = super::helpers::ensure_paired_table_field(state, enums, "LootMethodStyles")

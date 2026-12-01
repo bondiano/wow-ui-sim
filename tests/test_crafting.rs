@@ -10,6 +10,21 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().unwrap()
 }
 
+fn crafting_env() -> WowLuaEnv {
+    let env = env();
+    env.exec("A_Admin.LearnRecipe(100001)").unwrap();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(
+            "A_Admin.SetManualClock(0); function FinishFixtureCasts(n) \
+             for _=1,n do A_Admin.AdvanceTime(2) end end",
+        )
+        .unwrap();
+    } else {
+        env.exec("function FinishFixtureCasts() end").unwrap();
+    }
+    env
+}
+
 /// Lua helper: count total stack_count for a given item_id across bag 0 (backpack).
 /// AddBagItem uses bag 0 in these tests so slots are accessible via C_Container.
 const COUNT_ITEM: &str = r#"
@@ -132,7 +147,7 @@ fn is_recipe_craftable_handles_count_arg() {
 
 #[test]
 fn craft_recipe_consumes_reagents_and_adds_output() {
-    let env = env();
+    let env = crafting_env();
     let result: String = env
         .eval(&format!(
             r#"
@@ -142,6 +157,7 @@ fn craft_recipe_consumes_reagents_and_adds_output() {
             A_Admin.AddBagItem(0, 2, 210937, 2)
             local ok = C_TradeSkillUI.CraftRecipe(100001, 1)
             if ok ~= true then return "craft_failed" end
+            FinishFixtureCasts(1)
 
             -- reagent 210934 should be gone
             local r1 = count_item(210934)
@@ -166,9 +182,12 @@ fn craft_recipe_consumes_reagents_and_adds_output() {
 fn craft_recipe_respects_modeled_backpack_capacity_without_invalid_overflow_slots() {
     use wow_ui_sim::c_api::bag_info::BagInfo;
 
-    let env = env();
+    let env = crafting_env();
     {
         let mut sim = env.state().borrow_mut();
+        if cfg!(feature = "client-wowforever") {
+            sim.bag_info.retain(|bag, _| *bag == 0);
+        }
         sim.bag_info.insert(
             0,
             BagInfo {
@@ -271,7 +290,7 @@ fn craft_recipe_uses_profession_cast_duration() {
 
 #[test]
 fn craft_recipe_fires_bag_update_events() {
-    let env = env();
+    let env = crafting_env();
     let result: String = env
         .eval(
             r#"
@@ -293,6 +312,7 @@ fn craft_recipe_fires_bag_update_events() {
             end)
 
             if not C_TradeSkillUI.CraftRecipe(100001, 1) then return "craft_failed" end
+            FinishFixtureCasts(1)
             if bag_update_count < 1 then return "bag_update=" .. bag_update_count end
             if bag_delayed_count ~= 1 then return "bag_delayed=" .. bag_delayed_count end
             return "ok"
@@ -320,7 +340,7 @@ fn get_remaining_recasts_returns_zero_for_normal_recipes() {
 
 #[test]
 fn craft_recipe_with_count_consumes_proportionally() {
-    let env = env();
+    let env = crafting_env();
     let result: String = env
         .eval(&format!(
             r#"
@@ -331,6 +351,7 @@ fn craft_recipe_with_count_consumes_proportionally() {
             A_Admin.AddBagItem(0, 2, 210937, 6)
             local ok = C_TradeSkillUI.CraftRecipe(100001, 3)
             if ok ~= true then return "craft_failed" end
+            FinishFixtureCasts(3)
 
             local r1 = count_item(210934)
             if r1 ~= 0 then return "reagent_210934=" .. tostring(r1) end
@@ -351,7 +372,7 @@ fn craft_recipe_with_count_consumes_proportionally() {
 
 #[test]
 fn craft_recipe_returns_false_and_no_op_when_reagents_missing() {
-    let env = env();
+    let env = crafting_env();
     let result: String = env
         .eval(&format!(
             r#"

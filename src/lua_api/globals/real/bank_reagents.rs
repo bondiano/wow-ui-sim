@@ -38,13 +38,16 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) {
     registration.expect("register ReagentsFromBankAllowed for the selected screen");
 }
 
-fn query(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn allowed(state: &mut LuaState) -> LuaResult<bool> {
     let rule_key = crate::c_api::c_game_rules::key_from_name(state, "CraftFromBankRestricted");
-    let allowed = {
-        let sim = borrow_state(state)?;
-        sim.bank_reagent_object
-            .is_some_and(|permission| !sim.game_rules.rules.contains_key(&rule_key) || permission)
-    };
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .bank_reagent_object
+        .is_some_and(|permission| !sim.game_rules.rules.contains_key(&rule_key) || permission))
+}
+
+fn query(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = allowed(state)?;
     publish_unknown_native_policy(state, allowed)
 }
 

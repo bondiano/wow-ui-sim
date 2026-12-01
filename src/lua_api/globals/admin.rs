@@ -1113,6 +1113,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::crafting_execution::forever::register_admin(b)?;
     let b = b
         .set_function("LearnRecipe", learn_recipe)?
         .set_function("UnlearnRecipe", unlearn_recipe)?

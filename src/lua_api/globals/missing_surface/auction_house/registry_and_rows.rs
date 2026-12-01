@@ -567,6 +567,10 @@ fn c_auction_house_get_bid_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_query_owned_auctions(_state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(_state)?.forever_auction.is_open() {
+        return sales::query_owned(_state);
+    }
     // Real WoW would fire OWNED_AUCTIONS_UPDATED; the sim has no
     // back-end query, so it's a no-op — `auction_owned` is whatever
     // `A_Admin.AddOwnedAuction` (or seeded defaults) put there.

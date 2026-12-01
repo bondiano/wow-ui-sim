@@ -73,8 +73,12 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
     let was_active = {
         let mut sim = borrow_state_mut(state)?;
         #[cfg(feature = "client-wowforever")]
-        if interaction_type == super::forever_auction::AUCTIONEER_INTERACTION {
-            sim.forever_auction.close();
+        if interaction_type == super::forever_auction::AUCTIONEER_INTERACTION
+            && sim.forever_auction.close()
+        {
+            sim.auction_item_searches.clear();
+            sim.auction_commodity_searches.clear();
+            sim.auction_owned.clear();
         }
         sim.active_player_interactions.remove(&interaction_type)
     };

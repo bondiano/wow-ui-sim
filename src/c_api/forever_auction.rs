@@ -13,23 +13,45 @@ use rilua::{LuaResult, Val, runtime_error};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) mod purchase;
+pub(crate) mod sales;
+pub(crate) mod search;
+
 /// Ordinal of `Enum.PlayerInteractionType.Auctioneer`.
 pub(crate) const AUCTIONEER_INTERACTION: i32 = 21;
 const MAX_EXACT_LUA_INTEGER: u64 = (1 << 53) - 1;
 
 #[derive(Debug, Default)]
 pub(crate) struct AuctionHouse {
-    markets: BTreeMap<u32, Vec<Offer>>,
+    markets: BTreeMap<u32, Market>,
     session: Option<Session>,
     replication_scheduled: bool,
+    search_scheduled: bool,
+    purchases_scheduled: bool,
+    next_session_id: u64,
+    sales: sales::Sales,
+}
+
+#[derive(Debug)]
+struct Market {
+    offers: Vec<Offer>,
+    page_size: usize,
+    rules: Option<sales::Rules>,
+    escrow: BTreeMap<u64, sales::Escrow>,
+    settlements: BTreeMap<u64, (u64, sales::Sale)>,
 }
 
 #[derive(Debug)]
 struct Session {
+    id: u64,
     market_id: u32,
     creature_id: u32,
     replication_requested: bool,
     snapshot: Vec<Offer>,
+    searches: search::Searches,
+    pending_searches: Vec<search::SearchRequest>,
+    pending_confirmation: Option<sales::Post>,
+    purchases: purchase::Purchases,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -60,13 +82,17 @@ pub(crate) struct Offer {
     owner: Option<String>,
     owner_full_name: Option<String>,
     #[serde(default)]
+    account_owned: bool,
+    #[serde(default)]
     sale_status: i32,
     has_all_info: Option<bool>,
     #[serde(default)]
     time_left: u32,
+    #[serde(default)]
+    time_left_seconds: u32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -88,6 +114,15 @@ impl Offer {
 
     fn is_commodity(&self) -> bool {
         matches!(self.price, Price::Commodity { .. })
+    }
+
+    fn item_key(&self) -> ItemSearchKey {
+        (
+            self.item_id as i32,
+            self.item_level,
+            self.item_suffix,
+            self.battle_pet_species_id as i32,
+        )
     }
 
     fn buyout(&self) -> Option<u64> {
@@ -164,8 +199,8 @@ impl AuctionHouse {
         self.session.as_ref().map(|session| session.creature_id)
     }
 
-    pub(crate) fn close(&mut self) {
-        self.session = None;
+    pub(crate) fn close(&mut self) -> bool {
+        self.session.take().is_some()
     }
 
     pub(crate) fn snapshot(&self) -> Option<&[Offer]> {
@@ -174,9 +209,13 @@ impl AuctionHouse {
             .map(|session| session.snapshot.as_slice())
     }
 
-    fn active_offers(&self) -> Option<&[Offer]> {
+    fn active_market(&self) -> Option<&Market> {
         let session = self.session.as_ref()?;
-        Some(&self.markets[&session.market_id])
+        self.markets.get(&session.market_id)
+    }
+
+    fn active_offers(&self) -> Option<&[Offer]> {
+        self.active_market().map(|market| market.offers.as_slice())
     }
 
     pub(crate) fn is_commodity(&self, item_id: u32) -> Option<bool> {
@@ -184,6 +223,19 @@ impl AuctionHouse {
             .iter()
             .find(|offer| offer.item_id == item_id)
             .map(Offer::is_commodity)
+    }
+
+    pub(crate) fn is_open(&self) -> bool {
+        self.session.is_some()
+    }
+
+    pub(crate) fn has_markets(&self) -> bool {
+        !self.markets.is_empty()
+    }
+
+    pub(crate) fn can_cancel(&self, auction_id: i32) -> bool {
+        self.active_market()
+            .is_some_and(|market| market.escrow.contains_key(&(auction_id as u64)))
     }
 }
 
@@ -220,19 +272,23 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function("SetAuctionMarket", set_market)?
-        .set_function("OpenAuctionHouse", open)
+    sales::register_admin(
+        builder
+            .set_function("SetAuctionMarket", set_market)?
+            .set_function("OpenAuctionHouse", open)?,
+    )
 }
 
 fn set_market(state: &mut LuaState) -> LuaResult<u32> {
     let market_id = u32::from_stack(state, 1)?;
     let input = String::from_stack(state, 2)?;
-    let offers: Vec<Offer> = serde_json::from_str(&input)
+    let page_size = Option::<u32>::from_stack(state, 3)?.unwrap_or(50) as usize;
+    let mut offers: Vec<Offer> = serde_json::from_str(&input)
         .map_err(|error| runtime_error(format!("SetAuctionMarket: {error}")))?;
     let mut ids = BTreeSet::new();
     let mut kinds = BTreeMap::new();
     if market_id == 0
+        || page_size == 0
         || offers.iter().any(|offer| {
             !offer.valid()
                 || !ids.insert(offer.auction_id)
@@ -244,10 +300,39 @@ fn set_market(state: &mut LuaState) -> LuaResult<u32> {
             "SetAuctionMarket: invalid market or auction record",
         ));
     }
-    borrow_state_mut(state)?
-        .forever_auction
-        .markets
-        .insert(market_id, offers);
+    let mut sim = borrow_state_mut(state)?;
+    let markets = &mut sim.forever_auction.markets;
+    if let Some(market) = markets.get_mut(&market_id) {
+        let owned = market
+            .offers
+            .iter()
+            .filter(|offer| market.escrow.contains_key(&offer.auction_id));
+        for offer in owned {
+            if ids.contains(&offer.auction_id)
+                || kinds
+                    .get(&offer.item_id)
+                    .is_some_and(|&kind| kind != offer.is_commodity())
+            {
+                return Err(runtime_error(
+                    "SetAuctionMarket: conflicts with a player-owned lot",
+                ));
+            }
+            offers.push(offer.clone());
+        }
+        market.offers = offers;
+        market.page_size = page_size;
+    } else {
+        markets.insert(
+            market_id,
+            Market {
+                offers,
+                page_size,
+                rules: None,
+                escrow: BTreeMap::new(),
+                settlements: BTreeMap::new(),
+            },
+        );
+    }
     Ok(0)
 }
 
@@ -270,17 +355,28 @@ fn open(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     close(state)?;
-    {
+    let session_id = {
         let mut sim = borrow_state_mut(state)?;
+        let session_id = sim.forever_auction.next_session_id;
+        sim.forever_auction.next_session_id = session_id.wrapping_add(1);
         sim.forever_auction.session = Some(Session {
+            id: session_id,
             market_id,
             creature_id,
             replication_requested: false,
             snapshot: Vec::new(),
+            searches: search::Searches::default(),
+            pending_searches: Vec::new(),
+            pending_confirmation: None,
+            purchases: purchase::Purchases::default(),
         });
+        sim.auction_item_searches.clear();
+        sim.auction_commodity_searches.clear();
+        sales::refresh_owned(&mut sim);
         sim.active_player_interactions
             .insert(AUCTIONEER_INTERACTION);
-    }
+        session_id
+    };
     dispatch_event_now(
         state,
         "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
@@ -290,9 +386,7 @@ fn open(state: &mut LuaState) -> LuaResult<u32> {
         .forever_auction
         .session
         .as_ref()
-        .is_some_and(|session| {
-            session.creature_id == creature_id && session.market_id == market_id
-        });
+        .is_some_and(|session| session.id == session_id);
     if opened {
         dispatch_event_now(state, "AUCTION_HOUSE_SHOW", &[])?;
     }
@@ -338,7 +432,7 @@ fn publish_replication(state: &mut LuaState) -> LuaResult<u32> {
         }
         session
             .snapshot
-            .clone_from(&house.markets[&session.market_id]);
+            .clone_from(&house.markets[&session.market_id].offers);
     }
     dispatch_event_now(state, "REPLICATE_ITEM_LIST_UPDATE", &[])?;
     Ok(0)

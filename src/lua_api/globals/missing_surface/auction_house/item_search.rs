@@ -132,6 +132,14 @@ fn c_auction_house_get_item_commodity_status(state: &mut LuaState) -> LuaResult<
 }
 
 fn c_auction_house_get_quote_duration_remaining(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(duration) =
+        crate::c_api::forever_auction::purchase::quote_duration_remaining(state)?
+    {
+        state.push(Val::Num(duration));
+        return Ok(1);
+    }
+
     state.push(Val::Num(0.0));
     Ok(1)
 }
@@ -266,7 +274,19 @@ fn c_auction_house_get_item_search_result_info(state: &mut LuaState) -> LuaResul
         .get(&key)
         .and_then(|bucket| bucket.entries.get((index - 1) as usize).cloned());
     let Some(entry) = entry else { return Ok(0) };
+    #[cfg(feature = "client-wowforever")]
+    let result_key = search::result_key(state, key, (index - 1) as usize)?;
     let table = push_item_search_result_info_table(state, &entry);
+    #[cfg(feature = "client-wowforever")]
+    if let Some(result_key) = result_key {
+        state.push(table);
+        let item_key = push_item_key_table_from_search_key(state, result_key);
+        table_set_static(state, table, "itemKey", item_key);
+        if entry.item_link.is_empty() {
+            table_set_static(state, table, "itemLink", Val::Nil);
+        }
+        return Ok(1);
+    }
     state.push(table);
     Ok(1)
 }
@@ -307,6 +327,10 @@ fn c_auction_house_refresh_item_search_results(state: &mut LuaState) -> LuaResul
     let Some(key) = extract_item_search_key(state, arg) else {
         return Ok(0);
     };
+    #[cfg(feature = "client-wowforever")]
+    if queue_forever_search(state, key, 2)? {
+        return Ok(0);
+    }
     let item_key = push_item_key_table_from_search_key(state, key);
     dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
     Ok(0)
@@ -318,6 +342,12 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.is_open() {
+        let complete = search::request_more(state, SearchKey::Item(key))?;
+        state.push(Val::Bool(complete));
+        return Ok(1);
+    }
     let already_full = borrow_state(state)?
         .auction_item_searches
         .get(&key)
@@ -404,6 +434,12 @@ fn set_item_search_result_identity_fields(
         None => Val::Nil,
     };
     table_set_static(state, table, "owners", owners);
+    table_set_static(
+        state,
+        table,
+        "totalNumberOfOwners",
+        Val::Num(entry.owners.len() as f64),
+    );
     table_set_static(state, table, "timeLeft", Val::Num(entry.time_left as f64));
     table_set_static(state, table, "auctionID", Val::Num(entry.auction_id as f64));
     table_set_static(state, table, "quantity", Val::Num(entry.quantity as f64));

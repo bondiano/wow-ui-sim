@@ -174,6 +174,8 @@ pub(super) fn set_auction_throttle_ready(state: &mut LuaState) -> LuaResult<u32>
     if should_dispatch_ready {
         dispatch_event_now(state, AUCTION_HOUSE_THROTTLED_SYSTEM_READY, &[])?;
         dispatch_queued_browse_results(state)?;
+        #[cfg(feature = "client-wowforever")]
+        crate::c_api::forever_auction::search::schedule(state)?;
     }
 
     Ok(0)

@@ -2,7 +2,7 @@
 
 ## WoW Forever market observations
 
-`A_Admin.SetAuctionMarket(marketID, offersJSON)` replaces the supplied offers for a market. The scenario assigns positive integer market IDs and maps each auctioneer to its market with `A_Admin.OpenAuctionHouse(creatureID, marketID)`. Set an empty array for a market with no offers.
+`A_Admin.SetAuctionMarket(marketID, offersJSON[, pageSize])` replaces the supplied offers for a market and retains player-owned listings. The scenario assigns positive integer market IDs and maps each auctioneer to its market with `A_Admin.OpenAuctionHouse(creatureID, marketID)`. Set an empty array for a market with no supplied offers. The optional page size defaults to 50. Search publishes each page before the corresponding updated or added event.
 
 ```lua
 A_Admin.SetManualClock(0)
@@ -24,3 +24,19 @@ IDs are unique within each market. Each item ID uses one pricing kind within tha
 `OpenAuctionHouse` activates the Auctioneer interaction and supplies `UnitGUID("npc")`. `C_AuctionHouse.ReplicateItems` publishes the snapshot before `REPLICATE_ITEM_LIST_UPDATE` at the next timer boundary. Snapshot readers use zero-based indices. In the snapshot the buyout is the total for the row. Closing the interaction discards the session and its pending request.
 
 The 18-result tuple and the event name are declared in the pinned Forever API documentation. The snapshot timing, auctioneer lifetime, and supplied prices are simulator scenario policy.
+
+## Selling and settlement
+
+`A_Admin.SetAuctionMarketPolicy(marketID, policyJSON)` supplies the sender, the short/medium/long duration in seconds, whether the next post requires confirmation, and deposit observations in copper.
+
+```lua
+A_Admin.SetAuctionMarketPolicy(1, [[
+  {"sender":"Stormwind Auction House","durationSeconds":[7200,28800,86400],
+   "confirmationRequired":true,
+   "deposits":[{"itemId":2862,"commodity":true,"duration":1,"quantity":1,"copper":20}]}
+]])
+```
+
+Commodity deposits use the matching quantity. Item deposits use an exact batch quote or the observed single-item deposit per lot. An unavailable quote gives nil. Successful posting transfers inventory and deducts the deposit before `AUCTION_HOUSE_AUCTION_CREATED`, after the initiating Lua call and its hooks have returned. Confirmation is consumed once. Cancellation and expiry mail the remaining stock and retain the outstanding deposit as a cost.
+
+`A_Admin.CompleteAuctionSale(marketID, auctionID, saleJSON)` settles a whole or partial sale. Supply a positive `executionId` unique to the market, `quantity`, `gross`, `cut`, `depositReturned`, `deliverySeconds` and an optional `buyer`. The payout equals gross plus the returned deposit minus the cut. Replay of the same execution leaves balances and mail intact. A delayed payment starts as a temporary seller invoice and becomes claimable at its deadline. These fee and delay values belong to the scenario's observations.

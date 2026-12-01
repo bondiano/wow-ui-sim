@@ -1,6 +1,8 @@
 use super::{
     SECONDS_48_HOURS, TIME_LEFT_BAND_VERY_LONG, deduct_player_money, read_optional_money_arg,
 };
+#[cfg(feature = "client-wowforever")]
+use crate::c_api::forever_auction::purchase;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{
@@ -187,6 +189,11 @@ fn append_bid_record(
 }
 
 pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if purchase::uses_model(state)? {
+        return purchase::place_bid(state);
+    }
+
     let auction_id = i64::from_stack(state, 1)?;
     let bid_amount = read_optional_money_arg(state, 2)?;
     let Some(buyout_amount) = read_bid_target_buyout(state, auction_id)? else {
@@ -228,6 +235,11 @@ pub(super) fn c_auction_house_request_owned_auction_bidder_info(
 }
 
 pub(super) fn c_auction_house_start_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if purchase::uses_model(state)? {
+        return purchase::start(state);
+    }
+
     let item_id = i32::from_stack(state, 1)?;
     let quantity = i32::from_stack(state, 2)?;
     let listings = borrow_state(state)?
@@ -249,6 +261,11 @@ pub(super) fn c_auction_house_start_commodities_purchase(state: &mut LuaState) -
 }
 
 pub(super) fn c_auction_house_confirm_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if purchase::uses_model(state)? {
+        return purchase::confirm(state);
+    }
+
     let item_id = i32::from_stack(state, 1)?;
     let quantity = i32::from_stack(state, 2)?;
     let total_price = drain_and_total_commodity_purchase(state, item_id, quantity)?;
@@ -276,6 +293,11 @@ fn drain_and_total_commodity_purchase(
 }
 
 pub(super) fn c_auction_house_cancel_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if purchase::uses_model(state)? {
+        return purchase::cancel(state);
+    }
+
     borrow_state_mut(state)?.commodity_purchase_quote = None;
     Ok(0)
 }

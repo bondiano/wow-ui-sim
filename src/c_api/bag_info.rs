@@ -16,6 +16,10 @@ const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
 const ACCOUNT_BANK_TYPE: i32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct BagInfo {
     pub num_slots: i32,
     pub family: i32,

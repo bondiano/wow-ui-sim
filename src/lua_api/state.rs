@@ -198,6 +198,8 @@ macro_rules! build_empty_sim_state {
             account_cvar_callback_pending: false,
             ui_reloaded: false,
             session_wtf_path: $session_wtf_path,
+            #[cfg(feature = "client-wowforever")]
+            mail_account: None,
             cvars,
             #[cfg(feature = "client-wrath")]
             legacy_gamma: 0.0,
@@ -1059,6 +1061,8 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            gathering_loot: Default::default(),
             last_loot_roll_choice: None,
             auction_browse_items: Vec::new(),
             #[cfg(feature = "client-wrath")]

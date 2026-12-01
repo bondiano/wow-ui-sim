@@ -63,6 +63,8 @@ pub mod frame_level_helpers;
 pub(crate) mod game_clock;
 #[cfg(feature = "client-retail")]
 pub(crate) mod game_message_info;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod gathering_loot;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -159,7 +161,7 @@ pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod merchant_offer_cost;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "merchant-purchases")]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod merchant_repair;

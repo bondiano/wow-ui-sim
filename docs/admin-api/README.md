@@ -26,6 +26,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - Retail: [SetManagedFrameVisibility](../specs/managed-frame-visibility.md) supplies a frame-type decision; [SetGameMessageInfo](../specs/vocal-ui-errors.md) supplies one game-error metadata row.
 - [Gamepad input](gamepad.md) — SetUsingGamepad, GetGamePadCursorControlEnabled
 - [Loot Journal](loot-journal.md) — SetLootJournalItemSets
+- [Forever gathering loot](loot.md) — HarvestNode
 - [Raid locks](raid-locks.md) — SetCompletedEncounters
 - [Kiosk session](kiosk.md) — SetKioskSession
 - [Communities](communities.md) — SetAccountMutedClub, SetClubTypeAllowed, SetDiscordServers, SetDiscordUser

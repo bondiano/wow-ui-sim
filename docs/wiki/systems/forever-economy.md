@@ -1,4 +1,4 @@
-# Forever crafting, auction and mail
+# Forever gathering, crafting, auction and mail
 
 The Forever economy links the pinned recipe catalog, player inventory and wallet, an auctioneer's market, and typed inbox messages. A packaged addon can trace the cost of bought reagents into a finished craft, then recognize the realized proceeds when the player claims the seller invoice.
 
@@ -22,7 +22,13 @@ The simulator revalidates the bag and facility state at cast completion. A compl
 
 In the Deepcraft scenario, one Rough Stone costs 200 copper. Recipe 2660 converts it into one Rough Sharpening Stone with the same cost basis. The sale grosses 500 copper and the claim returns 495 copper after the 20-copper deposit return and a 25-copper cut. The wallet and realized profit therefore both rise by 275 copper relative to the pre-purchase baseline.
 
-The recipe slice contains 14 verified fixed-yield recipes. The scenario supplies server-dependent values such as the auctioneer-to-market mapping, duration and deposit, fee rounding, the quantity filled, mail delivery delay, and skill-up outcomes. Broader native validation requires recording these values alongside build, region, realm, faction and auctioneer, including partial fills, expiration, cancellation, and repeated delivery callbacks. Expanding beyond fixed-yield crafts requires observations of alternate inputs, variable output and any modifiers that affect it. Exact native response timing and live server policy remain open.
+The [recipe catalog](../../specs/forever-crafting-catalog.md) contains fixed-yield recipes. The scenario supplies server-dependent values such as the auctioneer-to-market mapping, duration and deposit, fee rounding, the quantity filled, mail delivery delay, and skill-up outcomes. Broader native validation requires recording these values alongside build, region, realm, faction and auctioneer, including partial fills, expiration, cancellation, and repeated delivery callbacks. Expanding beyond fixed-yield crafts requires observations of alternate inputs, variable output and any modifiers that affect it. Exact native response timing and live server policy remain open.
+
+## Deepcraft workflows
+
+- **Mining.** One harvest from a copper vein yields two Copper Ore (2770). At a supplied price of 120 copper per ore, the farming window values the haul at 240 copper. Repeated loot notifications and a second attempt to take the slot leave the bag count and valuation at their original totals. [Gathering scenario inputs](../../admin-api/loot.md)
+- **Tailoring.** Buying two Linen Cloth (2589) for 20 copper and one Coarse Thread (2320) for 3 supplies both casts. Recipe 2963 turns the cloth into a Bolt of Linen Cloth (2996). Recipe 2385 consumes the bolt and thread to make a Brown Linen Vest (2568). Deepcraft can attribute all 23 copper to the vest once both casts finish.
+- **Mail between characters.** Successive logins use `--account-mail` and the same `--session-wtf-path` to share a local mail account. The sender splits two cloth from a stack of 20 into a draft. After the player sends the letter, the addressed character can claim the two cloth and the sender retains 18. [Mail scenario inputs](../../admin-api/mail.md)
 
 ## Sources
 

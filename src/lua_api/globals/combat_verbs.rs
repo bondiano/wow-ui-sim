@@ -105,6 +105,18 @@ fn start_cast(
     Some(cast_id)
 }
 
+/// Start an observed world-object interaction using the ordinary player cast state.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn start_node_cast(state: &mut LuaState, spell_id: u32, duration: f64) -> Option<u32> {
+    start_cast(
+        state,
+        spell_id,
+        &spell_name(spell_id),
+        &spell_icon(spell_id),
+        duration,
+    )
+}
+
 fn clear_cast_if_named(state: &mut LuaState, expected_name: &str) {
     let Ok(mut st) = borrow_state_mut(state) else {
         return;

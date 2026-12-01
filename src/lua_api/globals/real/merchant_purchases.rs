@@ -1,4 +1,4 @@
-//! Merchant extended costs, purchases and buybacks (Retail publication rows).
+//! Merchant extended costs, purchases and buybacks for Retail and Forever.
 //!
 //! Consumer: `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua`
 //! (`MerchantFrame_UpdateAltCurrency` reads `GetMerchantItemCostInfo` /
@@ -14,11 +14,13 @@
 
 use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
+use crate::c_api::c_player_interaction_manager::MERCHANT_INTERACTION;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BagItem, MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 /// One selectable extended cost: an item stack or a currency amount.
 #[derive(Clone, Copy)]
@@ -136,7 +138,9 @@ fn currency_amount(sim: &SimState, currency_id: u32) -> u64 {
 }
 
 fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u64) -> bool {
-    let money = u64::try_from(sim.player.money).unwrap_or(0) >= price * quantity;
+    let money = price
+        .checked_mul(quantity)
+        .is_some_and(|total| u64::try_from(sim.player.money).is_ok_and(|wallet| wallet >= total));
     money
         && costs.iter().all(|cost| match *cost {
             Cost::Item(id, n) => bag_item_count(sim, id) >= u64::from(n) * quantity,
@@ -212,15 +216,19 @@ fn fire_purchase(state: &mut LuaState, bag: i32, currency: bool) -> LuaResult<()
 /// Pays for and stores `quantity` of the offer; returns the bag and whether a
 /// currency was spent.
 fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)> {
+    if ACTIVE == ClientProfile::WowForever && !sim.merchant_frame_open {
+        return None;
+    }
     let (_, item_id, record) = offer(sim, index)?;
+    let count = i32::try_from(quantity).ok()?;
     let costs = costs(&record);
-    if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
+    if count == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
         return None;
     }
     let location = free_backpack_slot(sim)?;
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
-    place_item(sim, location, item_id, quantity as i32);
+    place_item(sim, location, item_id, count);
     let currency = costs.iter().any(|cost| matches!(cost, Cost::Currency(..)));
     Some((location.0, currency))
 }
@@ -236,6 +244,9 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn buy_back(sim: &mut SimState, index: i64) -> Option<i32> {
+    if ACTIVE == ClientProfile::WowForever && !sim.merchant_frame_open {
+        return None;
+    }
     let slot = usize::try_from(index.checked_sub(1)?).ok()?;
     let entry = sim.merchant_buyback_items.get(slot)?.clone();
     let money = u64::try_from(sim.player.money).unwrap_or(0);
@@ -259,23 +270,19 @@ fn buyback_item(state: &mut LuaState) -> LuaResult<u32> {
 /// the player-interaction manager (`Enum.PlayerInteractionType.Merchant`).
 /// `canRepair` makes it a repair merchant (`CanMerchantRepair`).
 fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
-    let merchant = PLAYER_INTERACTION_TYPE
-        .1
-        .iter()
-        .position(|entry| *entry == "Merchant")
-        .ok_or_else(|| runtime_error("Enum.PlayerInteractionType.Merchant is not defined"))?
-        as i32;
     let can_repair = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     {
         let mut sim = borrow_state_mut(state)?;
         sim.merchant_frame_open = true;
         sim.merchant_repair_capable = can_repair;
-        sim.active_player_interactions.insert(merchant);
+        sim.active_player_interactions.insert(MERCHANT_INTERACTION);
     }
-    let args = vec![Arg::Num(f64::from(merchant))];
+    let args = vec![Arg::Num(f64::from(MERCHANT_INTERACTION))];
     // The manager calls MerchantFrame_MerchantShow for this interaction.
     fire(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", args)?;
+    if ACTIVE == ClientProfile::WowForever && borrow_state(state)?.merchant_frame_open {
+        fire(state, "MERCHANT_SHOW", Vec::new())?;
+    }
     Ok(0)
 }
 

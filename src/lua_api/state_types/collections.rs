@@ -667,7 +667,11 @@ pub enum MailStationeryTexture {
 }
 
 /// An item attachment in a mail message.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct MailAttachment {
     pub item_id: u32,
     pub count: i32,
@@ -678,6 +682,10 @@ pub struct MailAttachment {
 
 /// Auction invoice variants displayed by the original MailFrame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub enum AuctionMailInvoiceKind {
     Buyer,
     Seller,
@@ -686,6 +694,10 @@ pub enum AuctionMailInvoiceKind {
 
 /// Observed transaction details for the auction invoice in a mail message.
 #[derive(Debug, Clone)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct AuctionMailInvoice {
     pub kind: AuctionMailInvoiceKind,
     pub item_name: String,
@@ -717,6 +729,10 @@ pub(crate) struct InboxClaim {
 
 /// A mail message in the player's inbox.
 #[derive(Debug, Clone)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct MailMessage {
     pub id: u64,
     pub sender: String,
@@ -776,6 +792,10 @@ pub struct GuildBankTab {
 
 /// Supplied appearance modifiers on an individual item.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct AppliedTransmog {
     pub appearance_id: i32,
     pub secondary_appearance_id: i32,
@@ -784,6 +804,10 @@ pub struct AppliedTransmog {
 
 /// An item in a bag slot.
 #[derive(Debug, Clone)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct BagItem {
     /// Simulator-owned identity, assigned when an operation needs one.
     pub owned_identity: Option<u64>,
@@ -801,6 +825,8 @@ pub struct BagItem {
 /// exclusive per slot because each reads a different member of the same entry.
 #[derive(Debug, Clone)]
 pub enum LootSlot {
+    /// A claimed slot keeps its index until the loot window closes.
+    Empty,
     Item(BagItem),
     /// Currency row identity and the tooltip quantity supplied for it.
     Currency {

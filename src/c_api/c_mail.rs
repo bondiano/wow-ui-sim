@@ -1,5 +1,8 @@
 //! Inbox claims shared by the legacy mail verbs and C_Mail.IsCommandPending.
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod account;
+
 use crate::c_api::bag_info::plan_bag_placement;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -73,6 +76,7 @@ fn settle_pending_claim(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn resume_after_ui_reload(state: &mut LuaState) -> LuaResult<()> {
+    account::resume_pending_send(state)?;
     if borrow_state(state)?.player.pending_inbox_claim.is_some() {
         defer_rust_event(state, settle_pending_claim, "C_Mail.ClaimResponse")?;
     }
@@ -86,6 +90,24 @@ struct InboxTransfer {
 }
 
 fn settle_claim(state: &mut LuaState, claim: InboxClaim) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    let transfer = {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.mail_account.is_some() {
+            let result = account::claim(&mut sim, claim);
+            drop(sim);
+            match result {
+                Ok(transfer) => transfer,
+                Err(error) => {
+                    dispatch_event_now(state, "MAIL_FAILED", &[])?;
+                    return Err(rilua::runtime_error(error.to_string()));
+                }
+            }
+        } else {
+            apply_claim(&mut sim, claim)
+        }
+    };
+    #[cfg(not(feature = "client-wowforever"))]
     let transfer = apply_claim(&mut *borrow_state_mut(state)?, claim);
     let Some(transfer) = transfer else {
         return dispatch_event_now(state, "MAIL_FAILED", &[]);

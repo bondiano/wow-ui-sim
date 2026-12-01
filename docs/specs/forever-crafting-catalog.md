@@ -1,6 +1,6 @@
 # Forever crafting catalog
 
-The modeled catalog contains 14 item-producing recipes from Forever `1.60.1.70707` across eight professions. The generated rows supply recipe, item and spell queries. The active professions session supplies the base skill line for recipe and category lists. The player's learned recipes, ranks and facilities supply availability in that session.
+The modeled catalog contains 15 item-producing recipes from Forever `1.60.1.70707` across eight professions. The generated rows supply recipe, item and spell queries. The active professions session supplies the base skill line for recipe and category lists. The player's learned recipes, ranks and facilities supply availability in that session.
 
 ## Data contract
 
@@ -17,4 +17,4 @@ An explicit profession session uses the corresponding modeled rows. The seed ros
 
 Base cast times and yellow/gray thresholds come from the client data. The simulator derives the green cutoff from their midpoint. The display bands do not predict server skill-up outcomes. Ranks and facilities can be supplied by scenarios independently of the catalog.
 
-The original Forever professions entry path is exercised by `tests/forever_crafting_catalog.rs` with tailoring and mining. It covers recipe identity, session isolation, `2 × 2589 → 1 × 2996`, bronze's two-item yield and the forge requirement.
+The original Forever professions entry path is exercised by `tests/forever_crafting_catalog.rs` with tailoring and mining. It covers recipe identity, session isolation, `2 × 2589 → 1 × 2996`, Brown Linen Vest (2385) using the bolt and Coarse Thread, bronze's two-item yield and the forge requirement.

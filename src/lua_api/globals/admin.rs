@@ -1108,7 +1108,7 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::player_requests::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "merchant-purchases")]
     let b = super::real::merchant_purchases::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
         .set_function("SimulateBossKill", simulate_boss_kill)?
@@ -1123,6 +1123,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let b = crate::c_api::crafting_execution::forever::register_admin(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = super::real::gathering_loot::register_admin(b)?;
     let b = b
         .set_function("LearnRecipe", learn_recipe)?
         .set_function("UnlearnRecipe", unlearn_recipe)?

@@ -1,3 +1,7 @@
+## [2026-12-02] system | Forever resource gathering, tailoring and character mail
+
+[Forever economy](systems/forever-economy.md#deepcraft-workflows) follows two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character.
+
 ## [2026-12-01] system | Forever economy
 
 [Forever crafting, auction and mail](systems/forever-economy.md) lists the inputs needed to replay a real addon purchase, cast, sale, and payout with integer copper accounting.

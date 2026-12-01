@@ -102,6 +102,39 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
     },
     ForeverRecipe {
         recipe: RecipeEntry {
+            recipe_id: 2385,
+            name: "Brown Linen Vest",
+            learned: false,
+            craftable: false,
+            difficulty: 0,
+            category_id: 2583,
+            item_level: 8,
+            output_item_id: 2568,
+            output_quantity: 1,
+            reagents: &[reagent(2996, 1), reagent(2320, 1)],
+        },
+        base_skill_line: 197,
+        skill_up_line: 2948,
+        ability_id: 2361,
+        required_rank: 1,
+        yellow: 45,
+        gray: 70,
+        skill_ups: 1,
+        focus: None,
+        tools: &[],
+        cast_ms: 5125,
+        spell: SpellInfo {
+            name: "Brown Linen Vest",
+            subtext: "",
+            icon_file_data_id: 136235,
+            school_mask: 1,
+            implicit_target: 1,
+            attributes_9: Some(0),
+        },
+        description: "",
+    },
+    ForeverRecipe {
+        recipe: RecipeEntry {
             recipe_id: 2538,
             name: "Charred Wolf Meat",
             learned: false,
@@ -809,6 +842,15 @@ static CATEGORIES: &[ForeverCategory] = &[
     },
     ForeverCategory {
         category: RecipeCategory {
+            category_id: 2583,
+            name: "Robes and Vests",
+            parent_category_id: 2435,
+            ui_order: 800,
+        },
+        skill_line_id: 2948,
+    },
+    ForeverCategory {
+        category: RecipeCategory {
             category_id: 2632,
             name: "Everyday Meals",
             parent_category_id: 2426,
@@ -827,6 +869,7 @@ static ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
 2320u32 => ItemInfo {name: "Coarse Thread", quality: 1, item_level: 5, required_level: 0, inventory_type: 0, sell_price: 2, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(2147508228), flags_3: Some(0), item_class: Some(7), item_subclass: Some(5), icon_file_data_id: 132891, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
 2449u32 => ItemInfo {name: "Earthroot", quality: 1, item_level: 5, required_level: 0, inventory_type: 0, sell_price: 20, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(2147508228), flags_3: Some(0), item_class: Some(7), item_subclass: Some(9), icon_file_data_id: 134187, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
 2454u32 => ItemInfo {name: "Elixir of Minor Strength", quality: 1, item_level: 5, required_level: 1, inventory_type: 0, sell_price: 20, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24580), flags_3: Some(0), item_class: Some(0), item_subclass: Some(2), icon_file_data_id: 134836, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
+2568u32 => ItemInfo {name: "Brown Linen Vest", quality: 1, item_level: 8, required_level: 3, inventory_type: 5, sell_price: 31, stackable: 1, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24580), flags_3: Some(32), item_class: Some(4), item_subclass: Some(1), icon_file_data_id: 135009, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
 2589u32 => ItemInfo {name: "Linen Cloth", quality: 1, item_level: 5, required_level: 0, inventory_type: 0, sell_price: 13, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(2147508228), flags_3: Some(0), item_class: Some(7), item_subclass: Some(5), icon_file_data_id: 132889, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
 2592u32 => ItemInfo {name: "Wool Cloth", quality: 1, item_level: 15, required_level: 0, inventory_type: 0, sell_price: 33, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(2147508228), flags_3: Some(0), item_class: Some(7), item_subclass: Some(5), icon_file_data_id: 132911, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},
 2672u32 => ItemInfo {name: "Stringy Wolf Meat", quality: 1, item_level: 5, required_level: 0, inventory_type: 0, sell_price: 4, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(2147508228), flags_3: Some(0), item_class: Some(7), item_subclass: Some(8), icon_file_data_id: 133970, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0]},

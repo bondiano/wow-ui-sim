@@ -80,6 +80,10 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let body = opt_string(state, 3).unwrap_or_default();
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.mail_account.is_some() {
+        return crate::c_api::c_mail::account::request_send(state, &recipient, subject, body);
+    }
 
     {
         let mut st = borrow_state_mut(state)?;

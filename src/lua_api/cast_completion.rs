@@ -22,7 +22,7 @@ pub(crate) fn extract_completed_cast(
     let mut s = state.borrow_mut();
     let c = s.casting.as_ref()?;
     #[cfg(feature = "client-wowforever")]
-    if s.crafting.forever.owns_cast(c.cast_id) {
+    if s.crafting.forever.owns_cast(c.cast_id) || s.gathering_loot.owns_cast(c.cast_id) {
         return None;
     }
     let now = s.clock_elapsed().as_secs_f64();

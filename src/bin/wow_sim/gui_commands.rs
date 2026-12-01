@@ -99,7 +99,12 @@ pub(super) fn dispatch_screenshot(mut dispatch: CommandDispatch) -> Result<(), E
             quality,
             ui_scale,
         },
-    )
+    )?;
+    #[cfg(feature = "client-wowforever")]
+    if dispatch.env.state().borrow().has_mail_account() {
+        dispatch.env.finalize_session(&mut dispatch.saved_vars)?;
+    }
+    Ok(())
 }
 
 pub(super) fn dispatch_dump_texture(dispatch: CommandDispatch) {

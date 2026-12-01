@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever resource gathering, tailoring and character mail
+
+Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters.
+
 ## [2026-12-01] implementation | Forever economy
 
 Documented the [recipe, market, and mail inputs](systems/forever-economy.md) and their evidence limits for end-to-end Deepcraft accounting.

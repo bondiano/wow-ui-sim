@@ -89,6 +89,8 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     super::channeling::tick(state)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::crafting_execution::forever::tick(state)?;
+    #[cfg(feature = "client-wowforever")]
+    super::globals::real::gathering_loot::tick(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_timeline::begin_tick(state, elapsed)?;
     {

@@ -562,6 +562,25 @@ fn load_startup_addons(
         env,
         saved_vars.as_ref().or(edit_mode_cache_vars),
     )?;
+    #[cfg(feature = "client-wowforever")]
+    if args.account_mail {
+        let config = saved_vars
+            .as_ref()
+            .and_then(SavedVariablesManager::wtf_config)
+            .ok_or_else(|| {
+                wow_ui_sim::Error::Other(
+                    "--account-mail requires a selected WTF character and SavedVariables".into(),
+                )
+            })?;
+        if std::env::var_os("WOW_SIM_WTF_CHARACTER").is_none_or(|value| value.is_empty())
+            || screen != ScreenKind::Game
+        {
+            return Err(wow_ui_sim::Error::Other(
+                "--account-mail requires the Game screen and WOW_SIM_WTF_CHARACTER".into(),
+            ));
+        }
+        env.state().borrow_mut().open_mail_account(config)?;
+    }
     load_edit_mode_cache_and_initial_snapshot(
         env,
         saved_vars,

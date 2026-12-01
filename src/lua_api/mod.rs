@@ -19,6 +19,8 @@ mod env_lifecycle;
 mod env_rilua;
 mod env_runtime;
 pub(crate) use env_runtime::set_display_size_from_lua;
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+mod discord_chat_info;
 pub(crate) mod execution_budget;
 pub(crate) mod frame;
 pub(crate) mod frame_substates;

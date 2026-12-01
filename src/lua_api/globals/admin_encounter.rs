@@ -166,6 +166,8 @@ pub(super) fn add_loot_item(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn clear_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
+    #[cfg(feature = "client-wowforever")]
+    sim.gathering_loot.clear_source();
     sim.loot_slots.clear();
     sim.loot_frame_open = false;
     Ok(0)

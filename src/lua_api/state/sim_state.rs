@@ -240,6 +240,8 @@ pub struct SimState {
     pub quest_portrait_state: Option<QuestPortraitState>,
     /// Writable session storage selected before any persisted state is loaded.
     pub session_wtf_path: PathBuf,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) mail_account: Option<crate::c_api::c_mail::account::MailAccount>,
     pub cvars: CVarStorage,
     /// INFERRED helper-result input for the Retail Midnight landing-page unlock; defaults locked.
     pub expansion_landing_page_unlocked: bool,
@@ -1299,6 +1301,8 @@ pub struct SimState {
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) gathering_loot: crate::lua_api::globals::real::gathering_loot::GatheringLoot,
     pub last_loot_roll_choice: Option<i32>,
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,

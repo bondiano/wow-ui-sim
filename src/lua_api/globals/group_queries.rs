@@ -534,7 +534,13 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
         "pet" => st.pet.icon.is_some(),
         "vehicle" => st.player.in_vehicle,
         "questnpc" => st.gossip.active,
-        "npc" => st.active_trade.is_some() || st.active_merchant_npc().is_some(),
+        "npc" => {
+            #[cfg(feature = "client-wowforever")]
+            if st.forever_auction.auctioneer().is_some() {
+                return true;
+            }
+            st.active_trade.is_some() || st.active_merchant_npc().is_some()
+        }
         "softinteract" => super::targeting_verbs::resolve_unit_snapshot(st, unit)
             .is_some_and(|unit| !unit.interaction.is_game_object),
         "target" => st.current_target.is_some(),

@@ -984,6 +984,8 @@ fn register_mail_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_auction_house_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::forever_auction::register_admin(b)?;
     b.set_function("AddAuctionBrowseResult", add_auction_browse_result)?
         .set_function("ClearAuctionBrowseResults", clear_auction_browse_results)?
         .set_function("AddAuctionItemSearchResult", add_auction_item_search_result)?

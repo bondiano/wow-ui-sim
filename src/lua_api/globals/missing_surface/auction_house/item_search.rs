@@ -112,9 +112,19 @@ fn c_auction_house_get_available_post_count(state: &mut LuaState) -> LuaResult<u
 
 fn c_auction_house_get_item_commodity_status(state: &mut LuaState) -> LuaResult<u32> {
     let location = Val::from_stack(state, 1)?;
-    let status = match extract_item_id_from_location(state, location).and_then(items::get_item) {
-        Some(item) if item_is_commodity(item) => ITEM_COMMODITY_STATUS_COMMODITY,
-        Some(_) => ITEM_COMMODITY_STATUS_ITEM,
+    let item_id = extract_item_id_from_location(state, location);
+    #[cfg(feature = "client-wowforever")]
+    let supplied = {
+        let sim = borrow_state(state)?;
+        item_id.and_then(|id| sim.forever_auction.is_commodity(id))
+    };
+    #[cfg(not(feature = "client-wowforever"))]
+    let supplied: Option<bool> = None;
+    let is_commodity =
+        supplied.or_else(|| item_id.and_then(items::get_item).map(item_is_commodity));
+    let status = match is_commodity {
+        Some(true) => ITEM_COMMODITY_STATUS_COMMODITY,
+        Some(false) => ITEM_COMMODITY_STATUS_ITEM,
         None => ITEM_COMMODITY_STATUS_UNKNOWN,
     };
     state.push(Val::Num(status as f64));

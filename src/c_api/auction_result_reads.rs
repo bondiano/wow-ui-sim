@@ -29,17 +29,37 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn replicate_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.auction_replicate_items.len();
+    let count = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let rows = sim.forever_auction.snapshot().map(<[_]>::len);
+        #[cfg(not(feature = "client-wowforever"))]
+        let rows = None;
+        rows.unwrap_or(sim.auction_replicate_items.len())
+    };
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 fn replicate_link(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let link = borrow_state(state)?
-        .auction_replicate_items
-        .get(index)
-        .and_then(|row| row.item_link.clone());
+    let link = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let published = sim
+            .forever_auction
+            .snapshot()
+            .map(|rows| rows.get(index).and_then(|row| row.item_link()));
+        #[cfg(not(feature = "client-wowforever"))]
+        let published = None;
+        published
+            .unwrap_or_else(|| {
+                sim.auction_replicate_items
+                    .get(index)
+                    .and_then(|row| row.item_link.as_deref())
+            })
+            .map(str::to_owned)
+    };
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
@@ -47,16 +67,31 @@ fn replicate_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn replicate_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let time = borrow_state(state)?
-        .auction_replicate_items
-        .get(index)
-        .map_or(0, |row| row.time_left);
+    let time = {
+        let sim = borrow_state(state)?;
+        #[cfg(feature = "client-wowforever")]
+        let published = sim
+            .forever_auction
+            .snapshot()
+            .map(|rows| rows.get(index).map_or(0, |row| row.time_left()));
+        #[cfg(not(feature = "client-wowforever"))]
+        let published: Option<u32> = None;
+        published.unwrap_or_else(|| {
+            sim.auction_replicate_items
+                .get(index)
+                .map_or(0, |row| row.time_left)
+        })
+    };
     state.push(Val::Num(f64::from(time)));
     Ok(1)
 }
 
 fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.forever_auction.snapshot().is_some() {
+        return Ok(0);
+    }
     let pet = borrow_state(state)?
         .auction_replicate_items
         .get(index)

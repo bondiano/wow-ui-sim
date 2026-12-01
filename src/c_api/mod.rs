@@ -84,6 +84,8 @@ pub(crate) mod covenant_display;
 pub mod credits;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod currency_list;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_auction;
 pub mod forever_talents;
 pub(crate) mod game_mode;
 pub mod game_mode_display;
@@ -813,6 +815,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    forever_auction::register(state)?;
     color_conversions::register(state)?;
     c_transmog_collection::register_filter_aggregates(state)?;
     Ok(())

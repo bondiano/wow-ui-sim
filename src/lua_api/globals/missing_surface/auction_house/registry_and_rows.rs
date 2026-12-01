@@ -274,6 +274,21 @@ fn standard_subclass_count(class_id: i32) -> i32 {
 
 fn c_auction_house_get_replicate_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        let snapshot_row = borrow_state(state)?
+            .forever_auction
+            .snapshot()
+            .map(|snapshot| {
+                usize::try_from(index)
+                    .ok()
+                    .and_then(|index| snapshot.get(index))
+                    .cloned()
+            });
+        if let Some(snapshot_row) = snapshot_row {
+            return Ok(snapshot_row.map_or(0, |row| row.push_replication_fields(state)));
+        }
+    }
     let entry = {
         let sim = borrow_state(state)?;
         // Retail uses 0-based indexing here (unlike most Blizzard APIs).
@@ -403,6 +418,13 @@ fn c_auction_house_request_more_browse_results(state: &mut LuaState) -> LuaResul
 
 fn c_auction_house_get_item_key_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_key = Val::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some(key) = extract_item_search_key(state, item_key)
+        && let Some(info) = crate::c_api::forever_auction::item_key_info(state, key)?
+    {
+        state.push(info);
+        return Ok(1);
+    }
     let Some(item) = item_from_item_key(state, item_key) else {
         state.push(Val::Nil);
         return Ok(1);
@@ -497,6 +519,8 @@ fn c_auction_house_get_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_close_auction_house(_state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::forever_auction::close(_state)?;
     Ok(0)
 }
 

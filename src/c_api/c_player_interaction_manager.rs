@@ -70,9 +70,14 @@ fn clear_interaction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32) -> LuaResult<()> {
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction_type);
+    let was_active = {
+        let mut sim = borrow_state_mut(state)?;
+        #[cfg(feature = "client-wowforever")]
+        if interaction_type == super::forever_auction::AUCTIONEER_INTERACTION {
+            sim.forever_auction.close();
+        }
+        sim.active_player_interactions.remove(&interaction_type)
+    };
     if was_active {
         if let Some(event) = close_event_for_interaction(interaction_type) {
             fire_named_event_state(state, event, &[]);
@@ -96,6 +101,8 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     }
     match interaction_type {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
+        #[cfg(feature = "client-wowforever")]
+        super::forever_auction::AUCTIONEER_INTERACTION => Some("AUCTION_HOUSE_CLOSED"),
         _ => None,
     }
 }

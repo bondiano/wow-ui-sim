@@ -1178,6 +1178,8 @@ macro_rules! build_empty_sim_state {
             selected_friend_guid: None,
             auction_browse_results: default_auction_browse_results(),
             auction_replicate_items: default_auction_replicate_items(),
+            #[cfg(feature = "client-wowforever")]
+            forever_auction: Default::default(),
             auction_owned: Vec::new(),
             auction_bids: Vec::new(),
             auction_item_searches: ::std::collections::HashMap::new(),

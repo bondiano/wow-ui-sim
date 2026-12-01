@@ -69,10 +69,13 @@ mod forever_position;
 pub use forever_position::PlayerWorldPosition;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use forever_position::first_assigned_world_map_id;
+pub(crate) mod highlights;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod levels;
 mod quest_log_selection;
 mod user_waypoint;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod world_size;
 
 type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
@@ -131,6 +134,9 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetMapInfo", c_map_get_map_info),
     ("GetMapInfoAtPosition", c_map_get_map_info_at_position),
     ("GetMapRectOnMap", c_map_get_map_rect_on_map),
+    // Retail and Forever MapDocumentation.lua:420–434.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetMapWorldSize", world_size::query),
     ("GetMapChildrenInfo", c_map_get_map_children_info),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetMapGroupID", c_map_get_map_group_id),
@@ -148,6 +154,7 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
 pub(crate) fn register_c_map_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Map")?;
     register_c_map_methods(state, table_ref)?;
+    highlights::register(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     levels::register(state, table_ref)?;
     quest_log_selection::register(state, table_ref)?;
@@ -211,6 +218,7 @@ fn register_world_map_actions(state: &mut LuaState, table_ref: LuaTableRef) -> L
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = levels::register_admin(builder)?;
+    let builder = highlights::register_admin(builder)?;
     let builder = builder.set_function("SetMapGroupMember", set_map_group_member)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         builder.set_function("SetAdventureMapMapID", set_adventure_map_id)

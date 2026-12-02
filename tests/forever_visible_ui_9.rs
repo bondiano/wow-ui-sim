@@ -45,7 +45,7 @@ const BUY_OFFERS: &str = r#"
     A_Admin.SetMerchantItems({159,2840})
     A_Admin.SetMerchantOfferCost(1,25,{},{})
     A_Admin.SetMerchantOfferCost(2,73,{},{})
-    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Merchant)
+    A_Admin.OpenMerchant()
     OpenBackpack(); tick()
     for i, offer in ipairs({{159,25},{2840,73}}) do
         local button = _G['MerchantItem'..i..'ItemButton']
@@ -65,7 +65,7 @@ fn original_merchant_buys_back_two_stacks() {
 const BUYBACK: &str = r#"
     A_Admin.ClearBags()
     A_Admin.SetMoney(500000)
-    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Merchant)
+    A_Admin.OpenMerchant()
     A_Admin.AddBuybackItem(2840,8,240,true,false)
     A_Admin.AddBuybackItem(2835,13,130,true,false)
     MerchantFrameTab2:Click(); tick()
@@ -313,17 +313,12 @@ const WHO_SEARCH: &str = r#"
 
 #[test]
 fn original_auction_cancel_removes_two_supplied_rows() {
-    replay(AUCTION_CANCEL);
+    replay(&format!("{CANCEL_VISIBLE_ROW}{AUCTION_CANCEL}"));
 }
 
-const AUCTION_CANCEL: &str = r#"
-    A_Admin.ClearOwnedAuctions()
-    A_Admin.AddOwnedAuction(901,1728,29,1,0,2500,0,2,1800)
-    A_Admin.AddOwnedAuction(902,2852,5,1,0,5000,0,2,2400)
-    ShowAuctionHouseFrame(); tick()
-    AuctionHouseFrame.AuctionsTab:Click(); tick()
-    local panel = AuctionHouseFrame.AuctionsFrame
-    for i, id in ipairs({901,902}) do
+const CANCEL_VISIBLE_ROW: &str = r#"
+    local function cancelVisibleRow(id)
+        local panel = AuctionHouseFrame.AuctionsFrame
         local function hasAuction(_, index)
             local info = C_AuctionHouse.GetOwnedAuctionInfo(index)
             return info and info.auctionID == id
@@ -334,9 +329,53 @@ const AUCTION_CANCEL: &str = r#"
         assert(panel.CancelAuctionButton:IsEnabled(), 'row click did not enable Cancel Auction')
         panel.CancelAuctionButton:Click(); tick()
         assert(StaticPopup_FindVisible('CANCEL_AUCTION')):GetButton1():Click(); tick()
-        assert(C_AuctionHouse.GetNumOwnedAuctions() == 2-i)
         assert(not panel.AllAuctionsList.ScrollBox:FindFrameByPredicate(hasAuction), 'canceled row still visible: '..id)
     end
+"#;
+
+const AUCTION_CANCEL: &str = r#"
+    A_Admin.ClearOwnedAuctions()
+    A_Admin.AddOwnedAuction(901,1728,29,1,0,2500,0,2,1800)
+    A_Admin.AddOwnedAuction(902,2852,5,1,0,5000,0,2,2400)
+    ShowAuctionHouseFrame(); tick()
+    AuctionHouseFrame.AuctionsTab:Click(); tick()
+    for i, id in ipairs({901,902}) do
+        cancelVisibleRow(id)
+        assert(C_AuctionHouse.GetNumOwnedAuctions() == 2-i)
+    end
+"#;
+
+#[test]
+fn canceling_own_post_returns_the_escrow_once_through_mail() {
+    replay(&format!("{CANCEL_VISIBLE_ROW}{CANCEL_OWN_POST}"));
+}
+
+const CANCEL_OWN_POST: &str = r#"
+    local api = C_AuctionHouse
+    A_Admin.ClearInbox()
+    A_Admin.ClearBags()
+    A_Admin.SetMoney(100)
+    A_Admin.SetAuctionMarket(1, '[]')
+    A_Admin.SetAuctionMarketPolicy(1, [[
+        {"sender":"Stormwind Auction House","durationSeconds":[60,120,240],"confirmationRequired":false,
+         "deposits":[{"itemId":2862,"commodity":true,"duration":1,"quantity":2,"copper":20}]}
+    ]])
+    A_Admin.AddBagItem(0, 1, 2862, 3)
+    A_Admin.OpenAuctionHouse(8670, 1); tick()
+    api.PostCommodity({bagID=0, slotIndex=1}, 1, 2, 500); tick()
+    assert(C_Item.GetItemCount(2862) == 1 and GetMoney() == 80)
+    assert(api.GetNumOwnedAuctions() == 1)
+    local id = api.GetOwnedAuctionInfo(1).auctionID
+    AuctionHouseFrame.AuctionsTab:Click(); tick()
+    cancelVisibleRow(id)
+    assert(api.GetNumOwnedAuctions() == 0 and GetInboxNumItems() == 1)
+    api.CancelAuction(id); tick(70)
+    assert(GetInboxNumItems() == 1 and C_Item.GetItemCount(2862) == 1)
+    local _, itemID, _, quantity = GetInboxItem(1, 1)
+    assert(itemID == 2862 and quantity == 2 and select(5, GetInboxHeaderInfo(1)) == 0)
+    TakeInboxItem(1, 1); tick()
+    TakeInboxItem(1, 1); tick()
+    assert(C_Item.GetItemCount(2862) == 3 and GetMoney() == 80)
 "#;
 
 #[test]

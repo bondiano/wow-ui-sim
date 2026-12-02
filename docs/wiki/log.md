@@ -1,3 +1,7 @@
+## [2026-12-02] system | Forever UI 71139
+
+The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) records the verified source, localized text, atlas and stock startup capture.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).

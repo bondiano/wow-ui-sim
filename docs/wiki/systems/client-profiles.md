@@ -224,3 +224,7 @@ Mists remains outside the native ICU dependency. The [local acceptance matrix](.
 - [Forever 1.60.1 running report](../../wowforever-1.60.1.md) — committed changes, proof, and current limitations
 - [PTR CDN content index](../../ptr-cdn-content-index.md) — offline regeneration contract
 - [[event-system]] — strict-vs-permissive event validator gating
+
+## Forever UI 1.60.1.71139
+
+The fork verifies the 4,497 original UI files from its [source pin](../../../data/blizzard-ui-builds/wowforever.json). The runtime checks the manifest hash and source revision before reusing a Forever cache. CI stages that source in an isolated directory and runs stock Game startup plus player actions on the pull request binary. The same build supplies [localized text](../../specs/forever-global-strings.md) and [atlas geometry](../../specs/forever-atlas-data.md). The independently versioned offline spell payload still uses the 70685 DB2 inputs. [Stock startup capture](../../baselines/wowforever-lua-errors.meta.json).

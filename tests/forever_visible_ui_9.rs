@@ -129,6 +129,14 @@ const EDIT_MODE: &str = r#"
         end
     end
     ShowUIPanel(EditModeManagerFrame)
+    local bar = ArcheologyDigsiteProgressBar
+    assert(not CanScanResearchSite() and bar:IsVisible())
+    A_Admin.SetCanScanResearchSite(true)
+    tick(.51)
+    assert(CanScanResearchSite() and bar:GetScript("OnUpdate"), "digsite remains active while surveying")
+    A_Admin.SetCanScanResearchSite(false)
+    tick(.51)
+    assert(not bar:GetScript("OnUpdate"), "leaving the digsite stops the original progress check")
     local frame, dialog = EditModeManagerFrame, EditModeLayoutDialog
     for _, name in ipairs({'Audit Raid Layout', 'Audit Dungeon Layout'}) do
         local before = C_EditMode.GetLayouts()

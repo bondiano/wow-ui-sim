@@ -61,6 +61,30 @@ fn load_full_ui_for(screen: ScreenKind) -> WowLuaEnv {
     env
 }
 
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_shard_transfer_social_toast_and_confirmation() {
+    let env = crate::common::forever_game_env();
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        local toast = ShardTransferImminentFrame
+        local minimize = ShardTransferImminentMinimizeButton
+        assert(not toast:IsShown() and not minimize:IsShown(), "idle transfer UI")
+        A_Admin.SetShardTransfer(45)
+        assert(toast:IsShown() and minimize:IsShown() and toast.startingTimer == 45, "imminent transfer UI")
+        toast:Click()
+        local dialog = assert(StaticPopup_FindVisible("SHARD_TRANSFER_IMMINENT_EVENT"), "confirmation popup")
+        assert(dialog.timeleft == 45, "popup reads the active transfer deadline")
+        dialog:GetButton1():Click()
+        assert(GetEvictionTimeRemaining() == 0 and not toast:IsShown() and not minimize:IsShown(),
+            "confirming the transfer hides its UI")
+        A_Admin.SetShardTransfer(20)
+        assert(toast:IsShown() and minimize:IsShown(), "subsequent transfer")
+        A_Admin.SetShardTransfer(nil)
+        assert(not toast:IsShown() and not minimize:IsShown(), "cancelling the transfer hides its UI")
+    "#).expect("original Forever shard transfer toast and confirmation dialog");
+}
+
 // Literal cached inputs absent from Wrath manifest1-382/cache; behavior cases stay enabled.
 post_wrath_ui_fixture! {
 #[test]

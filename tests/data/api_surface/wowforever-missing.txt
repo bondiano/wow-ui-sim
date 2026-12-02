@@ -712,7 +712,6 @@ C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_PlayerInteractionManager.ShardTransferConfirm # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
@@ -1070,7 +1069,6 @@ GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
-GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet

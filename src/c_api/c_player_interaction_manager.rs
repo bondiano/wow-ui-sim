@@ -32,6 +32,8 @@ pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
     table_set_rust_fn_static(state, ns, "ClearInteraction", clear_interaction)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, ns, "ShardTransferConfirm", shard_transfer_confirm)?;
     // Retail/PTR/WowForever PlayerInteractionManagerDocumentation.lua:64-70 and
     // Mists/Era/Anniversary PlayerInteractionManagerDocumentation.lua:60-65 declare
     // `IsReplacingUnit`; Blizzard_UnitFrame/Classic/TargetFrame.lua:168 calls it on
@@ -46,6 +48,21 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         table_set_rust_fn_static(state, ns, "IsReplacingUnit", is_replacing_unit)?;
     }
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn shard_transfer_confirm(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+
+    let pending = borrow_state_mut(state)?
+        .interaction_dialogs
+        .timers
+        .shard_transfer_at
+        .take();
+    if pending.is_some() {
+        dispatch_event_now(state, "SHARD_TRANSFER", &[])?;
+    }
+    Ok(0)
 }
 
 fn is_interacting_with_npc_of_type(state: &mut LuaState) -> LuaResult<u32> {

@@ -147,3 +147,58 @@ A_Admin.SetInstanceLock(nil)
 fn instance_popups_read_supplied_countdowns() {
     run_cases(DIALOG_ROOTS, TIMER_CASES, "instance countdown popups");
 }
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_shard_transfer_deadline_and_events() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(r##"
+        A_Admin.SetManualClock(100)
+        local events = {}
+        local listener = CreateFrame("Frame")
+        for _, name in ipairs({"SHARD_TRANSFER_IMMINENT", "SHARD_TRANSFER_CANCELLED", "SHARD_TRANSFER"}) do
+            listener:RegisterEvent(name)
+        end
+        listener:SetScript("OnEvent", function(_, event, ...)
+            table.insert(events, {event, GetEvictionTimeRemaining(), select("#", ...)})
+        end)
+
+        assert(GetEvictionTimeRemaining() == 0, "idle deadline")
+        A_Admin.SetShardTransfer(nil)
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        assert(#events == 0, "no transfer is pending")
+
+        A_Admin.SetShardTransfer(30)
+        A_Admin.AdvanceTime(7)
+        assert(GetEvictionTimeRemaining() == 23, "manual clock drives the deadline")
+        for _, invalid in ipairs({-1, math.huge, -math.huge, 0/0}) do
+            assert(not pcall(A_Admin.SetShardTransfer, invalid), "invalid duration " .. tostring(invalid))
+        end
+        assert(#events == 1 and GetEvictionTimeRemaining() == 23, "invalid input preserves the transfer")
+
+        A_Admin.SetShardTransfer(3)
+        A_Admin.AdvanceTime(5)
+        assert(GetEvictionTimeRemaining() == 0 and #events == 2, "expiry clamps time and awaits a transfer")
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        A_Admin.SetShardTransfer(0)
+        A_Admin.SetShardTransfer(nil)
+        A_Admin.SetShardTransfer(nil)
+        A_Admin.SetShardTransfer(60)
+        A_Admin.SetShardTransfer(nil)
+        A_Admin.SetShardTransfer(15)
+        C_PlayerInteractionManager.ShardTransferConfirm()
+
+        local expected = {
+            {"SHARD_TRANSFER_IMMINENT", 30}, {"SHARD_TRANSFER_IMMINENT", 3}, {"SHARD_TRANSFER", 0},
+            {"SHARD_TRANSFER_IMMINENT", 0}, {"SHARD_TRANSFER_CANCELLED", 0},
+            {"SHARD_TRANSFER_IMMINENT", 60}, {"SHARD_TRANSFER_CANCELLED", 0},
+            {"SHARD_TRANSFER_IMMINENT", 15}, {"SHARD_TRANSFER", 0},
+        }
+        assert(#events == #expected, "unexpected event count " .. #events)
+        for i, event in ipairs(events) do
+            assert(event[1] == expected[i][1] and event[2] == expected[i][2] and event[3] == 0,
+                "wrong event, visible deadline or argument count at " .. i)
+        end
+    "##).expect("Forever shard transfer state and synchronous events");
+}

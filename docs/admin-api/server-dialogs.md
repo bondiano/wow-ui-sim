@@ -59,3 +59,17 @@ fires `INSTANCE_LOCK_STOP`. Answers `GetInstanceLockTimeRemaining()`
 (`timeLeft, extending, #encounters, #killed`) and
 `GetInstanceLockTimeRemainingEncounter(index)` (`name, texture, killed,
 ineligible`; nothing outside the list).
+
+## Shard transfer (WoW Forever)
+
+`A_Admin.SetShardTransfer(seconds)` schedules or replaces a transfer and fires
+`SHARD_TRANSFER_IMMINENT`. Supply a finite, nonnegative number of seconds.
+`GetEvictionTimeRemaining()` returns the seconds left on the simulator clock.
+It reads `0` when idle and after the deadline. The transfer stays pending at
+the deadline so the Blizzard toast can show that transfer may occur at any time.
+
+`A_Admin.SetShardTransfer(nil)` cancels a pending transfer and fires
+`SHARD_TRANSFER_CANCELLED`. The Blizzard confirmation dialog calls
+`C_PlayerInteractionManager.ShardTransferConfirm()` to complete a pending
+transfer and fire `SHARD_TRANSFER`. Listeners for all three events receive
+no arguments and can query the updated countdown during dispatch.

@@ -106,7 +106,9 @@ COPY --from=builder /blizzard-ui-bundle/ /root/.cache/wow-ui-sim/blizzard-ui/${W
 COPY --from=builder /spell-bundle/ /app/spells/wowforever/
 COPY --from=builder /rarity-bundle/ /app/dungeon-score-rarity/
 
-# TestFramework: assertion library loaded automatically by `run-tests`
+# Ship the same simulator addons as the desktop packages.
+COPY Interface/AddOns/Admin/ /app/Interface/AddOns/Admin/
+COPY Interface/AddOns/SimCommands/ /app/Interface/AddOns/SimCommands/
 COPY Interface/AddOns/TestFramework/ /app/Interface/AddOns/TestFramework/
 
 # DejaVu fonts for text shaping fallback when CASC is unavailable.

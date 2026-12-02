@@ -1,4 +1,7 @@
-assert(select(4, GetBuildInfo()) == 16001, "expected the Forever interface")
+local _, build, _, interface = GetBuildInfo()
+assert(tonumber(build) == 71139 and interface == 16001, "expected the pinned Forever 71139 binary")
+assert(COD_DISABLED == "Cash on Delivery is currently disabled.", "expected 71139 mail form localization")
+assert(C_Texture.GetAtlasInfo("nameplates-icon-rareelite"), "expected the 71139 nameplate atlas")
 ToggleWorldMap()
 assert(WorldMapFrame:IsVisible() and WorldMapFrame:GetMapID() == 1436, "open the Westfall map")
 HideUIPanel(WorldMapFrame)

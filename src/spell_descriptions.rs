@@ -1,8 +1,9 @@
 //! Profile-aware spell description lookup.
 pub fn get_spell_description(id: u32) -> Option<&'static str> {
     #[cfg(feature = "client-wowforever")]
-    if let Some(description) = crate::lua_api::globals::profession_data::forever_recipe_description(id)
-        .or_else(|| crate::forever_starter_spells::description(id))
+    if let Some(description) =
+        crate::lua_api::globals::profession_data::forever_recipe_description(id)
+            .or_else(|| crate::forever_starter_spells::description(id))
     {
         return Some(description);
     }

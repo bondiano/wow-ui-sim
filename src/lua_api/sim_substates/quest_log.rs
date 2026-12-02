@@ -111,6 +111,10 @@ pub struct QuestBounty {
 /// Backing state for `C_QuestLog.*` probes.
 #[derive(Debug, Clone, Default)]
 pub struct QuestLogState {
+    /// Quest metadata consulted by AlertFrames after the active log entry is removed.
+    #[cfg(feature = "client-wowforever")]
+    pub completion_toast_quests: HashSet<u32>,
+
     pub(crate) map_observations: crate::c_api::quest_map_observations::QuestMapSnapshot,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,

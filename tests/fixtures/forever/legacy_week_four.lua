@@ -6,6 +6,9 @@ for earned = 63969, 63982 do
     A_Admin.SetAchievementEarned(earned, true)
 end
 A_Admin.SetMajorFactionRenown(faction, 14, 90)
+A_Admin.SetQuestCompletionToast(quest + 1, true)
+assert(C_QuestInfoSystem.GetQuestShouldToastCompletion(quest + 1)
+    and not C_QuestInfoSystem.GetQuestShouldToastCompletion(quest), "per-quest completion alerts")
 A_Admin.SetQuestLogEntry(quest, "Field of Honor", true)
 A_Admin.SetQuestRewardChoices(quest, {
     {name = "Field reward", texture = "Interface\\Icons\\INV_Sword_04", count = 1, quality = 1, isUsable = true, itemID = 7073},

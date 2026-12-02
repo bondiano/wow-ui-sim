@@ -50,6 +50,37 @@ pub(super) fn cache_matches(provenance: &str, allow_mismatch: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn package_falls_back_to_bundled_ui_unless_the_cache_was_explicit() {
+        use super::super::{COMPLETE_MARKER, PROVENANCE_FILE, forever_runtime_cache};
+        use std::fs;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let user = tmp.path().join("user");
+        let bundled = tmp.path().join("installed");
+        let pin = read_source_pin().unwrap();
+        let provenance = format!(
+            "profile=wowforever\nproduct=wowf\nmanifest_sha256={:x}\ngethe_revision={}\nversion={}",
+            Sha256::digest(super::super::WOWFOREVER_BLIZZARD_UI_MANIFEST),
+            pin.gethe_revision,
+            pin.version
+        );
+        for root in [&user, &bundled] {
+            fs::create_dir(root).unwrap();
+            fs::write(root.join(COMPLETE_MARKER), "ok").unwrap();
+            fs::write(root.join(PROVENANCE_FILE), &provenance).unwrap();
+        }
+        let lookup =
+            |explicit| forever_runtime_cache(user.clone(), Some(bundled.clone()), explicit);
+        assert_eq!(lookup(false), Some(user.clone()));
+        fs::write(user.join(PROVENANCE_FILE), "version=obsolete").unwrap();
+        assert_eq!(lookup(false), Some(bundled.clone()));
+        assert_eq!(lookup(true), None);
+        fs::remove_file(bundled.join(COMPLETE_MARKER)).unwrap();
+        assert_eq!(lookup(false), None);
+    }
+
     #[test]
     fn old_or_mismatched_caches_cannot_claim_current_ui_coverage() {
         let pin = read_source_pin().unwrap();

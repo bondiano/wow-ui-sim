@@ -104,7 +104,40 @@ pub(crate) fn ptr_client_identity() -> crate::Result<pinned::ClientIdentity> {
 }
 
 pub fn cached_blizzard_ui_addons_path() -> Option<PathBuf> {
-    let path = default_cache_addons_path().ok()?;
+    let user_cache = default_cache_addons_path().ok()?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        let explicit =
+            std::env::var_os("WOW_SIM_BLIZZARD_UI_CACHE_ROOT").is_some_and(|p| !p.is_empty());
+        let installed = std::env::current_exe().ok().and_then(|exe| {
+            let bin = exe.parent()?;
+            let resources = if bin.ends_with("Contents/MacOS") {
+                bin.parent()?.join("Resources")
+            } else {
+                bin.to_path_buf()
+            };
+            Some(resources.join("blizzard-ui/wowforever/AddOns"))
+        });
+        return forever_runtime_cache(user_cache, installed, explicit);
+    }
+    validated_runtime_cache(user_cache)
+}
+
+fn forever_runtime_cache(
+    user: PathBuf,
+    installed: Option<PathBuf>,
+    explicit: bool,
+) -> Option<PathBuf> {
+    // Writers always use default_cache_addons_path. Packages can be mounted read-only.
+    validated_runtime_cache(user).or_else(|| {
+        if explicit {
+            None
+        } else {
+            installed.and_then(validated_runtime_cache)
+        }
+    })
+}
+
+fn validated_runtime_cache(path: PathBuf) -> Option<PathBuf> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return match wrath_runtime::read_cached_addons_path(&path, WRATH_BLIZZARD_UI_MANIFEST) {
             Ok(path) => path,

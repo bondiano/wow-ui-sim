@@ -201,9 +201,15 @@ formatting its child modules. Avoid workspace-wide formatting for focused change
 
 The fork packages WoW Forever for Linux x86-64, Windows x86-64 (ZIP and installer), and macOS Apple Silicon (DMG). Pull requests build the Forever simulator, stage the original Blizzard UI from the commit in `data/blizzard-ui-builds/wowforever.json`, and exercise the map, character panel and gathering workflow. Tag builds run the full Forever suite, including optional targets, on the tagged commit before packaging or publishing.
 
-Forever packages include selected spell data. For a local Forever build, run `wow-cli casc sync-forever-spells` before starting the simulator. It uses the installed pinned Forever client when available, or downloads the pinned DB2 files from Blizzard's CDN. See the [spell data contract](docs/specs/forever-spell-data.md).
+Forever packages include the pinned original Blizzard UI and selected spell data. A compatible user cache takes precedence over the bundled UI. An explicit `WOW_SIM_BLIZZARD_UI_CACHE_ROOT` selects that cache exclusively. For a local Forever build, run `wow-cli casc sync-forever-spells` before starting the simulator. It uses the installed pinned Forever client when available, or downloads the pinned DB2 files from Blizzard's CDN. See the [spell data contract](docs/specs/forever-spell-data.md).
 
 Retail and PTR dungeon score colours require a generated cache. Run `wow-cli casc sync-dungeon-score-rarity` for the active profile before running local tests or using those APIs. See the [rarity contract](docs/specs/dungeon-score-rarity.md).
+
+## Verifying a Forever release
+
+Run the **Forever** workflow on the feature branch with **full-suite** enabled to test the selected commit without creating a release. The job runs every Cargo test target with `optional-tests` and uploads its revision, result and complete log.
+
+On the configured Linux verification host, `python3 scripts/release.py X.Y.Z --target-dir <approved-slot> --dry-run` exercises the certified slot runner. Elsewhere, prepare the pinned UI and spell data and use `--portable-results <new-directory-outside-checkout>` in place of `--target-dir`. Both release preflights require a clean master at origin/master and recheck it before creating the tag.
 
 ## Docker
 

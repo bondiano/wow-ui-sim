@@ -31,9 +31,7 @@ C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_BattleNet.AreRealIDFriendsEnabled # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
-C_BattleNet.GetFriendLevelFromInviteText # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
 C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
 C_BlizzCon2026.GetExperience # not-yet
@@ -279,8 +277,6 @@ C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetFeatures # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetSoulCurrencies # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
@@ -309,7 +305,6 @@ C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutAdded # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -349,16 +344,12 @@ C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAutoCombatSpells # not-yet
 C_Garrison.GetFollowerAutoCombatStats # not-yet
 C_Garrison.GetFollowerMissionCompleteInfo # not-yet
-C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
-C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet
-C_Garrison.GetTalentTreeInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerOnCompletedMission # not-yet
-C_Garrison.IsTalentConditionMet # not-yet
 C_Garrison.RegenerateCombatLog # not-yet
 C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RushHealAllFollowers # not-yet
@@ -1062,7 +1053,6 @@ CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
-GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
 GetCurrentEventID # not-yet

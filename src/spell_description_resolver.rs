@@ -4,6 +4,13 @@ use crate::lua_api::game_data;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod effect;
+#[cfg(feature = "client-wowforever")]
+mod forever_effects;
+#[cfg(feature = "client-retail")]
+mod retail_effects;
+
 pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
     let Some(raw) = crate::spell_descriptions::get_spell_description(spell_id) else {
         return "No description available.".to_string();
@@ -28,7 +35,7 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
-    let expanded = replace_spell_conditionals(&expanded);
+    let expanded = replace_spell_conditionals(sim, &expanded);
     let expanded = replace_class_conditionals(sim, &expanded);
     cleanup_control_tokens(&expanded)
 }
@@ -50,6 +57,8 @@ fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {
         35395 => &[("damage", "$s1")],
         // Shield of Vengeance: $shield=${$s2/100*$MHP*(1+$@versadmg)}
         184662 => &[("shield", "$s2/100*$MHP*(1+$@versadmg)")],
+        #[cfg(feature = "client-retail")]
+        49143 => retail_effects::FROST_STRIKE_VARIABLES,
         _ => &[],
     }
 }
@@ -144,6 +153,9 @@ fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str)
         }
 
         let tail = &expression[index + 1..];
+        if tail.starts_with("ceil(") {
+            continue;
+        }
         if let Some((value, consumed)) = parse_angle_value_token(sim, spell_id, tail) {
             out.push_str(&value.to_string());
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
@@ -186,20 +198,16 @@ fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
 fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.char_indices().peekable();
+    let mut last_value = 0.0;
     while let Some((index, ch)) = chars.next() {
         if ch != '$' {
             out.push(ch);
             continue;
         }
-
         let tail = &text[index + 1..];
-        if tail.starts_with('?') {
-            out.push_str("$?");
-            chars.next();
-            continue;
-        }
-        if let Some((value, consumed)) = parse_value_token(sim, spell_id, tail) {
-            out.push_str(&format_tooltip_value(value));
+        if let Some((display, consumed)) = display_value_token(sim, spell_id, tail, &mut last_value)
+        {
+            out.push_str(&display);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
                 chars.next();
             }
@@ -211,6 +219,33 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     out
 }
 
+fn display_value_token(
+    sim: &SimState,
+    spell_id: u32,
+    token: &str,
+    last: &mut f64,
+) -> Option<(String, usize)> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some((choices, rest)) = token
+            .strip_prefix('l')
+            .and_then(|tail| tail.split_once(';'))
+    {
+        let (singular, plural) = choices.split_once(':')?;
+        let selected = if *last == 1.0 { singular } else { plural };
+        return Some((selected.to_owned(), token.len() - rest.len()));
+    }
+    let (value, consumed) = parse_value_token(sim, spell_id, token)?;
+    *last = value;
+    let display = format_tooltip_value(value);
+    #[cfg(feature = "client-wowforever")]
+    let display = if token.starts_with('d') && forever_effects::duration(spell_id).is_some() {
+        format!("{display} sec")
+    } else {
+        display
+    };
+    Some((display, consumed))
+}
+
 fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
     if let Some(value) = parse_special_value_token(sim, token) {
         return Some(value);
@@ -220,23 +255,30 @@ fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Opti
     let spell_id = referenced_id.unwrap_or(current_spell_id);
     let suffix = &token[digits..];
     let kind = suffix.chars().next()?;
-    if !matches!(kind, 's' | 'm' | 'x' | 'd' | 't' | 'A' | 'u' | 'h') {
-        return None;
-    }
-
     let (effect_index, effect_digits) = parse_number_prefix(&suffix[kind.len_utf8()..]);
     let effect_index = effect_index.unwrap_or(1);
     let consumed = digits + kind.len_utf8() + effect_digits;
-    let value = match kind {
+    let value = effect_value(sim, spell_id, effect_index, kind)?;
+    Some((value, consumed))
+}
+
+fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option<f64> {
+    Some(match kind {
         'd' => spell_duration(spell_id),
-        'A' => spell_radius(spell_id, effect_index),
-        'x' => spell_count(spell_id, effect_index),
-        't' => spell_tick_time(spell_id, effect_index),
+        'A' => spell_radius(spell_id, index),
+        'x' => spell_count(spell_id, index),
+        't' => spell_tick_time(spell_id, index),
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
-        _ => spell_amount(sim, spell_id, effect_index),
-    };
-    Some((value, consumed))
+        's' | 'm' => spell_amount(sim, spell_id, index),
+        #[cfg(feature = "client-retail")]
+        'S' => retail_effects::amount(sim, spell_id, index)?,
+        #[cfg(feature = "client-retail")]
+        'o' => retail_effects::periodic_total(sim, spell_id, index)?,
+        #[cfg(feature = "client-wowforever")]
+        'o' => forever_effects::periodic_total(sim, spell_id, index)?,
+        _ => return None,
+    })
 }
 
 fn parse_special_value_token(sim: &SimState, token: &str) -> Option<(f64, usize)> {
@@ -273,6 +315,18 @@ fn parse_number_prefix(text: &str) -> (Option<u32>, usize) {
 }
 
 fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
+    #[cfg(feature = "client-retail")]
+    if let Some(value) = retail_effects::amount(sim, spell_id, effect_index) {
+        return value;
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(value) = forever_effects::amount(sim, spell_id, effect_index) {
+        return value;
+    }
+    existing_spell_amount(sim, spell_id, effect_index)
+}
+
+fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
     match (spell_id, effect_index) {
         (184662, 2) => 30.0,
         (633, 2) => 100.0,
@@ -310,6 +364,18 @@ fn player_attack_power(sim: &SimState) -> f64 {
 }
 
 fn spell_duration(spell_id: u32) -> f64 {
+    #[cfg(feature = "client-retail")]
+    if let Some(seconds) = retail_effects::duration(spell_id) {
+        return seconds;
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(seconds) = forever_effects::duration(spell_id) {
+        return seconds;
+    }
+    existing_spell_duration(spell_id)
+}
+
+fn existing_spell_duration(spell_id: u32) -> f64 {
     match spell_id {
         642 => 8.0,
         853 => 6.0,
@@ -370,6 +436,7 @@ enum NumberToken {
     Minus,
     Star,
     Slash,
+    Ceil,
     LeftParen,
     RightParen,
 }
@@ -380,7 +447,10 @@ fn tokenize_expression(expression: &str) -> Option<Vec<NumberToken>> {
     let bytes = expression.as_bytes();
     while index < bytes.len() {
         let ch = bytes[index] as char;
-        if let Some(token) = operator_token(ch) {
+        if expression[index..].starts_with("ceil(") {
+            tokens.push(NumberToken::Ceil);
+            index += "ceil".len();
+        } else if let Some(token) = operator_token(ch) {
             tokens.push(token);
             index += 1;
         } else if ch == ' ' {
@@ -455,6 +525,10 @@ fn select_compound_branch<'a>(sim: &SimState, text: &'a str) -> Option<(&'a str,
 
 fn evaluate_description_predicate(sim: &SimState, token: &str) -> Option<bool> {
     let token = token.trim().trim_start_matches('$').trim_start_matches('?');
+    #[cfg(feature = "client-retail")]
+    if token == "owb==0" {
+        return Some(!retail_effects::has_offhand_weapon(sim));
+    }
     let (kind, id) = token.split_at_checked(1)?;
     let id = id.parse::<u32>().ok()?;
     match kind {
@@ -501,7 +575,7 @@ fn replace_class_conditionals(sim: &SimState, text: &str) -> String {
     out
 }
 
-fn replace_spell_conditionals(text: &str) -> String {
+fn replace_spell_conditionals(sim: &SimState, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find("$?s") {
@@ -521,8 +595,7 @@ fn replace_spell_conditionals(text: &str) -> String {
             rest = &token[digits..];
             continue;
         };
-
-        if spellbook_data::is_spell_known(spell_id) {
+        if sim.known_spells.contains(&spell_id) || spellbook_data::is_spell_known(spell_id) {
             out.push_str(true_branch);
         } else {
             out.push_str(false_branch.unwrap_or(""));
@@ -608,18 +681,26 @@ impl NumberExpressionParser {
                 self.index += 1;
                 self.parse_factor().map(|value| -value)
             }
-            NumberToken::LeftParen => {
+            NumberToken::LeftParen => self.parse_group(),
+            NumberToken::Ceil => {
                 self.index += 1;
-                let value = self.parse_sum()?;
-                if matches!(self.current(), Some(NumberToken::RightParen)) {
-                    self.index += 1;
-                    Some(value)
-                } else {
-                    None
-                }
+                self.parse_group().map(f64::ceil)
             }
             _ => None,
         }
+    }
+
+    fn parse_group(&mut self) -> Option<f64> {
+        if !matches!(self.current(), Some(NumberToken::LeftParen)) {
+            return None;
+        }
+        self.index += 1;
+        let value = self.parse_sum()?;
+        if !matches!(self.current(), Some(NumberToken::RightParen)) {
+            return None;
+        }
+        self.index += 1;
+        Some(value)
     }
 
     fn current(&self) -> Option<NumberToken> {

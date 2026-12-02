@@ -7,6 +7,8 @@ use super::helpers::{
 };
 use super::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
+use crate::xml::{FontStringXml, get_font_string_template};
+use std::collections::HashSet;
 
 /// Resolve a text key through the global strings table.
 pub(super) fn resolve_fontstring_text(text_key: Option<&str>) -> Option<String> {
@@ -104,8 +106,8 @@ fn generate_fontstring_parent_code(fs: &crate::xml::FontStringXml) -> String {
         code.push_str(&format!("\n        {parent_field} = fs\n        "));
     }
 
-    if let Some(parent_array) = &fs.parent_array {
-        let array_ref = lua_table_field_ref("parent", parent_array);
+    if let Some(parent_array) = resolve_parent_array(fs, &mut HashSet::new()) {
+        let array_ref = lua_table_field_ref("parent", &parent_array);
         code.push_str(&format!(
             "\n        {array_ref} = {array_ref} or {{}}\n        \
              table.insert({array_ref}, fs)\n        ",
@@ -113,6 +115,21 @@ fn generate_fontstring_parent_code(fs: &crate::xml::FontStringXml) -> String {
     }
 
     code
+}
+
+/// A FontString instance overrides its template's parentArray when supplied.
+fn resolve_parent_array(fs: &FontStringXml, visited: &mut HashSet<String>) -> Option<String> {
+    if let Some(array) = &fs.parent_array {
+        return Some(array.clone());
+    }
+    let inherits = fs.inherits.as_deref()?;
+    inherits.rsplit(',').map(str::trim).find_map(|name| {
+        if !visited.insert(name.to_owned()) {
+            return None;
+        }
+        let template = get_font_string_template(name)?;
+        resolve_parent_array(&template, visited)
+    })
 }
 
 /// Sync fontstring text directly in Rust widget state.
@@ -250,10 +267,54 @@ fn append_fontstring_key_values_code(code: &mut String, fontstring: &crate::xml:
 }
 
 fn append_fontstring_scripts_code(code: &mut String, fontstring: &crate::xml::FontStringXml) {
-    if let Some(scripts) = &fontstring.scripts {
+    #[cfg(feature = "client-wowforever")]
+    let inherited_load = append_inherited_fontstring_onload(code, fontstring.inherits.as_deref());
+    #[cfg(not(feature = "client-wowforever"))]
+    let inherited_load = false;
+    let direct_load = if let Some(scripts) = &fontstring.scripts {
         code.push_str(&generate_scripts_code_for_target("fs", scripts));
-        if fontstring_onload_should_fire_immediately(scripts) {
-            code.push_str(IMMEDIATE_FONTSTRING_ONLOAD_LUA);
+        fontstring_onload_should_fire_immediately(scripts)
+    } else {
+        false
+    };
+    if direct_load || inherited_load {
+        code.push_str(IMMEDIATE_FONTSTRING_ONLOAD_LUA);
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn append_inherited_fontstring_onload(code: &mut String, inherits: Option<&str>) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    let mut handlers = Vec::new();
+    collect_fontstring_onload(inherits, &mut seen, &mut handlers);
+    for handler in &handlers {
+        code.push_str(&super::helpers::apply_script_handlers(
+            "fs",
+            &[("OnLoad", Some(handler))],
+        ));
+    }
+    !handlers.is_empty()
+}
+
+#[cfg(feature = "client-wowforever")]
+fn collect_fontstring_onload(
+    inherits: Option<&str>,
+    seen: &mut std::collections::HashSet<String>,
+    handlers: &mut Vec<crate::xml::ScriptBodyXml>,
+) {
+    for name in inherits.unwrap_or_default().split(',').map(str::trim) {
+        if !seen.insert(name.to_owned()) {
+            continue;
+        }
+        let Some(template) = crate::xml::get_font_string_template(name) else {
+            continue;
+        };
+        collect_fontstring_onload(template.inherits.as_deref(), seen, handlers);
+        if let Some(handler) = template
+            .scripts
+            .and_then(|mut scripts| scripts.on_load.pop())
+        {
+            handlers.push(handler);
         }
     }
 }

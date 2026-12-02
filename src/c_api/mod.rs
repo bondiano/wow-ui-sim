@@ -284,6 +284,8 @@ pub(crate) mod c_garrison_landing_page;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_garrison_talents;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod c_garrison_trade_skill;
 #[cfg(feature = "garrison-host-inputs")]
 pub mod c_garrison_trees;
@@ -551,7 +553,7 @@ mod c_voice_chat_volume;
 pub mod chat_expressions;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod class_talent_commands;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
 mod club_inputs;

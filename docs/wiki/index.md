@@ -6,6 +6,30 @@
 
 [Forever crafting, auction and mail](systems/forever-economy.md) lists the inputs needed to replay a real addon purchase, cast, sale, and payout with integer copper accounting.
 
+## [2026-12-02] implementation | Guild rewards list
+
+[Guild rewards](systems/guild-rewards-list.md) records the original Communities list and its independent host refresh notifications (R88h155).
+
+## [2026-12-02] implementation | LFG ready-check observations
+
+[LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt and independent queue observations (R88h155).
+
+## [2026-12-02] investigation | Camelot visible UI audit 9
+
+[Camelot audit-9 producers](investigations/forever-visible-ui-audit9.md) records the twelve ranked UI failures, shared models, pinned spell rows, and R88h156 evidence limits.
+
+## [2026-12-02] implementation | Garrison talent and tree reads
+
+[Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum and Order Hall rows (R88h152, R88h155).
+
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+[Retail audit-9 producers](investigations/retail-visible-ui-audit9.md) records the selected talent, keystone, Essence, spell-tooltip and layout failures and the R88h154 evidence limits.
+
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+[Retail audit-9 transactions](investigations/retail-visible-ui-audit9.md) records eight producer failures and the limits of R88h153.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 [Camelot audit-8 producer boundaries](investigations/forever-visible-ui-audit8.md) records seven transaction, resource and tooltip defects and R88h149 evidence limits.
@@ -13,6 +37,14 @@
 ## [2026-12-01] implementation | Retail War Mode and rated PvP observations
 
 [War Mode and ratings](systems/pvp-war-mode-and-ratings.md) records the original button, Inspect tab and Conquest tooltip producer boundaries.
+
+## [2026-12-01] implementation | Covenant Sanctum catalog
+
+[Sanctum catalog](systems/covenant-sanctum-catalog.md) records the VERIFIED ordered tree lookup, distinct qualifying cost currencies and INFERRED host inputs (R88h151).
+
+## [2026-12-01] implementation | Required guild rename
+
+[Guild rename requirement](systems/guild-rename-requirement.md) records the VERIFIED local bit and INFERRED host input (R88h151).
 
 ## [2026-12-01] investigation | Retail visible UI audit 8
 

@@ -10,6 +10,8 @@ use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 /// Price is total copper; availability/usability/binding are supplied, not inferred from item type.
 #[derive(Debug, Clone)]
 pub struct BuybackItem {
+    /// Original owned stack for a local sale; supplied rows only have read data.
+    pub owned_item: Option<crate::lua_api::state::BagItem>,
     pub item_id: u32,
     pub quantity: u32,
     pub price: u64,
@@ -69,6 +71,9 @@ fn get_buyback_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // The original Camelot MerchantFrame.lua:674–710,790–798 uses these globals.
+    #[cfg(feature = "client-wowforever")]
+    super::merchant_purchases::register_all(lua)?;
     LuaApiMut::register_function(lua, "GetNumBuybackItems", get_num_buyback_items)?;
     LuaApiMut::register_function(lua, "GetBuybackItemInfo", get_buyback_item_info)?;
     LuaApiMut::register_function(lua, "GetBuybackItemLink", get_buyback_item_link)
@@ -90,6 +95,7 @@ pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error(usage));
     }
     let entry = BuybackItem {
+        owned_item: None,
         item_id,
         quantity,
         price: price as u64,

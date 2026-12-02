@@ -1,3 +1,6 @@
+use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
+use crate::lua_api::state::{BagItem, SimState};
+
 const AUCTION_HOUSE_AUCTION_CREATED: &str = "AUCTION_HOUSE_AUCTION_CREATED";
 const AUCTION_CANCELED: &str = "AUCTION_CANCELED";
 const OWNED_AUCTIONS_UPDATED: &str = "OWNED_AUCTIONS_UPDATED";
@@ -8,9 +11,7 @@ const OWNED_AUCTIONS_UPDATED: &str = "OWNED_AUCTIONS_UPDATED";
 const DEPOSIT_PERCENT: i64 = 15;
 const SECONDS_24_HOURS: i64 = 24 * 60 * 60;
 
-/// `Enum.AuctionStatus` values used by `OwnedAuction.status`. The sim
-/// flips a canceled row to `Sold` so the Auctions tab repaints with the
-/// "no longer active" treatment.
+/// `Enum.AuctionStatus.Active`: the owned row is eligible for cancellation.
 const AUCTION_STATUS_ACTIVE: i32 = 0;
 const AUCTION_STATUS_SOLD: i32 = 1;
 
@@ -59,11 +60,6 @@ fn deduct_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
     Ok(())
 }
 
-fn refund_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
-    borrow_state_mut(state)?.player.money += amount;
-    Ok(())
-}
-
 fn dispatch_owned_auctions_updated(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, OWNED_AUCTIONS_UPDATED, &[])
 }
@@ -105,29 +101,74 @@ struct PostListingContext {
 /// Build + append a fresh `OwnedAuction`, deduct the deposit, fire the
 /// pair of post-listing events, and clear the in-flight quote. Shared
 /// between `PostItem`/`PostCommodity` and their `Confirm*` siblings.
-fn finalize_owned_auction_post(state: &mut LuaState, ctx: &PostListingContext) -> LuaResult<i32> {
+fn finalize_owned_auction_post(
+    state: &mut LuaState,
+    source: (i32, i32),
+    ctx: &PostListingContext,
+) -> LuaResult<()> {
     let auction_id = next_auction_id(state)?;
-    let row = build_owned_auction_row(auction_id, ctx);
-    let owner_name = borrow_state(state)?.player.name.clone();
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.auction_owned.push(row);
-        sim.auction_index.insert(
-            auction_id as i64,
-            AuctionRowInfo {
-                owner: owner_name,
-                bid_amount: ctx.bid_amount,
-                buyout_amount: ctx.buyout_amount,
-                deposit: ctx.deposit,
-                consortium_cut: 0,
-            },
-        );
-        sim.auction_sell_quote = None;
+    let posted = settle_owned_auction_post(&mut *borrow_state_mut(state)?, source, ctx, auction_id);
+    if !posted {
+        return dispatch_event_now(state, "AUCTION_HOUSE_POST_ERROR", &[]);
     }
-    deduct_player_money(state, ctx.deposit)?;
+    crate::c_api::new_items::publish_bag_receipt(state, source.0)?;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     dispatch_auction_created(state, auction_id)?;
-    dispatch_owned_auctions_updated(state)?;
-    Ok(auction_id)
+    dispatch_owned_auctions_updated(state)
+}
+
+fn settle_owned_auction_post(
+    sim: &mut SimState,
+    source: (i32, i32),
+    ctx: &PostListingContext,
+    auction_id: i32,
+) -> bool {
+    let has_funds = sim.player.money >= ctx.deposit;
+    if !has_funds || ctx.quantity <= 0 || ctx.bid_amount < 0 || ctx.buyout_amount < 0 {
+        return false;
+    }
+    let Some(item) = take_posted_quantity(sim, source, ctx.quantity) else {
+        return false;
+    };
+    sim.player.money -= ctx.deposit;
+    sim.auction_posted_items.insert(auction_id, item);
+    sim.auction_owned
+        .push(build_owned_auction_row(auction_id, ctx));
+    index_owned_listing(sim, auction_id, ctx);
+    sim.auction_sell_quote = None;
+    true
+}
+
+fn index_owned_listing(sim: &mut SimState, auction_id: i32, ctx: &PostListingContext) {
+    sim.auction_index.insert(
+        i64::from(auction_id),
+        AuctionRowInfo {
+            owner: sim.player.name.clone(),
+            bid_amount: ctx.bid_amount,
+            buyout_amount: ctx.buyout_amount,
+            deposit: ctx.deposit,
+            consortium_cut: 0,
+        },
+    );
+}
+
+fn take_posted_quantity(sim: &mut SimState, source: (i32, i32), quantity: i32) -> Option<BagItem> {
+    if !(0..=5).contains(&source.0) || !(1..=sim.bag_num_slots(source.0)).contains(&source.1) {
+        return None;
+    }
+    let item = sim.bag_items.get_mut(&source)?;
+    if item.stack_count < quantity {
+        return None;
+    }
+    if item.stack_count == quantity {
+        return sim.remove_bag_item(source);
+    }
+    item.stack_count -= quantity;
+    Some(BagItem {
+        stack_count: quantity,
+        owned_identity: None,
+        ..item.clone()
+    })
 }
 
 fn build_owned_auction_row(auction_id: i32, ctx: &PostListingContext) -> OwnedAuction {
@@ -147,58 +188,74 @@ fn build_owned_auction_row(auction_id: i32, ctx: &PostListingContext) -> OwnedAu
     }
 }
 
-fn capture_sell_quote(state: &mut LuaState, quote: AuctionSellQuote) -> LuaResult<()> {
-    borrow_state_mut(state)?.auction_sell_quote = Some(quote);
-    Ok(())
-}
-
-/// Buyout for the owned-auction row: items post a flat buyout, commodities
-/// post `unit_price * quantity`. Mirrors retail's `PostCommodity` math.
-fn buyout_from_quote(quote: &AuctionSellQuote) -> i64 {
-    match quote.kind {
-        AuctionSellQuoteKind::Item => quote.unit_price,
-        AuctionSellQuoteKind::Commodity => quote.unit_price * quote.quantity as i64,
-    }
-}
-
-/// Capture the in-flight quote, then finalize the listing using the same
-/// quote fields. Shared between `PostItem` and `PostCommodity` so each
-/// entry point only does Lua-stack parsing.
-fn post_listing(state: &mut LuaState, quote: AuctionSellQuote, bid: i64) -> LuaResult<()> {
-    let ctx = PostListingContext {
-        item_id: quote.item_id as u32,
-        duration: quote.duration,
-        quantity: quote.quantity,
-        bid_amount: bid,
-        buyout_amount: buyout_from_quote(&quote),
-        deposit: quote.deposit,
-    };
-    capture_sell_quote(state, quote)?;
-    finalize_owned_auction_post(state, &ctx)?;
-    Ok(())
-}
-
-/// Flip an `Active` row to `Sold` and return its `(bid, buyout)` so the
-/// caller can compute the cancel refund. `None` when the auction id is
-/// unknown or already inactive — matches the live client treating
-/// `CancelAuction` on a stale id as a silent no-op.
-fn mark_owned_auction_canceled(
+/// Read the posted prices, with commodity buyout extended to the whole stack.
+fn bid_and_buyout(
     state: &mut LuaState,
-    auction_id: i32,
-) -> LuaResult<Option<(i64, i64)>> {
-    let mut sim = borrow_state_mut(state)?;
-    let Some(row) = sim
-        .auction_owned
-        .iter_mut()
-        .find(|r| r.auction_id == auction_id)
-    else {
-        return Ok(None);
-    };
-    if row.status != AUCTION_STATUS_ACTIVE {
-        return Ok(None);
+    kind: AuctionSellQuoteKind,
+    quantity: i32,
+) -> LuaResult<(i64, i64)> {
+    let price = read_optional_money_arg(state, 4)?;
+    match kind {
+        AuctionSellQuoteKind::Item => Ok((price, read_optional_money_arg(state, 5)?)),
+        AuctionSellQuoteKind::Commodity => Ok((0, price.saturating_mul(i64::from(quantity)))),
     }
+}
+
+/// Local posts settle immediately; native settlement timing is unknown (R88h153).
+fn post_listing(state: &mut LuaState, kind: AuctionSellQuoteKind) -> LuaResult<()> {
+    let location = Val::from_stack(state, 1)?;
+    let source = read_numeric_item_slot(state, location);
+    let Some(ItemSlot::Bag(bag, slot)) = source else {
+        return Ok(());
+    };
+    let Some(item_id) = extract_item_id_from_location(state, location) else {
+        return Ok(());
+    };
+    let duration = i32::from_stack(state, 2)?;
+    let quantity = i32::from_stack(state, 3)?;
+    let (bid_amount, buyout_amount) = bid_and_buyout(state, kind, quantity)?;
+    let ctx = PostListingContext {
+        item_id,
+        duration,
+        quantity,
+        bid_amount,
+        buyout_amount,
+        deposit: deposit_for(item_id, duration, quantity),
+    };
+    finalize_owned_auction_post(state, (bag, slot), &ctx)
+}
+
+fn post_without_confirmation(state: &mut LuaState) -> LuaResult<u32> {
+    // AuctionHouseDocumentation: PostItem/PostCommodity return needsConfirmation.
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// INFERRED local settlement of a supplied row. It has no local escrow payload.
+/// R88h156: the original view has no canceled row status; `Sold` is a sale.
+fn cancel_supplied_auction(state: &LuaState, auction_id: i32) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(index) = sim
+        .auction_owned
+        .iter()
+        .position(|row| row.auction_id == auction_id && row.status == AUCTION_STATUS_ACTIVE)
+    else {
+        return Ok(false);
+    };
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        sim.auction_owned.remove(index);
+        sim.auction_index.remove(&i64::from(auction_id));
+    } else {
+        preserve_legacy_cancel_settlement(&mut sim, index);
+    }
+    Ok(true)
+}
+
+fn preserve_legacy_cancel_settlement(sim: &mut SimState, index: usize) {
+    let row = &mut sim.auction_owned[index];
     row.status = AUCTION_STATUS_SOLD;
-    Ok(Some((row.bid_amount, row.buyout_amount)))
+    let fee = cancel_cost_for_buyout(row.buyout_amount);
+    sim.player.money += (row.bid_amount - fee).max(0);
 }
 
 fn c_auction_house_calculate_item_deposit(state: &mut LuaState) -> LuaResult<u32> {
@@ -246,26 +303,8 @@ fn c_auction_house_post_item(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.forever_auction.has_markets() {
         return sales::request_post(state, PostKind::Item);
     }
-    let location = Val::from_stack(state, 1)?;
-    let duration = i32::from_stack(state, 2)?;
-    let quantity = i32::from_stack(state, 3)?;
-    let bid = read_optional_money_arg(state, 4)?;
-    let buyout = read_optional_money_arg(state, 5)?;
-    let Some(item_id) = extract_item_id_from_location(state, location) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let quote = AuctionSellQuote {
-        kind: AuctionSellQuoteKind::Item,
-        item_id: item_id as i32,
-        duration,
-        quantity,
-        unit_price: buyout,
-        deposit: deposit_for(item_id, duration, quantity),
-    };
-    post_listing(state, quote, bid)?;
-    state.push(Val::Bool(true));
-    Ok(1)
+    post_listing(state, AuctionSellQuoteKind::Item)?;
+    post_without_confirmation(state)
 }
 
 fn c_auction_house_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
@@ -273,25 +312,8 @@ fn c_auction_house_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.forever_auction.has_markets() {
         return sales::request_post(state, PostKind::Commodity);
     }
-    let location = Val::from_stack(state, 1)?;
-    let duration = i32::from_stack(state, 2)?;
-    let quantity = i32::from_stack(state, 3)?;
-    let unit_price = read_optional_money_arg(state, 4)?;
-    let Some(item_id) = extract_item_id_from_location(state, location) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let quote = AuctionSellQuote {
-        kind: AuctionSellQuoteKind::Commodity,
-        item_id: item_id as i32,
-        duration,
-        quantity,
-        unit_price,
-        deposit: deposit_for(item_id, duration, quantity),
-    };
-    post_listing(state, quote, 0)?;
-    state.push(Val::Bool(true));
-    Ok(1)
+    post_listing(state, AuctionSellQuoteKind::Commodity)?;
+    post_without_confirmation(state)
 }
 
 fn c_auction_house_confirm_post_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -299,7 +321,8 @@ fn c_auction_house_confirm_post_item(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.forever_auction.has_markets() {
         return sales::confirm_post(state, PostKind::Item);
     }
-    c_auction_house_post_item(state)
+    post_listing(state, AuctionSellQuoteKind::Item)?;
+    Ok(0)
 }
 
 fn c_auction_house_confirm_post_commodity(state: &mut LuaState) -> LuaResult<u32> {
@@ -307,7 +330,8 @@ fn c_auction_house_confirm_post_commodity(state: &mut LuaState) -> LuaResult<u32
     if borrow_state(state)?.forever_auction.has_markets() {
         return sales::confirm_post(state, PostKind::Commodity);
     }
-    c_auction_house_post_commodity(state)
+    post_listing(state, AuctionSellQuoteKind::Commodity)?;
+    Ok(0)
 }
 
 fn c_auction_house_cancel_sell(state: &mut LuaState) -> LuaResult<u32> {
@@ -323,13 +347,31 @@ fn c_auction_house_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.forever_auction.has_markets() {
         return sales::cancel_auction(state, auction_id as u64);
     }
-    let Some((bid_amount, buyout_amount)) = mark_owned_auction_canceled(state, auction_id)? else {
+    if let Some(bag) = cancel_local_listing(state, auction_id)? {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    } else if borrow_state(state)?
+        .auction_posted_items
+        .contains_key(&auction_id)
+    {
         return Ok(0);
-    };
-    let cancel_cost = cancel_cost_for_buyout(buyout_amount);
-    let refund = (bid_amount - cancel_cost).max(0);
-    refund_player_money(state, refund)?;
+    } else if !cancel_supplied_auction(state, auction_id)? {
+        return Ok(0);
+    }
     dispatch_auction_canceled(state, auction_id)?;
     dispatch_owned_auctions_updated(state)?;
     Ok(0)
+}
+
+fn cancel_local_listing(state: &mut LuaState, auction_id: i32) -> LuaResult<Option<i32>> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(item) = sim.auction_posted_items.get(&auction_id).cloned() else {
+        return Ok(None);
+    };
+    let Some(bag) = sim.receive_bag_item(item) else {
+        return Ok(None);
+    };
+    sim.auction_posted_items.remove(&auction_id);
+    sim.auction_owned.retain(|row| row.auction_id != auction_id);
+    sim.auction_index.remove(&i64::from(auction_id));
+    Ok(Some(bag))
 }

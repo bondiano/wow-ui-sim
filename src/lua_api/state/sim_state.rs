@@ -262,6 +262,8 @@ pub struct SimState {
     /// INFERRED R88fq (native evidence pending): supplied guild datacenter-change capability.
     pub guild_can_change_datacenter_locality: bool,
     pub guild_request_inputs: crate::c_api::c_guild_info::GuildRequestInputs,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
@@ -1181,6 +1183,8 @@ pub struct SimState {
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
     /// Most recent local role-check response, not a queue acknowledgement.
     pub lfg_role_check_response: Option<bool>,
+    #[cfg(feature = "client-retail")]
+    pub lfg_ready_check: crate::lua_api::globals::real::lfg_ready_check::LfgReadyCheck,
     pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
@@ -1475,6 +1479,8 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_auction: crate::c_api::forever_auction::AuctionHouse,
     pub auction_owned: Vec<OwnedAuction>,
+    /// Items moved from player inventory for locally posted auctions.
+    pub auction_posted_items: HashMap<i32, BagItem>,
     pub auction_bids: Vec<BidAuction>,
     pub auction_item_searches: ::std::collections::HashMap<ItemSearchKey, ItemSearchResults>,
     pub auction_commodity_searches: ::std::collections::HashMap<i32, CommoditySearchResults>,
@@ -1772,6 +1778,8 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        #[cfg(feature = "client-retail")]
+        crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
             self.select_primary_power_for_class(class_index);
         }

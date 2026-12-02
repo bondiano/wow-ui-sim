@@ -7,7 +7,7 @@
 //! `OWNED_AUCTIONS_UPDATED`, `AUCTION_CANCELED`).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{AuctionSellQuoteKind, OwnedAuction};
+use wow_ui_sim::lua_api::state::OwnedAuction;
 
 const AQIRITE_ID: i32 = 210934;
 const AQIRITE_SELL_PRICE: i64 = 1500;
@@ -15,10 +15,20 @@ const AQIRITE_ITEM_LEVEL: i32 = 70;
 const ACTIVE_STATUS: i32 = 0;
 const SOLD_STATUS: i32 = 1;
 const STARTING_MONEY: i64 = 1_000_000;
+const BAG_LOCATION: &str = "{ bagID = 0, slotIndex = 1 }";
 
 fn env_with_money() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.state().borrow_mut().player.money = STARTING_MONEY;
+    env
+}
+
+fn env_with_auction_stack(quantity: i32) -> WowLuaEnv {
+    let env = env_with_money();
+    env.exec(&format!(
+        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, {AQIRITE_ID}, {quantity})"
+    ))
+    .unwrap();
     env
 }
 
@@ -92,19 +102,18 @@ fn calculate_commodity_deposit_matches_item_formula() {
 
 #[test]
 fn post_item_appends_owned_auction_fires_events_and_deducts_deposit() {
-    let env = env_with_money();
+    let env = env_with_auction_stack(1);
     let script = format!(
         r#"
         {listener}
-        local ok = C_AuctionHouse.PostItem({location}, 1, 1, 500, 1500)
-        return ok, created_count, last_created_id, owned_count
+        local needsConfirmation = C_AuctionHouse.PostItem({BAG_LOCATION}, 1, 1, 500, 1500)
+        return needsConfirmation, created_count, last_created_id, owned_count
         "#,
         listener = AUCTION_CREATED_LISTENER,
-        location = aqirite_location_lua(),
     );
-    let (ok, created_count, last_id, owned_count): (bool, i32, i32, i32) =
+    let (needs_confirmation, created_count, last_id, owned_count): (bool, i32, i32, i32) =
         env.eval(&script).unwrap();
-    assert!(ok);
+    assert!(!needs_confirmation);
     assert_eq!(created_count, 1);
     assert_eq!(owned_count, 1);
     assert!(last_id > 0);
@@ -118,6 +127,7 @@ fn post_item_appends_owned_auction_fires_events_and_deducts_deposit() {
     assert_eq!(row.buyout_amount, 1500);
     assert_eq!(row.quantity, 1);
     assert_eq!(row.status, ACTIVE_STATUS);
+    assert!(!state.bag_items.contains_key(&(0, 1)));
 
     let expected_deposit = (AQIRITE_SELL_PRICE * 1 * 15 * 1) / 100;
     assert_eq!(state.player.money, STARTING_MONEY - expected_deposit);
@@ -140,18 +150,17 @@ fn post_item_returns_false_when_location_is_unresolvable() {
 
 #[test]
 fn post_commodity_buyout_is_unit_price_times_quantity() {
-    let env = env_with_money();
+    let env = env_with_auction_stack(11);
     let script = format!(
         r#"
         {listener}
-        local ok = C_AuctionHouse.PostCommodity({location}, 2, 10, 250)
-        return ok, created_count
+        local needsConfirmation = C_AuctionHouse.PostCommodity({BAG_LOCATION}, 2, 10, 250)
+        return needsConfirmation, created_count
         "#,
         listener = AUCTION_CREATED_LISTENER,
-        location = aqirite_location_lua(),
     );
-    let (ok, created_count): (bool, i32) = env.eval(&script).unwrap();
-    assert!(ok);
+    let (needs_confirmation, created_count): (bool, i32) = env.eval(&script).unwrap();
+    assert!(!needs_confirmation);
     assert_eq!(created_count, 1);
 
     let state = env.state().borrow();
@@ -159,22 +168,22 @@ fn post_commodity_buyout_is_unit_price_times_quantity() {
     assert_eq!(row.bid_amount, 0);
     assert_eq!(row.buyout_amount, 250 * 10);
     assert_eq!(row.quantity, 10);
+    assert_eq!(state.bag_items[&(0, 1)].stack_count, 1);
 }
 
 #[test]
 fn confirm_post_item_finalizes_listing_same_as_post_item() {
-    let env = env_with_money();
+    let env = env_with_auction_stack(1);
     let script = format!(
         r#"
         {listener}
-        local ok = C_AuctionHouse.ConfirmPostItem({location}, 1, 1, 100, 200)
-        return ok, created_count, owned_count
+        local returnCount = select('#', C_AuctionHouse.ConfirmPostItem({BAG_LOCATION}, 1, 1, 100, 200))
+        return returnCount, created_count, owned_count
         "#,
         listener = AUCTION_CREATED_LISTENER,
-        location = aqirite_location_lua(),
     );
-    let (ok, created_count, owned_count): (bool, i32, i32) = env.eval(&script).unwrap();
-    assert!(ok);
+    let (return_count, created_count, owned_count): (i32, i32, i32) = env.eval(&script).unwrap();
+    assert_eq!(return_count, 0);
     assert_eq!(created_count, 1);
     assert_eq!(owned_count, 1);
     assert_eq!(env.state().borrow().auction_owned.len(), 1);
@@ -182,19 +191,18 @@ fn confirm_post_item_finalizes_listing_same_as_post_item() {
 
 #[test]
 fn cancel_sell_clears_pending_quote_without_firing_events() {
-    let env = env_with_money();
+    let env = env_with_auction_stack(1);
     let script = format!(
         r#"
         local owned_count = 0
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("OWNED_AUCTIONS_UPDATED")
         listener:SetScript("OnEvent", function() owned_count = owned_count + 1 end)
-        C_AuctionHouse.PostItem({location}, 1, 1, 100, 200)
+        C_AuctionHouse.PostItem({BAG_LOCATION}, 1, 1, 100, 200)
         local before = owned_count
         C_AuctionHouse.CancelSell()
         return before, owned_count
-        "#,
-        location = aqirite_location_lua(),
+        "#
     );
     let (before, after): (i32, i32) = env.eval(&script).unwrap();
     assert_eq!(
@@ -210,9 +218,11 @@ fn cancel_sell_clears_pending_quote_without_firing_events() {
 
 #[test]
 fn cancel_sell_after_post_item_leaves_quote_none_and_owned_intact() {
-    let env = env_with_money();
-    env.eval::<bool>("return C_AuctionHouse.PostItem({ itemID = 210934 }, 1, 1, 100, 200)")
-        .unwrap();
+    let env = env_with_auction_stack(1);
+    env.exec(&format!(
+        "C_AuctionHouse.PostItem({BAG_LOCATION}, 1, 1, 100, 200)"
+    ))
+    .unwrap();
     env.eval::<()>("C_AuctionHouse.CancelSell()").unwrap();
     let state = env.state().borrow();
     assert!(state.auction_sell_quote.is_none());
@@ -316,22 +326,18 @@ fn cancel_auction_skips_already_sold_row() {
 }
 
 #[test]
-fn post_commodity_captures_quote_kind_commodity_before_finalization() {
-    // Test that capture_sell_quote stamps the kind correctly. We
-    // observe via auction_owned (kind is consumed during finalization,
-    // so the test seeds a quote-only path by asserting the row shape
-    // matches what only a commodity post would produce — buyout =
-    // unit_price * quantity, bid = 0.
-    let env = env_with_money();
-    env.eval::<bool>("return C_AuctionHouse.PostCommodity({ itemID = 210934 }, 2, 5, 333)")
+fn cancel_auction_returns_the_locally_posted_stack_to_bags() {
+    let env = env_with_auction_stack(5);
+    env.exec(&format!(
+        "C_AuctionHouse.PostCommodity({BAG_LOCATION}, 2, 5, 333)"
+    ))
+    .unwrap();
+    let auction_id = env.state().borrow().auction_owned[0].auction_id;
+    env.exec(&format!("C_AuctionHouse.CancelAuction({auction_id})"))
         .unwrap();
+    let item_count: i32 = env.eval("return C_Item.GetItemCount(210934)").unwrap();
+    assert_eq!(item_count, 5);
     let state = env.state().borrow();
-    let row = state.auction_owned.last().unwrap();
-    assert_eq!(row.bid_amount, 0);
-    assert_eq!(row.buyout_amount, 333 * 5);
-    // Kind enum is consumed during finalize; round-trip the discriminant
-    // through a fresh post that doesn't finalize (via location that
-    // resolves but with quote retained on the next call). Easier: verify
-    // the enum compiles and is wired by referencing the variant.
-    let _ = AuctionSellQuoteKind::Commodity;
+    assert!(state.auction_owned.is_empty());
+    assert!(!state.auction_index.contains_key(&i64::from(auction_id)));
 }

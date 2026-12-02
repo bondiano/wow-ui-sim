@@ -716,23 +716,27 @@ fn get_send_mail_price() {
 }
 
 #[test]
-fn send_mail_clears_state() {
+fn send_mail_rejects_conflicting_amounts_then_clears_state_on_retry() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
+    env.exec(
+        r#"
+            A_Admin.SetMoney(6000)
+            local inboxCount = GetInboxNumItems()
             SetSendMailMoney(5000)
             SetSendMailCOD(200)
             SendMail("Target", "Subject", "Body")
-            local m = GetSendMailMoney()
-            local c = GetSendMailCOD()
-            if m ~= 0 then return "money=" .. tostring(m) end
-            if c ~= 0 then return "cod=" .. tostring(c) end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "SendMail should clear send state: {result}");
+            assert(GetMoney() == 6000)
+            assert(GetInboxNumItems() == inboxCount)
+            assert(GetSendMailMoney() == 5000 and GetSendMailCOD() == 200)
+
+            SetSendMailCOD(0)
+            SendMail("Target", "Subject", "Body")
+            assert(GetMoney() == 970)
+            assert(GetInboxNumItems() == inboxCount + 1)
+            assert(GetSendMailMoney() == 0 and GetSendMailCOD() == 0)
+        "#,
+    )
+    .expect("reject conflicting amounts and deliver after correcting the draft");
 }
 
 #[test]

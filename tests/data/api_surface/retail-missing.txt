@@ -47,7 +47,6 @@ C_AuthChallenge.OnTabPressed # not-yet
 C_AuthChallenge.SetFrame # not-yet
 C_AuthChallenge.Submit # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
-C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
@@ -73,7 +72,6 @@ C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
 C_ChallengeMode.IsChallengeModeResettable # not-yet
 C_ChallengeMode.Reset # not-yet
-C_ChallengeMode.StartChallengeMode # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
@@ -98,12 +96,9 @@ C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
-C_ClassTalents.CommitConfig # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
-C_ClassTalents.IsConfigPopulated # not-yet
 C_ClassTalents.RenameConfig # not-yet
-C_ClassTalents.RequestNewConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
@@ -307,8 +302,6 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetFeatures # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetSoulCurrencies # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
@@ -336,7 +329,6 @@ C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutAdded # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -377,7 +369,6 @@ C_Garrison.CastItemSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnFollower # not-yet
 C_Garrison.CastSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnMission # not-yet
-C_Garrison.ClearCompleteTalent # not-yet
 C_Garrison.CloseArchitect # not-yet
 C_Garrison.CloseRecruitmentNPC # not-yet
 C_Garrison.CloseTalentNPC # not-yet
@@ -399,7 +390,6 @@ C_Garrison.GetBuildingTooltip # not-yet
 C_Garrison.GetBuildingUpgradeInfo # not-yet
 C_Garrison.GetBuildingsForPlot # not-yet
 C_Garrison.GetClassSpecCategoryInfo # not-yet
-C_Garrison.GetCompleteTalent # not-yet
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
 C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAbilities # not-yet
@@ -455,8 +445,6 @@ C_Garrison.GetFollowerZoneSupportAbilities # not-yet
 C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
-C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
-C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
 C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
@@ -496,7 +484,6 @@ C_Garrison.GetShipmentReagentCurrencyInfo # not-yet
 C_Garrison.GetShipmentReagentInfo # not-yet
 C_Garrison.GetShipmentReagentItemLink # not-yet
 C_Garrison.GetTabForPlot # not-yet
-C_Garrison.GetTalentTreeInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.HasGarrison # not-yet
 C_Garrison.IsAboveFollowerSoftCap # not-yet
@@ -508,7 +495,6 @@ C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.IsPlayerInGarrison # not-yet
-C_Garrison.IsTalentConditionMet # not-yet
 C_Garrison.IsUsingPartyGarrison # not-yet
 C_Garrison.IsVisitGarrisonAvailable # not-yet
 C_Garrison.MarkMissionComplete # not-yet
@@ -694,7 +680,6 @@ C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
-C_Item.CanBeRefunded # not-yet
 C_Item.CanScrapItem # not-yet
 C_Item.CanViewItemPowers # not-yet
 C_Item.DoesItemMatchBonusTreeReplacement # not-yet
@@ -1295,7 +1280,6 @@ ClosestGameObjectPosition # not-yet
 ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
-CompleteLFGReadyCheck # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
@@ -1397,8 +1381,6 @@ GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRecipeInfoPostQuery # not-yet
 GetGuildRecipeMember # not-yet
-GetGuildRenameRequired # not-yet: temporary Lua workaround
-GetGuildRewardInfo # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildRosterLastOnline # not-yet
 GetGuildRosterSelection # not-yet
@@ -1416,8 +1398,6 @@ GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
 GetLFGInviteRoleRestrictions # not-yet
-GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
-GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet
@@ -1446,7 +1426,6 @@ GetNumDeclensionSets # not-yet
 GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
-GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestItemDrops # not-yet
@@ -1667,7 +1646,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBattlefieldScoreData # not-yet
 RequestBottomLeftActionBar # not-yet
-RequestGuildRewards # not-yet: temporary Lua workaround
 RequeueSkirmish # not-yet
 ResetChatColors # not-yet
 ResetChatWindows # not-yet
@@ -1811,7 +1789,6 @@ UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
 UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
-UnitPartialPower # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround

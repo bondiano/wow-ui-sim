@@ -1,3 +1,23 @@
+## [2026-12-02] implementation | Guild rewards list
+
+[Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).
+
+## [2026-12-02] implementation | LFG ready-check observations
+
+[LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).
+
+## [2026-12-02] implementation | Garrison talent and tree reads
+
+Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input. Recorded the Order Hall currency and tier reads, completion boundary, and inherited XML FontString `parentArray` defect.
+
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+Recorded [six producer fixes and their original consumers](investigations/retail-visible-ui-audit9.md) with the known limits of the R88h154 request and spell-data evidence.
+
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+Recorded [Retail audit-9 original-consumer boundaries](investigations/retail-visible-ui-audit9.md) and separated observed request results from inferred simulator settlement.
+
 ## [2026-12-02] implementation | Forever resource gathering, tailoring and character mail
 
 Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters.
@@ -13,6 +33,14 @@ Recorded [seven Camelot original-consumer producer boundaries](investigations/fo
 ## [2026-12-01] implementation | Retail War Mode and rated PvP observations
 
 Added [War Mode and ratings](systems/pvp-war-mode-and-ratings.md), including the selected original consumer contracts and pending R88h150.
+
+## [2026-12-01] implementation | Covenant Sanctum catalog
+
+Added the [Sanctum feature catalog and cost-derived currency types](systems/covenant-sanctum-catalog.md) from R88h151.
+
+## [2026-12-01] implementation | Required guild rename
+
+Added the [required rename flag](systems/guild-rename-requirement.md) from R88h151 and the original Communities alert test.
 
 ## [2026-12-01] investigation | Retail visible UI audit 8
 

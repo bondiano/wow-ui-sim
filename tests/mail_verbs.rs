@@ -24,6 +24,7 @@ fn send_mail_appends_to_inbox_and_fires_send_success() {
     let env = env();
     env.exec(
         r#"A_Admin.ClearInbox()
+           A_Admin.SetMoney(30)
            SendMail("Recipient", "Hello", "Body text")"#,
     )
     .unwrap();
@@ -33,6 +34,7 @@ fn send_mail_appends_to_inbox_and_fires_send_success() {
     assert_eq!(inbox[0].sender, "Recipient");
     assert_eq!(inbox[0].subject, "Hello");
     assert_eq!(inbox[0].body, "Body text");
+    assert_eq!(st.player.money, 0);
     drop(st);
 
     let events = fired_events(&env, "MAIL_");
@@ -52,17 +54,18 @@ fn send_mail_with_empty_recipient_is_noop() {
 }
 
 #[test]
-fn send_mail_clears_pending_attachments_and_money() {
+fn send_mail_clears_pending_money_and_debits_postage() {
     let env = env();
     {
         let mut st = env.state().borrow_mut();
+        st.player.money = 6000;
         st.player.send_mail_money = 5000;
-        st.player.send_mail_cod = 100;
     }
     env.exec(r#"SendMail("Recipient", "Subj", "")"#).unwrap();
     let st = env.state().borrow();
     assert_eq!(st.player.send_mail_money, 0);
     assert_eq!(st.player.send_mail_cod, 0);
+    assert_eq!(st.player.money, 970);
     assert_eq!(st.player.inbox.last().map(|m| m.money), Some(5000));
 }
 

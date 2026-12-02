@@ -73,6 +73,10 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     process_quest_special_item_cache_updates(state)?;
     publish_recipe_list_update(state)?;
     super::globals::real::loot_specialization::apply_pending(state)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::class_talent_configs::publish_created_loadout(state)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::essence::tick(state, elapsed)?;
     #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
     #[cfg(feature = "client-wowforever")]
@@ -86,7 +90,6 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
         super::message_frame::update_wrath_message_frames(&mut sim, elapsed);
     }
     super::editbox_update::flush_state(state)?;
-    super::frame::methods::widgets::tick_scroll_range_updates(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
     Ok(())
 }

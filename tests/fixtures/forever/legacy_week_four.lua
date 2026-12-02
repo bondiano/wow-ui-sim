@@ -8,7 +8,7 @@ end
 A_Admin.SetMajorFactionRenown(faction, 14, 90)
 A_Admin.SetQuestLogEntry(quest, "Field of Honor", true)
 A_Admin.SetQuestRewardChoices(quest, {
-    {name = "Field reward", texture = "Interface\\Icons\\INV_Sword_04", count = 1, quality = 1, isUsable = true},
+    {name = "Field reward", texture = "Interface\\Icons\\INV_Sword_04", count = 1, quality = 1, isUsable = true, itemID = 7073},
 })
 local function traitPoints()
     local tree = 1187
@@ -34,6 +34,7 @@ assert(not select(4, GetAchievementInfo(challenge)), "claim without a reward dia
 A_Admin.OpenQuestNpc(quest, "Field of Honor", true)
 C_GossipInfo.SelectActiveQuest(quest)
 assert(IsQuestCompletable() and GetNumQuestChoices() == 1, "selected reward panel and choice")
+assert(GetQuestItemInfo("choice", 1) == "Field reward", "selected reward row")
 GetQuestReward(2)
 assert(not C_QuestLog.IsQuestFlaggedCompleted(quest) and not select(4, GetAchievementInfo(challenge)),
     "invalid reward choice preserves quest and challenge")

@@ -13,7 +13,21 @@ fn is_player_in_world(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
+fn can_scan_research_site(state: &mut LuaState) -> LuaResult<u32> {
+    let can_scan = borrow_state(state)?.world.can_scan_research_site;
+    state.push(Val::Bool(can_scan));
+    Ok(1)
+}
+
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "CanScanResearchSite",
+        can_scan_research_site,
+    )?;
     table_set_rust_fn_static(state, state.global, "IsPlayerInWorld", is_player_in_world)
 }

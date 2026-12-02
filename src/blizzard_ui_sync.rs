@@ -79,6 +79,12 @@ fn cache_version_is_allowed(provenance: &str, allow_mismatch: bool) -> bool {
 
 /// Root of the profile-scoped Blizzard UI cache, holding one subdirectory per profile.
 pub fn default_cache_root_path() -> crate::Result<PathBuf> {
+    if let Some(root) = std::env::var_os("WOW_SIM_BLIZZARD_UI_CACHE_ROOT").filter(|p| !p.is_empty())
+    {
+        return std::path::absolute(root).map_err(|error| {
+            crate::Error::Other(format!("resolve WOW_SIM_BLIZZARD_UI_CACHE_ROOT: {error}"))
+        });
+    }
     dirs::cache_dir()
         .map(|dir| dir.join("wow-ui-sim/blizzard-ui"))
         .ok_or_else(|| crate::Error::Other("could not determine user cache directory".to_string()))

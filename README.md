@@ -148,6 +148,7 @@ These are the variables a player normally sets:
 | `WOW_SIM_SOFTWARE_RENDER` | `1` or `true` forces the software GPU adapter for headless rendering (`screenshot`). |
 | `WOW_SIM_MAX_CORES` | Linux only: restrict the process to the first N CPUs (default `2`). |
 | `WOW_SIM_STORAGE_DIR` | SavedVariables directory used when `--session-wtf-path` is absent. |
+| `WOW_SIM_BLIZZARD_UI_CACHE_ROOT` | Select a separate Blizzard UI cache root for a pinned build. The Forever loader reads `wowforever/AddOns` beneath it. |
 | `WOW_SIM_ADDONS_PATH` | Extra third-party addon root during default discovery. |
 | `WOW_SIM_ADDONS_PATH_EXCLUSIVE` | `1` or `true` makes `WOW_SIM_ADDONS_PATH` the only addon root. |
 

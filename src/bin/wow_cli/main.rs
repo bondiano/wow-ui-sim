@@ -51,7 +51,7 @@ use wow_ui_sim::lua_server::client;
 #[derive(Parser)]
 #[command(name = "wow-cli")]
 #[command(about = "WoW UI Simulator CLI tools (requires running wow-sim)")]
-#[command(version)]
+#[command(version = wow_ui_sim::CLI_VERSION)]
 struct Cli {
     /// Allow the installed UI version to differ from the configured source version
     #[arg(long, global = true)]

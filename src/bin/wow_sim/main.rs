@@ -24,7 +24,7 @@ use wow_ui_sim::saved_variables::SavedVariablesManager;
 use wow_ui_sim::screen::ScreenKind;
 
 #[derive(Parser, Clone)]
-#[command(name = "wow-sim", about = "WoW UI Simulator", version)]
+#[command(name = "wow-sim", about = "WoW UI Simulator", version = wow_ui_sim::CLI_VERSION)]
 struct Args {
     /// Skip loading WTF Lua SavedVariables (EditMode cache still loads)
     #[arg(long)]

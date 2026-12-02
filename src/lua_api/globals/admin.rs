@@ -138,11 +138,14 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::pvp_match_type::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
     let builder = crate::c_api::c_death_recap::register_admin(builder)?;
     let builder = crate::c_api::c_death_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::c_housing::editor::register_admin(builder)?;
     let builder = super::real::lfg_role_check::register_admin(builder)?;
+    let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
@@ -185,6 +188,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::real::performance_metrics::register_admin(builder)?;
     let builder = super::real::performance_observations::register_admin(builder)?;
     #[cfg(any(
@@ -376,6 +380,8 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_inventory_items(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = super::real::inspect_honor::register_admin(builder)?;
     register_admin_social_names(builder)
 }
 
@@ -406,6 +412,8 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_transmog_sets::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_transmog_outfit_info::register_admin(builder)?;
+    #[cfg(feature = "retail-12-0-5")]
+    let builder = crate::c_api::c_transmog_outfit_info::register_sheathe_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
@@ -830,6 +838,9 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::c_quest_session::register_admin(b)?;
+    let b = crate::c_api::c_quest_log::campaign_headers::register_admin(b)?;
     register_photo_sharing(b)
 }
 

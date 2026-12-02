@@ -179,6 +179,8 @@ pub struct FrameXml {
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
+    #[serde(rename = "@enableMouseMotion")]
+    pub enable_mouse_motion: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]
     pub motion_scripts_while_disabled: Option<bool>,
     /// Comma-separated button click registrations observed in Blizzard XML.
@@ -225,6 +227,8 @@ pub struct FrameXml {
     /// Host reference for an XML-declared edit box.
     #[serde(rename = "@secureReferenceKey")]
     pub secure_reference_key: Option<String>,
+    #[serde(rename = "@multiLine")]
+    pub multi_line: Option<bool>,
     /// Initial EditBox MaxLetters value from XML.
     #[serde(rename = "@letters")]
     pub letters: Option<i32>,

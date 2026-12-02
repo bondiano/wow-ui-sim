@@ -205,6 +205,7 @@ pub struct SimState {
     pub(crate) pending_house_finder_replies:
         VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
+    pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
     pub garrison_talents: GarrisonTalentState,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -890,6 +891,10 @@ pub struct SimState {
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
     pub vehicle_seats: crate::lua_api::globals::real::vehicle_seats::VehicleSeatState,
@@ -1144,6 +1149,8 @@ pub struct SimState {
     pub lfg_expand_prompt: Option<(u64, Vec<u8>)>,
     /// Host-supplied inspect response identity and specialization ID.
     pub inspect_specialization_cache: Option<(String, u32)>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) inspect_honor: crate::lua_api::globals::real::inspect_honor::InspectHonor,
     pub lfg_queue_pop_delay_seconds: f64,
     pub lfg_queue_pop_due_at: Option<Instant>,
     pub lfg_active_proposal: Option<LfgProposalState>,
@@ -1170,6 +1177,9 @@ pub struct SimState {
     pub no_release_aura: Option<crate::lua_api::globals::real::release_timer::ReleaseTimer>,
     /// LFG role check in progress read by `GetLFGRoleUpdate`; `None` when idle.
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
+    /// Most recent local role-check response, not a queue acknowledgement.
+    pub lfg_role_check_response: Option<bool>,
+    pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
@@ -1180,6 +1190,8 @@ pub struct SimState {
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
     pub tutorial_flags: HashSet<u32>,

@@ -49,6 +49,8 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod color_conversions;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
@@ -62,6 +64,7 @@ pub(crate) mod scenario_observations;
 pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod tooltip_info_retail_epoch_and_forever;
+pub(crate) mod turn_strafe;
 // The pinned TooltipInfoDocumentation.lua:710 declares GetPvpBrawl on Retail,
 // PTR and Forever; the supplied-brawl model is compiled for the same profiles.
 pub(crate) mod c_tooltip_info_possession;
@@ -289,6 +292,7 @@ pub mod c_housing;
 pub mod c_housing_bundles;
 pub mod c_input_interface_style;
 pub mod c_instance_encounter;
+pub(crate) mod c_instance_leaver;
 pub mod c_intl;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_islands_queue;
@@ -385,6 +389,8 @@ pub mod c_quest_info_system;
 pub mod c_quest_log;
 pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_quest_session;
 mod c_scrapping_machine;
 pub mod c_shared_character_services;
 pub(crate) mod c_soulbind_tree;
@@ -396,6 +402,7 @@ pub mod c_talking_head;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
+pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod combat_log_history;
 pub(crate) mod container_item_queries;
@@ -544,6 +551,8 @@ mod c_voice_chat_volume;
 pub mod chat_expressions;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod class_talent_commands;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
 mod club_inputs;
 mod club_members;
@@ -913,6 +922,9 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_ui::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_client_scene::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_quest_session::register(state)?;
+    c_instance_leaver::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
 }
 

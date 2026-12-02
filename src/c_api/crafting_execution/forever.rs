@@ -2,7 +2,7 @@
 
 use super::{
     CRAFTING_CAST_DURATION_SECONDS, CraftPlan, DEFAULT_CRAFTING_ICON, consume_reagents, craft_plan,
-    crafting_plan, publish_crafting_result, publish_inventory_changes,
+    crafting_plan, publish_bag_changes, publish_crafting_result,
 };
 use crate::c_api::bag_info::plan_bag_placement;
 use crate::c_api::item_location::ItemSlot;
@@ -229,7 +229,7 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
         } => {
             fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", craft.cast_id, spell_id);
             fire_player_cast_event(state, "UNIT_SPELLCAST_SUCCEEDED", craft.cast_id, spell_id);
-            publish_inventory_changes(state, affected_bags);
+            publish_bag_changes(state, &affected_bags)?;
             publish_crafting_result(state, &craft.plan, &output_guid);
             if skill_changed {
                 fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);

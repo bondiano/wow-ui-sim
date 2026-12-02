@@ -6,6 +6,22 @@
 
 [Forever crafting, auction and mail](systems/forever-economy.md) lists the inputs needed to replay a real addon purchase, cast, sale, and payout with integer copper accounting.
 
+## [2026-12-01] investigation | Retail visible UI audit 8
+
+[Retail audit-8 producers](investigations/retail-visible-ui-audit8.md) records original Group Finder, Party Sync, collection and Battle.net toast failures and the limits of R88h147 native evidence.
+
+## [2026-12-01] investigation | Camelot visible UI audit 7
+
+[Camelot audit-7 producer boundaries](investigations/forever-visible-ui-audit7.md) links the original routes and R88h145 contract limits.
+
+## [2026-12-01] investigation | Invasion, toast, binding and performance consumers
+
+[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists and the Retail-only RPE dialog (R88h146).
+
+## [2026-12-01] implementation | Quest Session, campaign headers, and weapon sheathing
+
+[Quest Session controls](systems/quest-session-controls.md), [campaign headers](systems/campaign-data.md), and [weapon sheathe choices](systems/transmog-outfits.md#weapon-sheathe-choices) record the host inputs and the limits of R88h138/R88h144 native evidence.
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 [Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.

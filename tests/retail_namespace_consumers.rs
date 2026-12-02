@@ -181,8 +181,15 @@ fn namespace_documented_profile_surface() {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let source = format!(
-        r#"
+    let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let source = PROFILE_SURFACE
+        .replace("{session}", &session.to_string())
+        .replace("{modern}", &modern.to_string())
+        .replace("{modeled_quest}", &modeled_quest.to_string());
+    env.exec(&source).unwrap();
+}
+
+const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})
         assert((rawget(_G, 'C_FrameManager') ~= nil) == {modern})
@@ -209,16 +216,14 @@ fn namespace_documented_profile_surface() {
             assert(C_QuestSession.GetSuperTrackedQuest() == nil)
             assert(C_QuestSession.GetPendingCommand() == 0)
             assert(C_QuestSession.GetAvailableSessionCommand() == 0)
-            assert(C_QuestSession.GetProposedMaxLevelForSession() == 0)
-            assert(C_QuestSession.RequestSessionStart == nil)
+            local level = {modeled_quest} and UnitLevel('player') or 0
+            assert(C_QuestSession.GetProposedMaxLevelForSession() == level)
+            assert((C_QuestSession.RequestSessionStart ~= nil) == {modeled_quest})
             assert(C_QuestSession.SendSessionBeginResponse == nil)
             assert(C_QuestSession.SetQuestIsSuperTracked == nil)
         end
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
-        "#
-    );
-    env.exec(&source).unwrap();
-}
+"#;
 
 // Consumer-inferred popup signature; user-approved temporary unavailable policy.
 // No cached API declaration establishes native popup behavior.
@@ -427,4 +432,117 @@ fn selected_callings_updater_reads_supplied_unlock_state() {
         assert(CovenantCalling_GetCompletedCount() == 0)
     "#).unwrap();
     assert_no_errors(&env);
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_panel_switches_commands(env: &WowLuaEnv) {
+    env.exec(r#"
+        SetCVar('questLogOpen', 1)
+        C_Map.OpenWorldMap(2248)
+        assert(QuestMapFrame:IsVisible(), 'original quest-log panel is visible')
+        local controls = QuestMapFrame.QuestSessionManagement
+        assert(not controls:IsShown(), 'empty quest session hides the controls')
+        A_Admin.SetQuestSession('eligible')
+        A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+        assert(controls:IsVisible() and controls.ExecuteSessionCommand:IsVisible(), 'eligible party can start')
+        assert(controls.CommandText:GetText() == QUEST_SESSION_START_SESSION)
+        A_Admin.SetQuestSession('waiting', Enum.QuestSessionCommand.Start)
+        A_Admin.FireEvent('QUEST_SESSION_CREATED')
+        assert(controls.HelpText:GetText() == QUEST_SESSION_HELP_TEXT_WAITING, 'pending command takes precedence')
+        A_Admin.SetQuestSession('member')
+        A_Admin.FireEvent('QUEST_SESSION_JOINED')
+        assert(controls:IsVisible() and controls.SessionActiveFrame:IsVisible(), 'joined member sees active session')
+        assert(not controls.ExecuteSessionCommand:IsShown())
+        assert(controls.CommandText:GetText() == QUEST_SESSION_SESSION_ACTIVE)
+        A_Admin.SetQuestSession('none')
+        A_Admin.FireEvent('QUEST_SESSION_LEFT')
+        assert(not controls:IsShown(), 'leaving session removes the controls')
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_log_rebuilds_supplied_campaign_headers(env: &WowLuaEnv) {
+    env.exec(r#"
+        local function shownTitle(title)
+            for row in QuestScrollFrame.campaignHeaderMinimalFramePool:EnumerateActive() do
+                if row:IsVisible() and row.Text:GetText() == title then return true end
+            end
+            return false
+        end
+        A_Admin.SetQuestCampaignHeaders('[{"id":91001,"name":"Lantern Road"}]')
+        SetCVar('questLogOpen', 1)
+        C_Map.OpenWorldMap(2248)
+        assert(QuestMapFrame:IsVisible(), 'original quest log is visible')
+        assert(shownTitle('Lantern Road'), 'first OnShow projects the supplied campaign')
+        A_Admin.SetQuestCampaignHeaders('[{"id":91002,"name":"Harbor Watch"}]')
+        assert(not shownTitle('Harbor Watch'), 'staging does not publish a header')
+        C_QuestLog.UpdateCampaignHeaders()
+        assert(shownTitle('Harbor Watch') and not shownTitle('Lantern Road'), 'refresh replaces the visible header')
+        A_Admin.SetQuestCampaignHeaders('[]')
+        C_QuestLog.UpdateCampaignHeaders()
+        assert(not shownTitle('Harbor Watch'), 'empty snapshot removes the old header')
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const SHEATHE_DROPDOWN: &str = r#"
+    A_Admin.SetTransmogAvailability(true)
+    local api = C_TransmogOutfitInfo
+    local outfitName = 'Sheathe Test Outfit'
+    api.AddNewOutfit(outfitName, 135771)
+    api.ChangeViewedOutfit(assert(api.GetOutfitInfoByName(outfitName)).outfitID)
+    local slots = Enum.TransmogOutfitSlot
+    local mainHand = slots.WeaponMainHand
+    local appearance, illusion = Enum.TransmogType.Appearance, Enum.TransmogType.Illusion
+    local equipped, assigned = Enum.TransmogOutfitDisplayType.Equipped, Enum.TransmogOutfitDisplayType.Assigned
+    for _, slot in ipairs({slots.WeaponMainHand, slots.WeaponOffHand, slots.WeaponRanged}) do
+        for _, option in ipairs(api.GetWeaponOptionsForSlot(slot)) do
+            for _, kind in ipairs({appearance, illusion}) do
+                api.SetPendingTransmog(slot, kind, option.weaponOption, Constants.Transmog.NoTransmogID, equipped)
+            end
+        end
+    end
+    api.CommitAndApplyAllPending(false)
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier)
+    assert(TransmogFrame:IsVisible(), 'original transmogrifier is visible')
+    local preview = TransmogFrame.CharacterPreview
+    local dropdown = TransmogFrame.WardrobeCollection.TabContent.ItemsFrame.WeaponSheatheDropdown
+    local category = Enum.TransmogOutfitSlotOptionSheatheCategory
+    for _, item in ipairs({{id = 910101, other = category.Back}, {id = 910102, other = category.Side}}) do
+        A_Admin.AddTransmogAppearance(item.id, Enum.TransmogCollectionType.TwoHAxe, 49623)
+        local json = ('[{"sheatheCategory":%d,"categoryName":"Default"},{"sheatheCategory":%d,"categoryName":"Alternate"}]')
+            :format(category.Default, item.other)
+        A_Admin.SetTransmogSheatheCategories(item.id, json)
+    end
+    for _, slot in ipairs({preview.BottomSlots:GetChildren()}) do
+        local data = slot.slotData
+        if data and data.transmogLocation:GetSlot() == mainHand and data.transmogLocation:IsAppearance() then slot:Click() end
+    end
+    local data = assert(preview.selectedSlotData, 'weapon slot is selected')
+    assert(data.transmogLocation:GetSlot() == mainHand)
+    local option = data.currentWeaponOptionInfo.weaponOption
+    assert(not dropdown:IsShown(), 'no host appearance options yet')
+    local function check(id, choice)
+        C_TransmogOutfitInfo.SetPendingTransmog(mainHand, appearance, option, id, assigned)
+        assert(dropdown:IsVisible(), 'distinct catalog choices show the weapon dropdown: '..id)
+        assert(C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo(id)[2].sheatheCategory == choice)
+        C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(mainHand, option, choice)
+        C_TransmogOutfitInfo.RevertPendingTransmog(mainHand, illusion, option)
+        assert(C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(mainHand, appearance, option).sheatheCategory == choice)
+        C_TransmogOutfitInfo.RevertPendingTransmog(mainHand, appearance, option)
+        assert(not dropdown:IsShown(), 'reverting the appearance removes the pending choices')
+    end
+    check(910101, category.Back)
+    check(910102, category.Side)
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv) {
+    env.exec(SHEATHE_DROPDOWN).unwrap();
+}
 }

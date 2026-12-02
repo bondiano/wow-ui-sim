@@ -33,7 +33,7 @@ mod gamepad_configuration;
 mod gamepad_raw;
 mod group_activity;
 mod housing_observation;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod inspect_guild;
 mod interaction_catalog;
 mod layout_catalog;
@@ -52,6 +52,7 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     activity_catalog: activity_catalog::ActivityCatalog,
     #[cfg(feature = "client-retail")]
     bulletin: Option<bulletin::Bulletin>,
@@ -66,7 +67,7 @@ pub(crate) struct Observations {
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
@@ -158,6 +159,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = register_retail_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = inspect_guild::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
@@ -166,7 +169,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 #[cfg(feature = "client-retail")]
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = anima_display::register_admin(builder)?;
-    let builder = inspect_guild::register_admin(builder)?;
     let builder = mount_equipment::register_admin(builder)?;
     let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     character_service_display::register_admin(builder)

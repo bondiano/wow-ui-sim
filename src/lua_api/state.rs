@@ -287,6 +287,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
+            pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
             garrison_talents: GarrisonTalentState::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -939,6 +940,8 @@ macro_rules! build_empty_sim_state {
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
+            #[cfg(feature = "client-wowforever")]
+            inspect_honor: Default::default(),
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
@@ -965,6 +968,8 @@ macro_rules! build_empty_sim_state {
             release_timer: None,
             no_release_aura: None,
             lfg_role_check: None,
+            lfg_role_check_response: None,
+            mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
             #[cfg(feature = "client-retail")]
@@ -973,6 +978,8 @@ macro_rules! build_empty_sim_state {
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             active_client_scenes: HashSet::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            quest_session: Default::default(),
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
@@ -1253,6 +1260,10 @@ macro_rules! build_empty_sim_state {
             guild_achievements_enabled: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pvp_match: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            scoreboard: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            pending_talent_wipe: None,
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),

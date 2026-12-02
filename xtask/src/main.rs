@@ -29,6 +29,7 @@ fn release(platform: Option<&str>, extra_cargo_args: Vec<String>) -> Result<(), 
     let mut command = Command::new("cargo");
     command.args([
         "build",
+        "--locked",
         "--release",
         "--no-default-features",
         "--features",

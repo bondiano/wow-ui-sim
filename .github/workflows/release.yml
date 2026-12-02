@@ -68,9 +68,11 @@ jobs:
         with:
           key: release-${{ matrix.name }}
 
-      - name: Use CI cargo config
-        shell: pwsh
-        run: Copy-Item .cargo/config.ci.toml .cargo/config.toml
+      - name: Select a portable Linux CPU and system linker
+        if: runner.os == 'Linux'
+        run: |
+          echo 'RUSTFLAGS=-C target-cpu=x86-64' >> "$GITHUB_ENV"
+          echo 'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=cc' >> "$GITHUB_ENV"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -128,24 +130,9 @@ jobs:
         shell: pwsh
         run: choco install innosetup --yes --no-progress
 
-      - name: Sync Cargo.toml version to release tag
+      - name: Set the release version displayed by the binaries
         shell: bash
-        run: |
-          set -euo pipefail
-          version="${RELEASE_REF#v}"
-          python3 - "$version" <<'PY'
-          import pathlib, re, sys
-          v = sys.argv[1]
-          p = pathlib.Path("Cargo.toml")
-          text = p.read_text()
-          text, n = re.subn(r'^version = "[^"]+"',
-                            f'version = "{v}"',
-                            text, count=1, flags=re.MULTILINE)
-          if n != 1:
-              sys.exit("failed to patch version in Cargo.toml")
-          p.write_text(text)
-          PY
-          grep '^version' Cargo.toml | head -1
+        run: echo "WOW_UI_SIM_RELEASE_VERSION=${RELEASE_REF#v}" >> "$GITHUB_ENV"
 
       - name: Build release binaries
         env:
@@ -168,19 +155,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
-            bin="${{ matrix.bin-dir }}/wow-sim.exe"
-          else
-            bin="${{ matrix.bin-dir }}/wow-sim"
-          fi
-          echo "--- ${bin} --version ---"
-          "${bin}" --version
-          expected="wow-sim ${RELEASE_REF#v}"
-          actual="$("${bin}" --version)"
-          if [[ "${actual}" != "${expected}" ]]; then
-            echo "version mismatch: expected '${expected}', got '${actual}'" >&2
-            exit 1
-          fi
+          suffix=""
+          if [[ "${{ runner.os }}" == "Windows" ]]; then suffix=".exe"; fi
+          for name in wow-sim wow-cli; do
+            bin="${{ matrix.bin-dir }}/${name}${suffix}"
+            actual="$("${bin}" --version)"
+            expected="${name} ${WOW_UI_SIM_RELEASE_VERSION}"
+            if [[ "${actual}" != "${expected}" ]]; then
+              echo "version mismatch: expected '${expected}', got '${actual}'" >&2
+              exit 1
+            fi
+          done
 
       - name: Package Linux release
         env:
@@ -230,13 +215,6 @@ jobs:
           bundle_id="net.osso.wow-ui-sim.forever"
           app="dist/${app_name}.app"
           contents="${app}/Contents"
-
-          # Generate the source PNG for the iconset (also writes the ICO,
-          # which is unused on macOS).
-          cargo run --example gen_app_icon --no-default-features --features "${{ matrix.features }}"
-          # The icon generator needs a second, dev-profile build. Drop it so
-          # the DMG step has disk space (v0.1.38 failed with ENOSPC).
-          rm -rf target/debug
 
           # Build a multi-size iconset from the rendered PNG and convert
           # to .icns. Source is 128x128, so larger sizes are upscaled.
@@ -377,6 +355,12 @@ jobs:
         with:
           name: wow-ui-sim-${{ env.RELEASE_REF }}-${{ matrix.name }}
           path: ${{ steps.package-windows.outputs.asset }}
+
+      - name: Verify the packaged revision still matches its checkout
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD --
 
   publish-release:
     name: Publish GitHub release

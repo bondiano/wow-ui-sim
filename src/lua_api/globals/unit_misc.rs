@@ -6,7 +6,6 @@
 )))]
 use crate::lua_api::globals::security::secret_values::mark_secret_value;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -295,7 +294,7 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
         return opponent.guid.clone();
     }
     match unit {
-        "player" => SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+        "player" => sim.player.guid.clone(),
         "npc" => npc_guid(sim),
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
@@ -380,7 +379,7 @@ pub(crate) fn unit_token_for_guid(
     sim: &crate::lua_api::state::SimState,
     guid: &str,
 ) -> Option<String> {
-    if guid == SEEDED_LOCAL_CHARACTER_GUID {
+    if guid == sim.player.guid {
         return Some("player".to_string());
     }
     target_or_focus_token_from_guid(sim, guid)

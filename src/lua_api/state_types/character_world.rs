@@ -240,6 +240,8 @@ pub struct PlayerState {
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
     pub name: String,
+    /// Identity of the selected character, shared by player-token and reverse GUID queries.
+    pub guid: String,
     /// Supplied local surname; Forever UnitName queries return it separately.
     pub surname: Option<String>,
     /// Supplied local realm; None preserves the simulator's existing realm defaults.
@@ -317,6 +319,9 @@ pub struct PlayerState {
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).
     pub send_mail_cod: u64,
+    /// Observed availability of sending mail cash on delivery.
+    #[cfg(feature = "client-wowforever")]
+    pub mail_cod_enabled: bool,
     /// True while the send-mail tab is selected.
     pub send_mail_showing: bool,
     /// True while the Open All Mail helper is processing inbox contents.
@@ -382,6 +387,9 @@ impl PlayerState {
         let stats = CharacterStats::compute(&equipped_items, 2);
         Self {
             present: true,
+            guid: super::social::SEEDED_LOCAL_CHARACTER_GUID.to_owned(),
+            #[cfg(feature = "client-wowforever")]
+            mail_cod_enabled: true,
             health: 100_000,
             health_max: 100_000,
             class_index: 2,

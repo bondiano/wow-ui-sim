@@ -386,7 +386,7 @@ fn target_unit_auras(sim: &crate::lua_api::state::SimState, filter: AuraFilter) 
     let Some(target) = sim.current_target.as_ref() else {
         return Vec::new();
     };
-    if target.guid == crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID {
+    if target.guid == sim.player.guid {
         return matching_auras(&sim.player.buffs, filter);
     }
     if let Some(index) = party_index_for_guid(sim, &target.guid) {

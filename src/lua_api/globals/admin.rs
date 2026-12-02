@@ -996,6 +996,8 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_mail_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = b.set_function("SetMailCODEnabled", crate::c_api::c_mail::set_cod_enabled)?;
     b.set_function("AddMail", add_mail)?
         .set_function("ClearInbox", clear_inbox)?
         .set_function("OpenMailbox", open_mailbox)?

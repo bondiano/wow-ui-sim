@@ -9,7 +9,6 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::{call_void_function_state, get_dispatch_script};
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -160,7 +159,7 @@ fn populate_tooltip_from_method(
 fn unit_guid_for_token(state: &LuaState, unit_token: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     match unit_token {
-        "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
+        "player" => Some(sim.player.guid.clone()),
         "target" => Some(
             sim.current_target
                 .as_ref()

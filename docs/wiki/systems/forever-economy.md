@@ -28,7 +28,7 @@ The [recipe catalog](../../specs/forever-crafting-catalog.md) contains fixed-yie
 
 - **Mining.** One harvest from a copper vein yields two Copper Ore (2770). At a supplied price of 120 copper per ore, the farming window values the haul at 240 copper. Repeated loot notifications and a second attempt to take the slot leave the bag count and valuation at their original totals. [Gathering scenario inputs](../../admin-api/loot.md)
 - **Tailoring.** Buying two Linen Cloth (2589) for 20 copper and one Coarse Thread (2320) for 3 supplies both casts. Recipe 2963 turns the cloth into a Bolt of Linen Cloth (2996). Recipe 2385 consumes the bolt and thread to make a Brown Linen Vest (2568). Deepcraft can attribute all 23 copper to the vest once both casts finish.
-- **Mail between characters.** Successive logins use `--account-mail` and the same `--session-wtf-path` to share a local mail account. The sender splits two cloth from a stack of 20 into a draft. After the player sends the letter, the addressed character can claim the two cloth and the sender retains 18. [Mail scenario inputs](../../admin-api/mail.md)
+- **Mail between characters.** Successive logins use `--account-mail` and the same `--session-wtf-path` to share a local mail account. Named logins resolve their persistent player GUID before add-ons load. The open send form reads the supplied COD policy and attachment count. The sender splits two cloth from a stack of 20 into a draft. After the player sends the letter, the addressed character can claim the two cloth and the sender retains 18. [Mail scenario inputs](../../admin-api/mail.md)
 
 ## Sources
 

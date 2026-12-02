@@ -20,7 +20,7 @@
 
 ## [2026-12-02] system | Forever resource gathering, tailoring and character mail
 
-[Forever economy](systems/forever-economy.md#deepcraft-workflows) follows two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character.
+[Forever economy](systems/forever-economy.md#deepcraft-workflows) follows two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character. [Character identity and COD availability](../admin-api/mail.md#materials-mailed-between-forever-characters) describe named logins and the send form.
 
 ## [2026-12-01] system | Forever economy
 

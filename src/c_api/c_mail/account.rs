@@ -199,6 +199,7 @@ impl SimState {
             })
         };
         let mut account = open().map_err(mail_error)?;
+        let guid = config.forever_player_guid(&self.session_wtf_path)?;
         if let Some(character) = account.data.characters.get(&key) {
             character.clone().load(self);
         } else {
@@ -208,6 +209,7 @@ impl SimState {
                 .insert(key, Character::capture(self));
             account.write(&account.data).map_err(mail_error)?;
         }
+        self.player.guid = guid;
         self.mail_account = Some(account);
         Ok(())
     }
@@ -324,7 +326,10 @@ impl Send {
             || self.money != sim.player.send_mail_money
             || self.cod != sim.player.send_mail_cod
             || self.items != sim.player.send_mail_items
-            || (self.cod > 0 && (self.money > 0 || self.items.iter().all(Option::is_none)))
+            || (self.cod > 0
+                && (!sim.player.mail_cod_enabled
+                    || self.money > 0
+                    || self.items.iter().all(Option::is_none)))
         {
             return Ok(false);
         }

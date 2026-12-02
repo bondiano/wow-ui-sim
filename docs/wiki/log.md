@@ -20,7 +20,7 @@ Recorded [Retail audit-9 original-consumer boundaries](investigations/retail-vis
 
 ## [2026-12-02] implementation | Forever resource gathering, tailoring and character mail
 
-Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters.
+Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters. [Character identity and COD availability](../admin-api/mail.md#materials-mailed-between-forever-characters) describe named logins and the send form.
 
 ## [2026-12-01] implementation | Forever economy
 

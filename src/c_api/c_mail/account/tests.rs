@@ -141,3 +141,81 @@ fn realm_qualified_recipients_preserve_surnames_and_dashed_realms() {
         Some(super::character_key("Tora-Azjol-Nerub", realm))
     );
 }
+
+#[test]
+fn disabled_cod_preserves_the_draft_and_enabled_cod_settles_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let recipient = login(dir.path(), "Tailor");
+    recipient
+        .exec("A_Admin.ClearInbox(); A_Admin.ClearBags(); A_Admin.SetMoney(50)")
+        .unwrap();
+    recipient.state().borrow().save_mail_account().unwrap();
+    let recipient_guid: String = recipient.eval("return UnitGUID('player')").unwrap();
+    drop(recipient);
+    let sender = login(dir.path(), "Supplier");
+    let sender_guid: String = sender.eval("return UnitGUID('player')").unwrap();
+    assert_ne!(recipient_guid, sender_guid);
+    sender
+        .exec(
+            r#"
+        assert(UnitTokenFromGUID(UnitGUID('player')) == 'player')
+        assert(select(6, GetPlayerInfoByGUID(UnitGUID('player'))) == 'Supplier')
+        assert(UnitNameFromGUID(UnitGUID('player')) == 'Supplier')
+        A_Admin.ClearInbox()
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(100)
+        A_Admin.AddBagItem(0, 1, 2589, 20)
+        C_Container.SplitContainerItem(0, 1, 2)
+        ClickSendMailItemButton(1)
+        SetSendMailCOD(40)
+        A_Admin.SetMailCODEnabled(false)
+        assert(not C_Mail.IsCODEnabled())
+        SendMail('Tailor', 'COD cloth', '')
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 100 and select(4, GetSendMailItem(1)) == 2)
+        A_Admin.SetMailCODEnabled(true)
+        assert(C_Mail.IsCODEnabled())
+        SendMail('Tailor', 'COD cloth', '')
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 70 and not HasSendMailItem(1))
+    "#,
+        )
+        .unwrap();
+    drop(sender);
+    let recipient = login(dir.path(), "Tailor");
+    assert_eq!(
+        recipient
+            .eval::<String>("return UnitGUID('player')")
+            .unwrap(),
+        recipient_guid
+    );
+    recipient
+        .exec(
+            r#"
+        assert(GetInboxNumItems() == 1 and select(6, GetInboxHeaderInfo(1)) == 40)
+        TakeInboxItem(1,1)
+        TakeInboxItem(1,1)
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 10 and C_Item.GetItemCount(2589) == 2)
+    "#,
+        )
+        .unwrap();
+    drop(recipient);
+    let sender = login(dir.path(), "Supplier");
+    assert_eq!(
+        sender.eval::<String>("return UnitGUID('player')").unwrap(),
+        sender_guid
+    );
+    sender
+        .exec(
+            r#"
+        assert(GetInboxNumItems() == 1 and select(5, GetInboxHeaderInfo(1)) == 40)
+        TakeInboxMoney(1)
+        A_Admin.AdvanceTime(0)
+        TakeInboxMoney(1)
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 110 and C_Item.GetItemCount(2589) == 18)
+    "#,
+        )
+        .unwrap();
+}

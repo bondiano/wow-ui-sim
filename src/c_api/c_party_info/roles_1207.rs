@@ -7,7 +7,7 @@ use crate::lua_api::globals::unit_api::{
     active_group_member_index, parse_party_index, parse_raid_index,
 };
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
@@ -194,7 +194,7 @@ pub(super) fn is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         if category == HOME_CATEGORY {
             sim.party_group_active
-                && (guid == SEEDED_LOCAL_CHARACTER_GUID
+                && (guid == sim.player.guid
                     || sim
                         .party_members
                         .iter()

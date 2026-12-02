@@ -56,6 +56,7 @@ COPY scripts/stage-forever-ui.py scripts/
 # Overwrite every binary stub with real sources. Test/example/bench stubs are
 # manifest-only inputs: the binary-only build below never compiles them.
 COPY src/ src/
+ARG WOW_UI_SIM_RELEASE_VERSION
 # Stage the selected profile’s original UI so the published image starts offline.
 RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
     && case "$WOW_UI_SIM_PROFILE" in \

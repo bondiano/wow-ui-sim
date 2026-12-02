@@ -1,7 +1,7 @@
 use std::env;
 use std::process::{Command, ExitCode};
 
-const DEFAULT_RELEASE_FEATURES: &str = "sound,gui,client-retail";
+const DEFAULT_RELEASE_FEATURES: &str = "sound,gui,client-wowforever";
 
 fn main() -> ExitCode {
     match run() {

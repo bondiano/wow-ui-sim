@@ -38,16 +38,16 @@ Join the wowless Discord: <https://discord.gg/rTwWcfJXuz> — we have a `#wow-ui
 
 ## GitHub Action
 
-Run your addon's test suite in CI:
+Run your addon's tests with the fork's published Forever image. Set the repository variable `WOW_SIM_IMAGE_TAG` to a published image tag.
 
 ```yaml
-- uses: osso/wow-ui-sim@12.0.5
+- uses: bondiano/wow-ui-sim@master
   with:
     addon: MyAddon
+    image-tag: ${{ vars.WOW_SIM_IMAGE_TAG }}
 ```
 
-The action ref matches the WoW interface version it ships against
-(e.g. `@12.0.5`). Use `@master` to track unreleased changes.
+A version-tagged action automatically selects the image from the same release.
 
 Tests live in `Interface/AddOns/MyAddon/tests/*.lua`:
 
@@ -199,15 +199,15 @@ formatting its child modules. Avoid workspace-wide formatting for focused change
 
 ## Release packages
 
-GitHub releases provide Retail and WoW Forever packages for Linux x86-64, Windows x86-64, and macOS Apple Silicon. Mists packages are available for Linux x86-64 and Windows x86-64 only. Windows packages include a ZIP and an installer; macOS packages use a DMG. Forever package names include `forever`, and its installer and macOS app use separate identities.
+The fork packages WoW Forever for Linux x86-64, Windows x86-64 (ZIP and installer), and macOS Apple Silicon (DMG). Pull requests build the Forever simulator, stage the original Blizzard UI from the commit in `data/blizzard-ui-builds/wowforever.json`, and exercise the map, character panel and gathering workflow. Tag builds run the full Forever suite, including optional targets, on the tagged commit before packaging or publishing.
 
 Forever packages include selected spell data. For a local Forever build, run `wow-cli casc sync-forever-spells` before starting the simulator. It uses the installed pinned Forever client when available, or downloads the pinned DB2 files from Blizzard's CDN. See the [spell data contract](docs/specs/forever-spell-data.md).
 
-Retail and PTR dungeon score colours require a generated cache. Run `wow-cli casc sync-dungeon-score-rarity` for the active profile before running local tests or using those APIs. Retail release packages and Docker images include the cache. See the [rarity contract](docs/specs/dungeon-score-rarity.md).
+Retail and PTR dungeon score colours require a generated cache. Run `wow-cli casc sync-dungeon-score-rarity` for the active profile before running local tests or using those APIs. See the [rarity contract](docs/specs/dungeon-score-rarity.md).
 
 ## Docker
 
-Published addon-test images and CI/release workflows remain separate from native development. The Dockerfile builds Retail by default; use `docker build --build-arg WOW_UI_SIM_PROFILE=wowforever .` for a Forever image with its spell data.
+The Dockerfile builds the Forever profile with its pinned original UI and spell data.
 Docker builds use `.cargo/config.ci.toml` for the default x86-64 CPU target;
 local builds keep `target-cpu=native` in `.cargo/config.toml`.
 Before publication, `.github/scripts/verify_docker_image.py IMAGE` checks
@@ -220,17 +220,17 @@ fixture and does not require privileged containers or host binfmt changes.
 # Run addon tests
 docker run --rm \
   -v ./MyAddon:/app/Interface/AddOns/MyAddon \
-  ghcr.io/osso/wow-ui-sim run-tests MyAddon
+  ghcr.io/bondiano/wow-ui-sim run-tests MyAddon
 
 # Run with all Blizzard addons loaded
 docker run --rm \
   -v ./MyAddon:/app/Interface/AddOns/MyAddon \
-  ghcr.io/osso/wow-ui-sim --no-saved-vars run-tests MyAddon
+  ghcr.io/bondiano/wow-ui-sim --no-saved-vars run-tests MyAddon
 
 # Render a screenshot with Mesa software Vulkan (no GPU required)
 mkdir -p screenshots
 docker run --rm -v "$(pwd)/screenshots:/out" \
-  ghcr.io/osso/wow-ui-sim screenshot -o /out/screenshot.webp
+  ghcr.io/bondiano/wow-ui-sim screenshot -o /out/screenshot.webp
 ```
 
 `run-tests MyAddon` loads `MyAddon` from its `.toc` before the test files run, so
@@ -285,7 +285,7 @@ dedicated root, then pass that root to the image:
 
 ```sh
 docker run --rm -v ./test-addons:/test-addons \
-  ghcr.io/osso/wow-ui-sim --addons-path /test-addons run-tests MyAddon
+  ghcr.io/bondiano/wow-ui-sim --addons-path /test-addons run-tests MyAddon
 ```
 
 The root must contain `MyAddon/MyAddon.toc` and all required addon dependencies.

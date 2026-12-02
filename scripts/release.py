@@ -32,7 +32,7 @@ def release(version, target_dir, dry_run=False):
         raise ValueError("version must be X.Y.Z")
     head = checked_master()
     command = [sys.executable, str(ROOT / "tools/full_suite.py"), "run", head,
-               "--profile", "retail", "--target-dir", target_dir, "--optional"]
+               "--profile", "wowforever", "--target-dir", target_dir, "--optional"]
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)

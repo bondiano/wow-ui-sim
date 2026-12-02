@@ -1,165 +1,60 @@
-name: Test
+name: Forever
 
 on:
   push:
     branches: [master]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      full-suite:
+        type: boolean
+        default: false
 
-env:
-  WOW_SIM_CASC: "0"
-  WOW_INSTALL_PATH: ""
-  WOW_DATA_PATH: ""
+permissions:
+  contents: read
 
 jobs:
-  cargo-test:
-    name: cargo test (retail)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install mold
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y mold libasound2-dev pkg-config libicu-dev
-          pkg-config --atleast-version=72 icu-i18n icu-uc
-          pkg-config --modversion icu-i18n icu-uc
-
-      - name: Fetch Blizzard UI source (retail)
-        if: false
-        run: ./scripts/setup-blizzard-ui.sh retail
-
-      - name: Use CI cargo config
-        run: cp .cargo/config.ci.toml .cargo/config.toml
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2
-
-      - name: Run cargo test (requires WoW install)
-        if: false
-        run: cargo test -- --test-threads=1
-
-      - name: Compile tests without WoW install
-        run: cargo check --all-targets
-
-  client-profile-smoke:
-    name: ${{ matrix.profile }} build + lua-errors smoke
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [mists]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install mold
-        run: sudo apt-get update && sudo apt-get install -y mold libasound2-dev
-
-      - name: Fetch Blizzard UI source (${{ matrix.profile }})
-        if: false
-        run: ./scripts/setup-blizzard-ui.sh ${{ matrix.profile }}
-
-      - name: Use CI cargo config
-        run: cp .cargo/config.ci.toml .cargo/config.toml
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.profile }}
-
-      - name: cargo build wow-sim
-        run: cargo build --bin wow-sim --no-default-features --features "sound gui casc client-${{ matrix.profile }}"
-
-      - name: cargo check --tests (catch profile-gated test rot)
-        run: cargo check --tests --no-default-features --features "sound gui casc client-${{ matrix.profile }}"
-
-      - name: lua-errors smoke (requires WoW install)
-        if: ${{ env.WOW_INSTALL_PATH != '' || env.WOW_DATA_PATH != '' }}
-        run: WOW_SIM_NO_ADDONS=1 WOW_SIM_NO_SAVED_VARS=1 timeout 90 ./target/debug/wow-sim --no-addons --no-saved-vars lua-errors > lua-errors.json
-
-      - name: Diff against committed baseline
-        if: false
-        # Compares the just-captured lua-errors.json against the committed
-        # Mists baseline at docs/baselines/mists-lua-errors.json. Reports
-        # regressed (new) and fixed (gone) error messages for visibility
-        # in the PR; does NOT fail the job on regression — baselines move
-        # quickly during dev. Bump to --exit-on-regression once they
-        # stabilize.
-        run: ./scripts/diff-lua-errors.sh docs/baselines/${{ matrix.profile }}-lua-errors.json lua-errors.json
-
-      - name: Enforce Mists zero-error and panel parity guard
-        if: false
-        run: ./scripts/ci-mists-guard.sh --skip-build
-
-      - name: Upload error baseline
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.profile }}-lua-errors
-          path: lua-errors.json
-          if-no-files-found: ignore
-
-      - name: Upload Mists panel parity artifacts
-        if: always() && matrix.profile == 'mists'
-        uses: actions/upload-artifact@v4
-        with:
-          name: mists-panel-parity
-          path: target/mists-panel-parity
-          if-no-files-found: ignore
-
-  mists-release-proof:
-    name: Mists release proof
+  forever:
+    name: WoW Forever player workflows
     runs-on: ubuntu-latest
     env:
-      LIBGL_ALWAYS_SOFTWARE: "1"
-      MISTS_PANEL_SIGNAL_ONLY: "1"
-      WOW_SIM_SOFTWARE_RENDER: "1"
-      WGPU_BACKEND: gl
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      RUST_TEST_THREADS: "2"
+      FEATURES: sound,gui,casc,tools,client-wowforever
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
-      - name: Install mold
-        run: sudo apt-get update && sudo apt-get install -y mold libasound2-dev
-
-      - name: Fetch Blizzard UI source (mists)
-        if: false
-        run: ./scripts/setup-blizzard-ui.sh mists
-
-      - name: Use CI cargo config
-        run: cp .cargo/config.ci.toml .cargo/config.toml
-
-      - name: Install Linux dependencies
+      - name: Install build and headless rendering dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            jq \
-            libasound2-dev \
-            libegl1 \
-            libgl1-mesa-dri \
-            libglx-mesa0 \
-            libosmesa6 \
-            libudev-dev \
-            mesa-utils \
-            mesa-vulkan-drivers \
-            pkg-config \
-            xvfb
+          sudo apt-get install -y clang mold pkg-config libasound2-dev libudev-dev libicu-dev mesa-vulkan-drivers fonts-dejavu-core xvfb
 
-      - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2
         with:
-          key: mists-release-proof
+          key: wowforever
 
-      - name: Run Mists release proof
-        if: false
-        run: xvfb-run -a ./scripts/ci-mists-release-proof.sh --skip-clone
+      - name: Build this revision's Forever simulator
+        run: cargo build --locked --no-default-features --features "$FEATURES" --bin wow-sim --bin wow-cli
 
-      - name: Upload Mists release proof artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mists-release-proof
-          path: target/mists-release-proof
-          if-no-files-found: ignore
+      - name: Stage the pinned original UI and spell data
+        run: |
+          export WOW_SIM_BLIZZARD_UI_CACHE_ROOT="$RUNNER_TEMP/forever-ui"
+          python3 scripts/stage-forever-ui.py "$WOW_SIM_BLIZZARD_UI_CACHE_ROOT/wowforever/AddOns"
+          echo "WOW_SIM_BLIZZARD_UI_CACHE_ROOT=$WOW_SIM_BLIZZARD_UI_CACHE_ROOT" >> "$GITHUB_ENV"
+          ./target/debug/wow-cli casc sync-forever-spells --source cdn
+
+      - name: Check startup and player actions in the original UI
+        env:
+          WOW_SIM_CASC: "0"
+          WOW_SIM_NO_SOUND: "1"
+        run: python3 scripts/check-forever-workflows.py ./target/debug/wow-sim
+
+      - name: Run the complete Forever suite including optional targets
+        if: inputs.full-suite
+        run: xvfb-run -a cargo test --locked --all-targets --no-default-features --features "$FEATURES,optional-tests" -- --test-threads=2

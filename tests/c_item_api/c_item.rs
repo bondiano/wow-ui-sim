@@ -457,6 +457,7 @@ fn test_c_item_get_item_sub_class_info_syndicator_search_bootstrap_labels() {
         .eval(
             r#"
             assert(GetLocale() == "enUS", "Syndicator's manual keyword assertion is locale-specific")
+            local forever = select(4, GetBuildInfo()) == 16001
             local checks = {
                 {9, {
                     "leatherworking", "tailoring", "engineering", "blacksmithing",
@@ -473,9 +474,9 @@ fn test_c_item_get_item_sub_class_info_syndicator_search_bootstrap_labels() {
                     "druid", "demon hunter",
                 }},
                 {0, {
-                    "potions", "elixirs", "flasks & phials", nil, "food & drink",
+                    "potions", "elixirs", forever and "flasks" or "flasks & phials", nil, "food & drink",
                     nil, "bandages", "other", "vantus runes", "utility curio",
-                    "combat curio", [0] = "explosives and devices",
+                    "combat curio", [0] = forever and "explosives" or "explosives and devices",
                 }},
                 {15, {[5] = "mount"}},
                 {19, {
@@ -529,10 +530,20 @@ fn test_c_item_get_item_class_info() {
 }
 
 #[test]
-fn test_c_item_get_item_class_info_retail_tradeskill() {
+fn test_c_item_get_item_class_info_trade_goods() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+
     let env = env();
     let name: String = env.eval("return C_Item.GetItemClassInfo(7)").unwrap();
-    assert_eq!(name, "Tradeskill");
+    let expected = match ACTIVE {
+        ClientProfile::WowForever | ClientProfile::Mists => "Trade Goods",
+        _ => "Tradeskill",
+    };
+    assert_eq!(name, expected);
+    if ACTIVE.has_legacy_item_globals() {
+        let legacy: String = env.eval("return GetItemClassInfo(7)").unwrap();
+        assert_eq!(legacy, expected);
+    }
 }
 
 #[test]

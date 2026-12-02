@@ -124,37 +124,32 @@ fn test_c_item_get_classic_consumable_subclass_info() {
 }
 
 #[test]
-#[cfg(feature = "client-mists")]
 fn test_c_item_get_tradegoods_class_info() {
     let env = WowLuaEnv::new().unwrap();
     let name: String = env
         .eval("return C_Item.GetItemClassInfo(Enum.ItemClass.Tradegoods)")
         .unwrap();
-    assert_eq!(name, "Trade Goods");
-}
-
-#[test]
-#[cfg(not(feature = "client-mists"))]
-fn test_c_item_get_tradegoods_class_info() {
-    let env = WowLuaEnv::new().unwrap();
-    let name: String = env
-        .eval("return C_Item.GetItemClassInfo(Enum.ItemClass.Tradegoods)")
-        .unwrap();
-    assert_eq!(name, "Tradeskill");
+    let expected = if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+        "Trade Goods"
+    } else {
+        "Tradeskill"
+    };
+    assert_eq!(name, expected);
 }
 
 #[test]
 fn test_c_item_subclass_names_match_en_us_keywords() {
     let env = WowLuaEnv::new().unwrap();
-    let weapon_11 = if cfg!(feature = "client-mists") {
-        "one-handed exotics"
+    let (weapon_11, weapon_12) =
+        if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+            ("one-handed exotics", "two-handed exotics")
+        } else {
+            ("bear claws", "catclaws")
+        };
+    let fishing = if cfg!(feature = "client-wowforever") {
+        "fishing pole"
     } else {
-        "bear claws"
-    };
-    let weapon_12 = if cfg!(feature = "client-mists") {
-        "two-handed exotics"
-    } else {
-        "catclaws"
+        "fishing poles"
     };
     let lua = format!(
         r#"
@@ -168,6 +163,7 @@ fn test_c_item_subclass_names_match_en_us_keywords() {
             {{Enum.ItemClass.Weapon, 11, "{weapon_11}"}},
             {{Enum.ItemClass.Weapon, 12, "{weapon_12}"}},
             {{Enum.ItemClass.Weapon, 13, "fist weapons"}},
+            {{Enum.ItemClass.Weapon, 20, "{fishing}"}},
         }}
         for _, entry in ipairs(expected) do
             if C_Item.GetItemSubClassInfo(entry[1], entry[2]):lower() ~= entry[3] then

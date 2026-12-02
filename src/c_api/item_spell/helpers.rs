@@ -180,8 +180,8 @@ pub(crate) fn inv_type_to_class_id(inv_type: u8) -> i32 {
 }
 
 pub(crate) fn item_class_name(class_id: i32) -> &'static str {
-    if let Some(name) = mists_item_class_name(class_id) {
-        return name;
+    if class_id == 7 && cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+        return "Trade Goods";
     }
 
     ITEM_CLASS_NAMES
@@ -216,19 +216,6 @@ pub(super) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static st
 }
 
 #[cfg(feature = "client-mists")]
-fn mists_item_class_name(class_id: i32) -> Option<&'static str> {
-    match class_id {
-        7 => Some("Trade Goods"),
-        _ => None,
-    }
-}
-
-#[cfg(not(feature = "client-mists"))]
-fn mists_item_class_name(_class_id: i32) -> Option<&'static str> {
-    None
-}
-
-#[cfg(feature = "client-mists")]
 fn mists_item_subclass_name(class_id: i32, subclass_id: i32) -> Option<&'static str> {
     match (class_id, subclass_id) {
         (0, 1) => Some("Potion"),
@@ -250,12 +237,12 @@ fn mists_item_subclass_name(_class_id: i32, _subclass_id: i32) -> Option<&'stati
     None
 }
 
-/// Forever 1.60.1 ItemSubClass DB2 rows for item class 1 (Container) and class
-/// 11 (Quiver). The pinned `ItemConstantsDocumentation.lua:325-346` and
-/// `:493-506` declare 12 container and 4 quiver subclasses, which the shared
-/// mainline counts do not cover; Retail and PTR keep the shared table.
+/// Forever 1.60.1.70707 ItemSubClass names. Weapon names use VerboseName
+/// when populated. The container and quiver IDs follow ItemConstantsDocumentation.lua.
 #[cfg(feature = "client-wowforever")]
 const FOREVER_ITEM_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
+    (0, 0, "Explosives"),
+    (0, 3, "Flasks"),
     (1, 0, "Bag"),
     (1, 1, "Soul Bag"),
     (1, 2, "Herb Bag"),
@@ -268,6 +255,9 @@ const FOREVER_ITEM_SUBCLASS_NAMES: &[(i32, i32, &str)] = &[
     (1, 9, "Tackle Box"),
     (1, 10, "Cooking Bag"),
     (1, 11, "Reagent Bag"),
+    (2, 11, "One-Handed Exotics"),
+    (2, 12, "Two-Handed Exotics"),
+    (2, 20, "Fishing Pole"),
     (11, 0, "Quiver(OBSOLETE)"),
     (11, 1, "Bolt(OBSOLETE)"),
     (11, 2, "Quiver"),

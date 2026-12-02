@@ -7,8 +7,8 @@ mod forever;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use forever::{
     ForeverRecipe, forever_child_lines, forever_parent_line, forever_recipe,
-    forever_recipe_cast_ms, forever_recipe_description, forever_recipe_focus_name,
-    forever_recipe_item, forever_recipe_requirements, forever_recipe_spell,
+    forever_recipe_description, forever_recipe_focus_name, forever_recipe_item,
+    forever_recipe_preview, forever_recipe_requirements, forever_recipe_spell,
     forever_recipe_tool_name, forever_session_category_ids, forever_session_recipe_ids,
 };
 

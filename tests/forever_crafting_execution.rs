@@ -49,6 +49,41 @@ fn blacksmith(rough_stone: i32) -> WowLuaEnv {
 }
 
 #[test]
+fn recipe_spell_info_predicts_each_tailoring_cast_before_learning_it() {
+    let env = WowLuaEnv::new().expect("Forever Lua runtime");
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(0)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 2589, 2)
+        A_Admin.AddBagItem(0, 2, 2320, 1)
+        C_TradeSkillUI.OpenTradeSkill(197)
+        for _, row in ipairs({{2963, 3000, 2996}, {2385, 5125, 2568}}) do
+            local recipe, expectedMS, product = unpack(row)
+            A_Admin.UnlearnRecipe(recipe)
+            local info = C_Spell.GetSpellInfo(recipe)
+            assert(info.spellID == recipe and info.castTime == expectedMS, 'catalog preview')
+            assert(select(4, GetSpellInfo(recipe)) == expectedMS, 'legacy preview')
+            A_Admin.LearnRecipe(recipe)
+            assert(C_TradeSkillUI.CraftRecipe(recipe))
+            local _, _, _, startMS, endMS = UnitCastingInfo('player')
+            assert(endMS - startMS == info.castTime, 'cast bar duration differs from preview')
+            A_Admin.AdvanceTime(info.castTime / 1000 - 0.125)
+            assert(C_Item.GetItemCount(product) == 0, 'craft finished early')
+            A_Admin.AdvanceTime(0.125)
+            assert(C_Item.GetItemCount(product) == 1, 'craft missing at predicted completion')
+        end
+        local potion = C_Spell.GetSpellInfo(2331)
+        assert(potion.name == 'Minor Mana Potion' and potion.iconID == 136235 and potion.castTime == 3000)
+        assert(select(4, GetSpellInfo(11479)) == 25000, 'Transmute: Iron to Gold')
+        assert(C_Spell.GetSpellInfo(1752).castTime == 0, 'Sinister Strike is instant')
+        assert(C_Spell.GetSpellInfo(4294967295) == nil, 'unknown spell')
+        "#,
+    )
+    .expect("modern and legacy recipe previews match the observed craft and inventory deadlines");
+}
+
+#[test]
 fn forever_crafts_settle_individually_and_stop_the_batch_on_interrupt() {
     let env = blacksmith(3);
     env.exec(

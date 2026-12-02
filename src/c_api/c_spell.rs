@@ -595,18 +595,24 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     #[cfg(feature = "client-wowforever")]
     if let Some((name, _, icon)) = spellbook_data::trained_spell_metadata(state, spell_id) {
-        push_spell_info(state, &name, icon, spell_id);
+        push_spell_info(state, &name, icon, spell_id, 0);
+        return Ok(1);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(recipe) = crate::lua_api::globals::profession_data::forever_recipe_preview(spell_id)
+    {
+        push_spell_info(state, recipe.name, recipe.icon, spell_id, recipe.cast_ms);
         return Ok(1);
     }
     let Some(spell) = spells::get_spell(spell_id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_spell_info(state, spell.name, spell.icon_file_data_id, spell_id);
+    push_spell_info(state, spell.name, spell.icon_file_data_id, spell_id, 0);
     Ok(1)
 }
 
-fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32) {
+fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32, cast_ms: u32) {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
@@ -615,7 +621,8 @@ fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32
     for field in ["iconID", "originalIconID"] {
         table_set_static(state, info, field, Val::Num(f64::from(icon_id)));
     }
-    for field in ["castTime", "minRange", "maxRange"] {
+    table_set_static(state, info, "castTime", Val::Num(f64::from(cast_ms)));
+    for field in ["minRange", "maxRange"] {
         table_set_static(state, info, field, Val::Num(0.0));
     }
     // Explicit simulator policy: presentation is public; resolved identity is not.

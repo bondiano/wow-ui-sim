@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever recipe cast times
+
+[Recipe cast times](systems/forever-economy.md#recipe-cast-times) records build 71139 coverage and the source shared by the spell preview and timed crafting.
+
 ## [2026-12-02] implementation | Forever Field of Honor progression
 
 [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) traces the week-four quest to its Legacy point and the first reward card.

@@ -5,7 +5,7 @@ The modeled catalog contains 15 item-producing recipes from Forever `1.60.1.7070
 ## Data contract
 
 - `SkillLineAbility` supplies the recipe spell, ability ID, base skill line, skill-up line, category and rank thresholds. `TradeSkillCategory` supplies the category hierarchy and order.
-- `SpellEffect` supplies the output item and quantity. `SpellReagents` supplies ordered item and count pairs. The retained effects all create one kind of item with a fixed quantity. The cast-time row supplies the base cast duration.
+- `SpellEffect` supplies the output item and quantity. `SpellReagents` supplies ordered item and count pairs. The retained effects all create one kind of item with a fixed quantity. The cast bar and spell preview read their base duration from the [71139 recipe cast times](../wiki/systems/forever-economy.md#recipe-cast-times).
 - `Item` and `ItemSparse` supply item metadata, including icons, stack limits and the vendor resale value. `SpellName`, `Spell` and `SpellMisc` supply recipe spell metadata.
 - `SpellCastingRequirements` and `SpellTotems` supply focus and tool category IDs. `SpellFocusObject` and `TotemCategory` supply the displayed names. `GetRecipeRequirements` reads the current scenario facilities.
 

@@ -6,7 +6,7 @@ The Forever economy links the pinned recipe catalog, player inventory and wallet
 
 | Input | Data used by the simulator | Source |
 | --- | --- | --- |
-| Recipe | Recipe spell and skill-line IDs, learned state, ranks, reagent item IDs and counts, output item and yield, cast time, focus and tool category, and item stack limits | Pinned 70707 DB2 rows and supplied player state |
+| Recipe | Recipe spell and skill-line IDs, learned state, ranks, reagent item IDs and counts, output item and yield, cast time, focus and tool category, and item stack limits | Pinned 70707 crafting rows, 71139 recipe cast times and supplied player state |
 | Cast outcome | Available facilities, skill gain, cooldown, and interruption or failure observed for a particular cast | Scenario observations |
 | Market | Auctioneer and market IDs, auction IDs, full item key or link, quantities, ownership, copper prices, and snapshot availability | Supplied offers |
 | Sale | Duration, deposit quote, auction ID, unique execution ID, filled quantity, gross price, consignment, returned deposit, and delivery delay | Supplied market policy and settlement |
@@ -15,6 +15,12 @@ The Forever economy links the pinned recipe catalog, player inventory and wallet
 Use the full item key for equipment variants and integer copper for money. The item catalog also supplies the vendor price. Trade journal records need the market or auctioneer context along with the character and the item key to match receipts to the right inventory basis.
 
 For commodity purchases, record how many units filled at each price. For a sale, tie each invoice to the filled lot and keep the deposit paid distinct from the deposit returned. Realized profit is the claimed payout minus the cost basis of the sold quantity and the corresponding deposit paid.
+
+## Recipe cast times
+
+On Forever 71139, `C_Spell.GetSpellInfo(recipeID).castTime` and the fourth result of `GetSpellInfo` report the base duration in milliseconds, including before the player learns the recipe. A bolt of linen takes 3,000 ms and a brown linen vest takes 5,125 ms. The cast bar and the inventory settlement use the same duration.
+
+The preview table covers 2,493 profession spells with create-item or enchant-item effects in this build, including 196 Alchemy recipes. The executable catalog supplies reagents, yields, and requirements for 15 of those recipes. To regenerate the previews, run `python3 tools/gen_forever_recipe_previews.py`. The generator verifies the five Wago export hashes and joins the default-difficulty spell record to its base casting time. [Generator and source hashes](../../../tools/gen_forever_recipe_previews.py) · [SpellCastTimes for 71139](https://wago.tools/db2/SpellCastTimes/csv?build=1.60.1.71139)
 
 ## State and verification
 

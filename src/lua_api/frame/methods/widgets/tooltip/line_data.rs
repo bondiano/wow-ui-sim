@@ -71,22 +71,18 @@ pub(crate) fn clear_replaced_line_frames(sim: &mut crate::lua_api::SimState, id:
         .copied()
         .collect();
     clear_cached_tooltip_line_text(sim, &ids);
-    reset_tooltip_lines(sim, &ids);
 }
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn publish_title_line(state: &mut LuaState, id: u64) -> LuaResult<()> {
-    show_reused_tooltip_line(state, id, false, 1)?;
+    let line_id = sync_tooltip_line_frame(state, id, false, 1)?;
     let mut sim = borrow_state_mut(state)?;
     let secret = sim.widgets.get(id).is_some_and(|frame| frame.secret_text);
-    if let Some(line_id) = sim
-        .tooltips
-        .get(&id)
-        .and_then(|tooltip| tooltip.left_line_ids.first())
-        .copied()
-        && let Some(line) = sim.widgets.get_mut(line_id)
+    if let Some(line_id) = line_id
+        && let Some(line) = sim.widgets.get_mut_visual(line_id)
     {
         line.secret_text = secret;
+        line.visible = line.text.as_ref().is_some_and(|text| !text.is_empty());
     }
     Ok(())
 }

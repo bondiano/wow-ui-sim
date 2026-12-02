@@ -825,8 +825,6 @@ pub struct BagItem {
 /// exclusive per slot because each reads a different member of the same entry.
 #[derive(Debug, Clone)]
 pub enum LootSlot {
-    /// A claimed slot keeps its index until the loot window closes.
-    Empty,
     Item(BagItem),
     /// Currency row identity and the tooltip quantity supplied for it.
     Currency {

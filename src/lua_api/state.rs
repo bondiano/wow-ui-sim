@@ -940,8 +940,10 @@ macro_rules! build_empty_sim_state {
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             inspect_honor: Default::default(),
+            #[cfg(feature = "client-retail")]
+            pvp_ratings: Default::default(),
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
@@ -1068,6 +1070,7 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            loot_claimed_slots: HashSet::new(),
             #[cfg(feature = "client-wowforever")]
             gathering_loot: Default::default(),
             last_loot_roll_choice: None,
@@ -1216,6 +1219,7 @@ macro_rules! build_empty_sim_state {
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
             auction_commodity_reply_queued: false,
+            auction_item_purchase_replies: Vec::new(),
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),

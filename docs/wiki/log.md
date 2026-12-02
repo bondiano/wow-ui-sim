@@ -6,6 +6,14 @@ Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for 
 
 Documented the [recipe, market, and mail inputs](systems/forever-economy.md) and their evidence limits for end-to-end Deepcraft accounting.
 
+## [2026-12-01] investigation | Camelot visible UI audit 8
+
+Recorded [seven Camelot original-consumer producer boundaries](investigations/forever-visible-ui-audit8.md) and R88h149 evidence limits.
+
+## [2026-12-01] implementation | Retail War Mode and rated PvP observations
+
+Added [War Mode and ratings](systems/pvp-war-mode-and-ratings.md), including the selected original consumer contracts and pending R88h150.
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 Traced [seven ranked failures](investigations/retail-visible-ui-audit8.md) to API/model or XML producers and reconciled R88h144 and R88h147.

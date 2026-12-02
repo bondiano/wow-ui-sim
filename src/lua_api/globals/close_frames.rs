@@ -77,19 +77,29 @@ fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
 define_close_verb!(close_tabard_creation, tabard_frame_open, "TABARD_CANCELED");
 define_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
 define_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
-#[cfg(not(feature = "client-wowforever"))]
-define_close_verb!(close_loot, loot_frame_open, "LOOT_CLOSED");
-
-#[cfg(feature = "client-wowforever")]
 fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    if !sim.loot_frame_open {
-        // The original LootFrame calls CloseLoot again from its OnHide.
-        return Ok(0);
+    #[cfg(feature = "client-wowforever")]
+    {
+        if !sim.loot_frame_open {
+            // The original LootFrame calls CloseLoot again from its OnHide.
+            return Ok(0);
+        }
+        sim.loot_slots.clear();
+        sim.loot_claimed_slots.clear();
+        sim.gathering_loot.clear_source();
+    }
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        let claimed = std::mem::take(&mut sim.loot_claimed_slots);
+        let mut index = 0;
+        sim.loot_slots.retain(|_| {
+            let keep = !claimed.contains(&index);
+            index += 1;
+            keep
+        });
     }
     sim.loot_frame_open = false;
-    sim.loot_slots.clear();
-    sim.gathering_loot.clear_source();
     drop(sim);
     push_event(state, "LOOT_CLOSED")?;
     Ok(0)

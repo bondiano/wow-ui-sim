@@ -130,6 +130,7 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
             .expect("checked harvest owner");
         sim.casting = None;
         sim.loot_slots = vec![LootSlot::Item(node.item)];
+        sim.loot_claimed_slots.clear();
         sim.loot_frame_open = true;
         sim.gathering_loot.source = Some((node.cast_id, node.source));
         ids
@@ -160,7 +161,7 @@ fn source_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = loot_slot_index(state)?;
     let result = {
         let sim = borrow_state(state)?;
-        match (&sim.gathering_loot.source, index, sim.loot_slots.first()) {
+        match (&sim.gathering_loot.source, index, sim.loot_slot_at(0)) {
             (Some((_, guid)), Some(0), Some(LootSlot::Item(item))) if sim.loot_frame_open => {
                 Some((guid.clone(), item.stack_count))
             }
@@ -185,12 +186,11 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
         if !sim.loot_frame_open {
             return Ok(0);
         }
-        let Some(slot) = sim.loot_slots.get(index) else {
+        let Some(slot) = sim.loot_slot_at(index) else {
             return Ok(0);
         };
         let mut bags = BTreeSet::new();
         let received = match slot {
-            LootSlot::Empty => return Ok(0),
             LootSlot::Currency { .. } => None,
             LootSlot::Item(item) => {
                 let item = item.clone();
@@ -205,14 +205,9 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
                 Some((item, sim.gathering_loot.chat_line_id))
             }
         };
-        sim.loot_slots[index] = LootSlot::Empty;
-        let closed = sim
-            .loot_slots
-            .iter()
-            .all(|slot| matches!(slot, LootSlot::Empty));
+        sim.clear_loot_slot(index);
+        let closed = !sim.loot_frame_open;
         if closed {
-            sim.loot_slots.clear();
-            sim.loot_frame_open = false;
             sim.gathering_loot.clear_source();
         }
         (received, bags, closed)

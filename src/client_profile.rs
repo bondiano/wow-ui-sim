@@ -116,7 +116,7 @@ pub(crate) const CLIENT_VERSION: &str = if cfg!(feature = "client-wowforever") {
 #[cfg(not(feature = "client-ptr"))]
 pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     // data/blizzard-ui-builds/wowforever.json
-    "70707"
+    "71139"
 } else if cfg!(feature = "retail-12-1-5") {
     // data/blizzard-ui-builds/retail.json
     "70783"

@@ -156,7 +156,7 @@ def main() -> None:
             )
         if not args.no_refresh:
             revision = None
-            if profile in ("retail", "ptr"):
+            if profile in ("retail", "ptr", "wowforever"):
                 pin_path = REPO_ROOT / f"data/blizzard-ui-builds/{profile}.json"
                 pin = json.loads(pin_path.read_text())
                 revision = pin["gethe_revision"]

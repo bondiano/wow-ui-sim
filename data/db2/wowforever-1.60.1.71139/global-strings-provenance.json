@@ -1,0 +1,10 @@
+{
+  "build": "1.60.1.71139",
+  "interface": 16001,
+  "source": "https://wago.tools/db2/GlobalStrings/csv?build=1.60.1.71139",
+  "sha256": "aeb423c1a27a5704fe1b03986ac15c0f84c409f917c86e2b1de1e813cb684e0d",
+  "rows": 27403,
+  "duplicate_tags": 0,
+  "regenerate": "python3 tools/gen_forever_global_strings.py",
+  "provenance_scope": "Build-specific Wago export; independent local-CASC equality is not established."
+}

@@ -80,7 +80,8 @@ fn missing_pin_fetch_failure_preserves_existing_cache() {
         .windows(old.len())
         .position(|window| window == old)
         .unwrap();
-    product[offset..offset + old.len()].copy_from_slice(b"1.60.1.70707");
+    let pin = read_source_pin().unwrap();
+    product[offset..offset + old.len()].copy_from_slice(pin.version.as_bytes());
     std::fs::write(install.join(".product.db"), product).unwrap();
     std::fs::write(
         install.join(".build.info"),

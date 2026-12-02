@@ -39,6 +39,10 @@ The 70532 table lacked preset labels the pinned 70707 UI reads. Forever `Blizzar
 
 The generator's default source and generated header now identify 70707. The superseded 70532 GlobalStrings CSV and provenance remain as historical inputs.
 
+## Build 71139
+
+The 1.60.1.71139 export contains 27,403 distinct tags. The original mail form uses row 60692, `COD_DISABLED`, to explain unavailable cash on delivery. The build-specific CSV and its SHA-256 are in [the source record](../../data/db2/wowforever-1.60.1.71139/global-strings-provenance.json).
+
 ## Proof scope
 
 `tests/wowforever_global_strings.rs` loads actual `GameplaySettingsGroup.lua`, checks category ordering and exact combat-start help formatting, and checks function preservation and missing-only restoration. Generator fixtures cover quoted multiline text and fail-fast duplicate rejection. Native localization conformance and full TextToSpeech subsystem behavior are not established by these fixtures.

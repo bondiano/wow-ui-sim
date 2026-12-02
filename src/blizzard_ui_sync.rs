@@ -2,6 +2,7 @@
 
 #[cfg(feature = "casc")]
 pub mod dungeon_score_rarity;
+mod forever_source;
 #[cfg(feature = "casc")]
 pub mod forever_spells;
 #[cfg(feature = "casc")]
@@ -114,20 +115,22 @@ pub fn cached_blizzard_ui_addons_path() -> Option<PathBuf> {
         };
     }
     let is_complete = path.join(COMPLETE_MARKER).is_file();
+    let allow_mismatch = ALLOW_UI_VERSION_MISMATCH.load(Ordering::Relaxed);
     let identity_matches = match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail => pinned::retail_provenance()
             .is_ok_and(|expected| pinned::cache_matches(&path, &expected)),
         crate::client_profile::ClientProfile::Ptr => {
             pinned::provenance().is_ok_and(|expected| pinned::cache_matches(&path, &expected))
         }
+        crate::client_profile::ClientProfile::WowForever => {
+            std::fs::read_to_string(path.join(PROVENANCE_FILE))
+                .is_ok_and(|provenance| forever_source::cache_matches(&provenance, allow_mismatch))
+        }
         _ => true,
     };
-    let version_allowed =
-        std::fs::read_to_string(path.join(PROVENANCE_FILE)).map_or(true, |provenance| {
-            cache_version_is_allowed(
-                &provenance,
-                ALLOW_UI_VERSION_MISMATCH.load(Ordering::Relaxed),
-            )
+    let version_allowed = std::fs::read_to_string(path.join(PROVENANCE_FILE))
+        .map_or(true, |provenance| {
+            cache_version_is_allowed(&provenance, allow_mismatch)
         });
     (is_complete && identity_matches && version_allowed && cache_has_required_profile_files(&path))
         .then_some(path)

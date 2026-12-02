@@ -686,6 +686,7 @@ Blizzard_AchievementUI/Mainline/Blizzard_AchievementUI.xml
 Blizzard_AchievementUI/Mainline/Localization.lua
 Blizzard_ActionBar/Blizzard_ActionBar.toc
 Blizzard_ActionBar/Camelot/ActionButtonOverrides.lua
+Blizzard_ActionBar/Camelot/ActionButtonUtilOverrides.lua
 Blizzard_ActionBar/Camelot/ExtraActionBarOverrides.lua
 Blizzard_ActionBar/Camelot/MainMenuBarEndCaps.lua
 Blizzard_ActionBar/Camelot/MainMenuBarEndCaps.xml
@@ -1904,6 +1905,7 @@ Blizzard_GMChatUI/Blizzard_GMChatUI_Bootstrap.lua
 Blizzard_GMChatUI/Localization.lua
 Blizzard_Game/Blizzard_Game.toc
 Blizzard_Game/Camelot/EventImplementation.lua
+Blizzard_Game/Camelot/EventImplementationUtils.lua
 Blizzard_Game/Camelot/EventRouting.lua
 Blizzard_Game/Camelot/Game.lua
 Blizzard_Game/Camelot/Startup.lua
@@ -1916,6 +1918,7 @@ Blizzard_Game/Classic/Game.lua
 Blizzard_Game/Hardcore/EventImplementation.lua
 Blizzard_Game/Hardcore/EventRouting.lua
 Blizzard_Game/Mainline/EventImplementation.lua
+Blizzard_Game/Mainline/EventImplementationUtils.lua
 Blizzard_Game/Mainline/EventRouting.lua
 Blizzard_Game/Mainline/Game.lua
 Blizzard_Game/Mists/EventImplementation.lua
@@ -4031,6 +4034,7 @@ Blizzard_Tutorials/Blizzard_Tutorials_Managed.xml
 Blizzard_Tutorials/Blizzard_Tutorials_PerksProgram.lua
 Blizzard_Tutorials/Blizzard_Tutorials_Professions.lua
 Blizzard_Tutorials/Blizzard_Tutorials_RPE.lua
+Blizzard_Tutorials/Camelot/Blizzard_TutorialsOverrides.lua
 Blizzard_Tutorials/StateMachineTutorialUtil.lua
 Blizzard_Tutorials/StateMachineUtil.lua
 Blizzard_UIErrorsFrame/Blizzard_UIErrorsFrame.toc

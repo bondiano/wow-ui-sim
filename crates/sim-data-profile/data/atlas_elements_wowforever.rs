@@ -17416,6 +17416,7 @@ static ATLAS_ELEMENT_DB: phf::Map<u32, &'static str> = phf_map! {
     32736u32 => "!raidframe-absorb-edge",
     32737u32 => "!raidframe-dispel-vertical",
     32742u32 => "catalogshop-widecard-brutosaur-comeback-cn",
+    32743u32 => "nameplates-icon-rareelite",
     32744u32 => "shop-fg-bundle-2000tender",
     32745u32 => "catalogshop-widecard-1125-burningcrusadeclassicanniversaryprepurchase-epic",
     32746u32 => "catalogshop-widecard-1125-burningcrusadeclassicanniversaryprepurchase-heroic",

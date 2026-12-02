@@ -4,13 +4,7 @@ use cascette_crypto::ContentKey;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-const PIN: &str = include_str!("../../data/blizzard-ui-builds/wowforever.json");
-
-#[derive(Deserialize)]
-struct SourcePin {
-    version: String,
-    gethe_revision: String,
-}
+use super::forever_source::read_source_pin;
 
 struct MappedFile {
     path: String,
@@ -63,16 +57,6 @@ pub(super) fn append_source_identity(
         pin.version, pin.gethe_revision
     ));
     Ok(())
-}
-
-fn read_source_pin() -> crate::Result<SourcePin> {
-    let pin: SourcePin = serde_json::from_str(PIN)
-        .map_err(|cause| crate::Error::Other(format!("read Forever source pin: {cause}")))?;
-    let revision = &pin.gethe_revision;
-    if revision.len() != 40 || !revision.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(crate::Error::Other("invalid Forever Gethe revision".into()));
-    }
-    Ok(pin)
 }
 
 fn gethe_fallback_enabled(provenance: &str) -> bool {

@@ -114,6 +114,7 @@
 7831514;interface/addons/blizzard_actionbar/blizzard_actionbar_classic.toc
 6716595;interface/addons/blizzard_actionbar/blizzard_actionbar_mainline.toc
 8552586;interface/addons/blizzard_actionbar/camelot/actionbuttonoverrides.lua
+8572884;interface/addons/blizzard_actionbar/camelot/actionbuttonutiloverrides.lua
 8547102;interface/addons/blizzard_actionbar/camelot/extraactionbaroverrides.lua
 7950560;interface/addons/blizzard_actionbar/camelot/mainmenubarendcaps.lua
 7406645;interface/addons/blizzard_actionbar/camelot/mainmenubarendcaps.xml
@@ -2396,6 +2397,7 @@
 8124329;interface/addons/blizzard_game/blizzard_game_vanilla.toc
 8124331;interface/addons/blizzard_game/blizzard_game_wrath.toc
 8124334;interface/addons/blizzard_game/camelot/eventimplementation.lua
+8631109;interface/addons/blizzard_game/camelot/eventimplementationutils.lua
 8124333;interface/addons/blizzard_game/camelot/eventrouting.lua
 8124335;interface/addons/blizzard_game/camelot/game.lua
 8140888;interface/addons/blizzard_game/camelot/startup.lua
@@ -2408,6 +2410,7 @@
 8140889;interface/addons/blizzard_game/hardcore/eventimplementation.lua
 8140890;interface/addons/blizzard_game/hardcore/eventrouting.lua
 8124343;interface/addons/blizzard_game/mainline/eventimplementation.lua
+8631110;interface/addons/blizzard_game/mainline/eventimplementationutils.lua
 8124341;interface/addons/blizzard_game/mainline/eventrouting.lua
 8124344;interface/addons/blizzard_game/mainline/game.lua
 8124345;interface/addons/blizzard_game/mists/eventimplementation.lua
@@ -5058,6 +5061,7 @@
 4863747;interface/addons/blizzard_tutorials/blizzard_tutorials_professions.lua
 7494337;interface/addons/blizzard_tutorials/blizzard_tutorials_rpe.lua
 6324523;interface/addons/blizzard_tutorials/blizzard_tutorialsupertrack.lua
+8642479;interface/addons/blizzard_tutorials/camelot/blizzard_tutorialsoverrides.lua
 6324522;interface/addons/blizzard_tutorials/statemachinetutorialutil.lua
 6324524;interface/addons/blizzard_tutorials/statemachineutil.lua
 1299691;interface/addons/Blizzard_TutorialTemplates/Blizzard_TutorialTemplates.toc
@@ -80355,6 +80359,8 @@
 4626025;interface/talentframe/specializationclassthumbnails.blp
 593927;interface/talentframe/talent-horiz.blp
 593928;interface/talentframe/talent-main.blp
+7808138;interface/talentframe/talentbackgroundpaladin.blp
+7807951;interface/talentframe/talentbackgroundwarrior.blp
 377243;interface/talentframe/talentframe-horizontal.blp
 427066;interface/talentframe/talentframe-horizontal2.blp
 377244;interface/talentframe/talentframe-parts.blp

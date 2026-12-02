@@ -15,6 +15,8 @@ pub struct TrainerState {
     #[cfg(feature = "client-wowforever")]
     pub class_trainer_for: Option<i32>,
     #[cfg(feature = "client-wowforever")]
+    pub(crate) named_login: Option<crate::c_api::c_mail::account::training::TrainingLogin>,
+    #[cfg(feature = "client-wowforever")]
     pub trained_class_spells: std::collections::BTreeMap<i32, Vec<TrainedClassSpell>>,
     pub trainer_type: TrainerType,
     pub categorize_ui: bool,
@@ -62,7 +64,7 @@ pub struct TrainerService {
 }
 
 #[cfg(feature = "client-wowforever")]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TrainedClassSpell {
     pub spell_id: u32,
     pub name: String,
@@ -85,6 +87,8 @@ impl Default for TrainerState {
             services: Vec::new(),
             #[cfg(feature = "client-wowforever")]
             class_trainer_for: None,
+            #[cfg(feature = "client-wowforever")]
+            named_login: None,
             #[cfg(feature = "client-wowforever")]
             trained_class_spells: Default::default(),
             trainer_type: TrainerType::General,

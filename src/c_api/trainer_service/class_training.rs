@@ -115,18 +115,15 @@ pub(crate) fn buy(state: &mut LuaState, index: i32) -> LuaResult<u32> {
             return Ok(0);
         }
         let class = sim.player.class_index;
-        sim.trainer
-            .trained_class_spells
-            .entry(class)
-            .or_default()
-            .push(TrainedClassSpell {
-                spell_id: row.spell_id,
-                name: row.name,
-                rank_text: row.sub_text,
-                icon: row.icon,
-                previous_rank_spell_id: row.previous_rank_spell_id,
-            });
-        sim.player.money -= cost;
+        let learned = TrainedClassSpell {
+            spell_id: row.spell_id,
+            name: row.name,
+            rank_text: row.sub_text,
+            icon: row.icon,
+            previous_rank_spell_id: row.previous_rank_spell_id,
+        };
+        sim.commit_trainer_purchase(class, learned, cost)
+            .map_err(|error| runtime_error(error.to_string()))?;
         // Recompute only successors of this purchase. Other unavailable rows may have
         // host restrictions that are independent of spell and level prerequisites.
         let mut services = std::mem::take(&mut sim.trainer.services);

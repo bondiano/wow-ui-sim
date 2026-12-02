@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever trainer ranks across logins
+
+[Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
+
 ## [2026-12-02] system | Forever UI 71139
 
 The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) records the verified source, localized text, atlas and stock startup capture.

@@ -12,7 +12,7 @@ PTR and WoWForever declare these queries in their pinned `SpellBookDocumentation
 
 ## Forever class trainers
 
-`A_Admin.OpenClassTrainer(offersJSON)` opens the original trainer interaction for the active class. Each row supplies a spell ID, name, rank text, icon ID and price in copper. Optional `requiredLevel` and `previousRankSpellID` constrain purchase. The simulator retains acquired spells by class for the current player session.
+`A_Admin.OpenClassTrainer(offersJSON)` opens the original trainer interaction for the active class. Each row supplies a spell ID, name, rank text, icon ID and price in copper. Optional `requiredLevel` and `previousRankSpellID` constrain purchase. Named Forever characters keep purchased ranks and the remaining wallet across logins in the same session WTF directory. The store identifies a character by account, realm and name and keeps learned spells by class. Ordinary logins enable this with SavedVariables. `--account-mail` uses the same character record.
 
 A successful `BuyTrainerService` debits the wallet once, adds the rank to the class skill line and makes its immediate predecessor a low rank. The original book and action bar query the same spell IDs. The 71139 Camelot action-button override calls `C_ActionBar.IsHighestSpellRank` for unplaced spells. Placing the acquired rank uses the spellbook cursor and the ordinary action slot.
 
@@ -28,6 +28,7 @@ A successful `BuyTrainerService` debits the wallet once, adds the rank to the cl
 
 ## Tests asserting this spec
 
+- `tests/forever_trainer_relogin.rs` covers separate named logins, mailbox enrollment and the saved-variable switch. `tests/fixtures/forever/trainer_relogin.lua` exercises the original trainer and spellbook in the packaged runtime.
 - `tests/test_keybindings_spellbook_talents.rs` — supplied observations and original specialization tab.
 
 ## Known gaps (current cycle)
@@ -36,4 +37,4 @@ A successful `BuyTrainerService` debits the wallet once, adds the rank to the cl
 
 ## Out of scope
 
-Server trainer rosters and prices, persistent character saves, and specialization eligibility rules.
+Server trainer rosters and prices, action-bar placement across logins, and specialization eligibility rules.

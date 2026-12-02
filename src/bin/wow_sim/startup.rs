@@ -611,6 +611,14 @@ fn load_startup_addons(
             ));
         }
         env.state().borrow_mut().open_mail_account(config)?;
+    } else if screen == ScreenKind::Game
+        && !env.has_host_world_entry_identity()
+        && std::env::var_os("WOW_SIM_WTF_CHARACTER").is_some_and(|name| !name.is_empty())
+        && let Some(config) = saved_vars
+            .as_ref()
+            .and_then(SavedVariablesManager::wtf_config)
+    {
+        env.state().borrow_mut().open_trainer_progress(config)?;
     }
     load_edit_mode_cache_and_initial_snapshot(
         env,

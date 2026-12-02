@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever trainer ranks across logins
+
+[Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
+
 ## [2026-12-02] implementation | Forever recipe cast times
 
 [Recipe cast times](systems/forever-economy.md#recipe-cast-times) records build 71139 coverage and the source shared by the spell preview and timed crafting.

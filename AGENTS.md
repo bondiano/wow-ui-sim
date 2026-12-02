@@ -11,7 +11,7 @@
 ## Development build/run
 
 - Necessary tests run by default; historical snapshots and performance tests use `--features optional-tests`. `full-suite run --optional` includes all certified test targets.
-- Before release, run `python3 scripts/release.py X.Y.Z --target-dir <slot>`; it runs the Retail suite with optional tests before tagging and pushing. Use `--dry-run` to omit tagging and pushing.
+- Before release, run `python3 scripts/release.py X.Y.Z --target-dir <slot>`; it runs the Forever suite with optional tests before tagging and pushing. Use `--dry-run` to omit tagging and pushing.
 
 - Standing user authorization: delete binary artifacts from merged or superseded epochs under `~/.local/state/wow-ui-sim/{verification,handoff}`. Binary artifacts are ELF executables, rlib/rmeta/so/a files, and copied target/deps/incremental trees. Keep all text evidence and hashes. Record each deleted path, size and sha256 in a manifest. Skip epochs that active agents use and epochs modified in the last 6 hours.
 
@@ -88,33 +88,18 @@ Follow the workflow in `SCHEMA.md`: check existing pages first (update > create)
 
 ## Docker
 
-CI image for running `run-tests` in addon CI pipelines. Published to `ghcr.io/osso/wow-ui-sim`.
+CI image for running `run-tests` in addon CI pipelines. Published to `ghcr.io/bondiano/wow-ui-sim`.
 
 ### GitHub Action
 
-```yaml
-- uses: osso/wow-ui-sim@12.0.5
-  with:
-    addon: MyAddon
-```
-
-Action refs match the WoW interface version (e.g. `@12.0.5`). The
-action resolves `github.action_ref` (passed through `env:` because
-composite actions don't expose it to `run:` directly) and pulls the
-matching image tag, so `@12.0.5` runs `ghcr.io/osso/wow-ui-sim:12.0.5`.
-
-When pinning the action to a branch or SHA, pass `image-tag`
-explicitly to choose which image to run:
+The action uses the fork's published Forever image. A version-tagged action selects the corresponding image tag. For a branch or SHA, pass a published tag explicitly.
 
 ```yaml
-- uses: osso/wow-ui-sim@master
+- uses: bondiano/wow-ui-sim@master
   with:
     addon: MyAddon
-    image-tag: 12.0.5
+    image-tag: ${{ vars.WOW_SIM_IMAGE_TAG }}
 ```
-
-Without a resolvable version ref and no `image-tag`, the action
-fails fast rather than silently pulling `:latest`.
 
 End-to-end example: [Osso/test-wow-addon](https://github.com/Osso/test-wow-addon)
 — a minimal addon (TOC + one Lua file + `tests/`) and a workflow that
@@ -125,10 +110,10 @@ changing the action / Docker image.
 
 ```bash
 # Run addon tests
-docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/osso/wow-ui-sim run-tests MyAddon
+docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/bondiano/wow-ui-sim run-tests MyAddon
 
 # Run with all Blizzard addons loaded
-docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/osso/wow-ui-sim --no-saved-vars run-tests MyAddon
+docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/bondiano/wow-ui-sim --no-saved-vars run-tests MyAddon
 ```
 
 ### Building Locally
@@ -320,7 +305,7 @@ cargo release-linux
 cargo release-current
 ```
 
-These aliases build both `wow-sim` and `wow-cli` with `--release --no-default-features --features sound,gui,tools`. This intentionally excludes the `fast-build` feature so release builds use non-dynamic iced. The `gui` feature requires `casc`, so release GUI builds always include CASC asset loading.
+These aliases build both `wow-sim` and `wow-cli` with `--release --no-default-features --features sound,gui,tools,client-wowforever`. This intentionally excludes the `fast-build` feature so release builds use non-dynamic iced. The `gui` feature requires `casc`, so release GUI builds always include CASC asset loading.
 
 ### CLI Arguments
 

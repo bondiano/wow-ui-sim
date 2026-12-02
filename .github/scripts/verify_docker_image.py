@@ -45,11 +45,11 @@ def verify(image, qemu):
         fixture = Path(directory)
         (fixture / "tests").mkdir()
         (fixture / "PublicationSmoke.toc").write_text(
-            "## Interface: 120105\n## Title: PublicationSmoke\n", encoding="utf-8")
+            "## Interface: 16001\n## Title: PublicationSmoke\n", encoding="utf-8")
         (fixture / "tests/smoke.lua").write_text("""
-test("Retail API epoch", function()
+test("Forever API epoch", function()
     local _, _, _, interface = GetBuildInfo()
-    assertEquals(120105, interface)
+    assertEquals(16001, interface)
 end)
 test("frame API is usable", function()
     local frame = CreateFrame("Frame")

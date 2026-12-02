@@ -34,8 +34,17 @@ class ReleaseTests(unittest.TestCase):
              patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "PASS\n", "")) as run:
             release.release("1.2.3", "/slot", dry_run=True)
         self.assertEqual(checked.call_count, 2)
-        self.assertIn("--optional", run.call_args.args[0])
-        self.assertIn("abc", run.call_args.args[0])
+        self.assertEqual(run.call_args.args[0][2:], ["run", "abc", "--profile", "wowforever",
+                                                     "--target-dir", "/slot", "--optional"])
+        git.assert_not_called()
+
+    def test_portable_preflight_checks_the_same_commit_before_tagging(self):
+        with patch.object(release, "checked_master", return_value="abc") as checked, \
+             patch.object(release, "git") as git, \
+             patch.object(release.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
+            release.release("1.2.3", None, dry_run=True, portable_results="/proof/1")
+        self.assertEqual(checked.call_count, 2)
+        self.assertEqual(run.call_args.args[0][1:], [str(release.ROOT / "scripts/check-forever-suite.py"), "abc", "/proof/1"])
         git.assert_not_called()
 
     def test_failure_never_tags(self):

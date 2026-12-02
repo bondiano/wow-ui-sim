@@ -14,48 +14,37 @@ permissions:
   contents: write
 
 jobs:
+  verify-forever:
+    uses: ./.github/workflows/test.yml
+    with:
+      full-suite: true
+
+  docker-image:
+    needs: verify-forever
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/docker.yml
+    permissions:
+      contents: read
+      packages: write
+
   build-release:
+    needs: verify-forever
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: linux-x86_64
-            os: ubuntu-latest
-            platform: linux
-            bin-dir: target/x86_64-unknown-linux-gnu/release
-            features: sound,gui,client-retail
-          - name: mists-linux-x86_64
-            os: ubuntu-latest
-            platform: linux
-            bin-dir: target/x86_64-unknown-linux-gnu/release
-            features: sound,gui,client-mists
           - name: forever-linux-x86_64
             os: ubuntu-latest
             platform: linux
             bin-dir: target/x86_64-unknown-linux-gnu/release
             features: sound,gui,client-wowforever
-          - name: windows-x86_64
-            os: windows-latest
-            platform: windows
-            bin-dir: target/x86_64-pc-windows-msvc/release
-            features: sound,gui,client-retail
-          - name: mists-windows-x86_64
-            os: windows-latest
-            platform: windows
-            bin-dir: target/x86_64-pc-windows-msvc/release
-            features: sound,gui,client-mists
           - name: forever-windows-x86_64
             os: windows-latest
             platform: windows
             bin-dir: target/x86_64-pc-windows-msvc/release
             features: sound,gui,client-wowforever
-          - name: macos-aarch64
-            os: macos-latest
-            platform: macos
-            bin-dir: target/aarch64-apple-darwin/release
-            features: sound,gui,client-retail
           - name: forever-macos-aarch64
             os: macos-latest
             platform: macos
@@ -79,9 +68,11 @@ jobs:
         with:
           key: release-${{ matrix.name }}
 
-      - name: Use CI cargo config
-        shell: pwsh
-        run: Copy-Item .cargo/config.ci.toml .cargo/config.toml
+      - name: Select a portable Linux CPU and system linker
+        if: runner.os == 'Linux'
+        run: |
+          echo 'RUSTFLAGS=-C target-cpu=x86-64' >> "$GITHUB_ENV"
+          echo 'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=cc' >> "$GITHUB_ENV"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -90,14 +81,14 @@ jobs:
           sudo apt-get install -y pkg-config libicu-dev libasound2-dev libudev-dev
 
       - name: Install macOS ICU
-        if: runner.os == 'macOS' && (contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-wowforever'))
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           brew install icu4c pkg-config
           echo "PKG_CONFIG_PATH=$(brew --prefix icu4c)/lib/pkgconfig" >> "${GITHUB_ENV}"
 
       - name: Read pinned vcpkg revision
-        if: runner.os == 'Windows' && (contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-wowforever'))
+        if: runner.os == 'Windows'
         id: vcpkg-pin
         shell: pwsh
         run: |
@@ -106,7 +97,7 @@ jobs:
           "revision=$revision" >> $env:GITHUB_OUTPUT
 
       - name: Checkout pinned vcpkg
-        if: runner.os == 'Windows' && (contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-wowforever'))
+        if: runner.os == 'Windows'
         uses: actions/checkout@v4
         with:
           repository: microsoft/vcpkg
@@ -115,7 +106,7 @@ jobs:
           persist-credentials: false
 
       - name: Install static Windows ICU
-        if: runner.os == 'Windows' && (contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-wowforever'))
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $root = Join-Path $env:GITHUB_WORKSPACE '.ci-vcpkg'
@@ -127,7 +118,7 @@ jobs:
           'VCPKGRS_TRIPLET=x64-windows-static-md' >> $env:GITHUB_ENV
 
       - name: Report Unix ICU versions
-        if: runner.os != 'Windows' && (contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-wowforever'))
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
@@ -139,32 +130,20 @@ jobs:
         shell: pwsh
         run: choco install innosetup --yes --no-progress
 
-      - name: Sync Cargo.toml version to release tag
+      - name: Set the release version displayed by the binaries
         shell: bash
-        run: |
-          set -euo pipefail
-          version="${RELEASE_REF#v}"
-          python3 - "$version" <<'PY'
-          import pathlib, re, sys
-          v = sys.argv[1]
-          p = pathlib.Path("Cargo.toml")
-          text = p.read_text()
-          text, n = re.subn(r'^version = "[^"]+"',
-                            f'version = "{v}"',
-                            text, count=1, flags=re.MULTILINE)
-          if n != 1:
-              sys.exit("failed to patch version in Cargo.toml")
-          p.write_text(text)
-          PY
-          grep '^version' Cargo.toml | head -1
+        run: echo "WOW_UI_SIM_RELEASE_VERSION=${RELEASE_REF#v}" >> "$GITHUB_ENV"
 
       - name: Build release binaries
         env:
           WOW_UI_SIM_RELEASE_FEATURES: ${{ matrix.features }}
         run: cargo release-${{ matrix.platform }}
 
+      - name: Stage the original UI for the desktop package
+        shell: bash
+        run: python3 scripts/stage-forever-ui.py "${RUNNER_TEMP}/forever-ui/blizzard-ui/wowforever/AddOns"
+
       - name: Generate Forever spell data
-        if: contains(matrix.features, 'client-wowforever')
         shell: bash
         run: |
           set -euo pipefail
@@ -172,34 +151,26 @@ jobs:
           if [[ "${{ runner.os }}" == "Windows" ]]; then cli="${cli}.exe"; fi
           "${cli}" casc sync-forever-spells --source cdn --output "${RUNNER_TEMP}/forever-spells.json"
 
-      - name: Generate dungeon score rarity cache
-        if: contains(matrix.features, 'client-retail') || contains(matrix.features, 'client-ptr')
-        shell: bash
-        run: |
-          set -euo pipefail
-          cli="${{ matrix.bin-dir }}/wow-cli"
-          if [[ "${{ runner.os }}" == "Windows" ]]; then cli="${cli}.exe"; fi
-          "${cli}" casc sync-dungeon-score-rarity --output "${RUNNER_TEMP}/dungeon-score-rarity.json"
-
       - name: Smoke-test release binary
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${{ runner.os }}" == "Windows" ]]; then
-            bin="${{ matrix.bin-dir }}/wow-sim.exe"
-          else
-            bin="${{ matrix.bin-dir }}/wow-sim"
-          fi
-          echo "--- ${bin} --version ---"
-          "${bin}" --version
-          expected="wow-sim ${RELEASE_REF#v}"
-          actual="$("${bin}" --version)"
-          if [[ "${actual}" != "${expected}" ]]; then
-            echo "version mismatch: expected '${expected}', got '${actual}'" >&2
-            exit 1
-          fi
+          suffix=""
+          if [[ "${{ runner.os }}" == "Windows" ]]; then suffix=".exe"; fi
+          for name in wow-sim wow-cli; do
+            bin="${{ matrix.bin-dir }}/${name}${suffix}"
+            actual="$("${bin}" --version)"
+            expected="${name} ${WOW_UI_SIM_RELEASE_VERSION}"
+            if [[ "${actual}" != "${expected}" ]]; then
+              echo "version mismatch: expected '${expected}', got '${actual}'" >&2
+              exit 1
+            fi
+          done
 
       - name: Package Linux release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'Linux'
         id: package-linux
         shell: bash
@@ -210,20 +181,15 @@ jobs:
 
           mkdir -p "${root}"
           cp "${{ matrix.bin-dir }}/wow-sim" "${root}/"
-          if [[ "${{ matrix.features }}" == *client-wowforever* ]]; then
-            cp "${{ matrix.bin-dir }}/wow-cli" "${root}/"
-            mkdir -p "${root}/spells/wowforever"
-            cp "${RUNNER_TEMP}/forever-spells.json" "${root}/spells/wowforever/spells.json"
-          fi
-          if [[ "${{ matrix.features }}" == *client-retail* || "${{ matrix.features }}" == *client-ptr* ]]; then
-            profile=retail; [[ "${{ matrix.features }}" == *client-ptr* ]] && profile=ptr
-            mkdir -p "${root}/dungeon-score-rarity/${profile}"
-            cp "${RUNNER_TEMP}/dungeon-score-rarity.json" "${root}/dungeon-score-rarity/${profile}/rarity.json"
-          fi
+          cp "${{ matrix.bin-dir }}/wow-cli" "${root}/"
+          mkdir -p "${root}/spells/wowforever"
+          cp "${RUNNER_TEMP}/forever-spells.json" "${root}/spells/wowforever/spells.json"
+          cp -R "${RUNNER_TEMP}/forever-ui/blizzard-ui" "${root}/"
           cp README.md LICENSE "${root}/"
           mkdir -p "${root}/Interface/AddOns"
           cp -R Interface/AddOns/Admin Interface/AddOns/SimCommands Interface/AddOns/TestFramework "${root}/Interface/AddOns/"
 
+          python3 scripts/check-forever-workflows.py "${root}/wow-sim"
           tar -C dist -czf "dist/${name}.tar.gz" "${name}"
           echo "asset=dist/${name}.tar.gz" >> "${GITHUB_OUTPUT}"
 
@@ -235,6 +201,9 @@ jobs:
           path: ${{ steps.package-linux.outputs.asset }}
 
       - name: Package macOS release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'macOS'
         id: package-macos
         shell: bash
@@ -242,21 +211,10 @@ jobs:
           set -euo pipefail
           name="wow-ui-sim-${RELEASE_REF}-${{ matrix.name }}"
           version="${RELEASE_REF#v}"
-          app_name="WoW Sim"
-          bundle_id="net.osso.wow-ui-sim"
-          if [[ "${{ matrix.features }}" == *client-wowforever* ]]; then
-            app_name="WoW Sim Forever"
-            bundle_id="net.osso.wow-ui-sim.forever"
-          fi
+          app_name="WoW Sim Forever"
+          bundle_id="net.osso.wow-ui-sim.forever"
           app="dist/${app_name}.app"
           contents="${app}/Contents"
-
-          # Generate the source PNG for the iconset (also writes the ICO,
-          # which is unused on macOS).
-          cargo run --example gen_app_icon --no-default-features --features "${{ matrix.features }}"
-          # The icon generator needs a second, dev-profile build. Drop it so
-          # the DMG step has disk space (v0.1.38 failed with ENOSPC).
-          rm -rf target/debug
 
           # Build a multi-size iconset from the rendered PNG and convert
           # to .icns. Source is 128x128, so larger sizes are upscaled.
@@ -279,29 +237,19 @@ jobs:
           rm -rf "${app}"
           mkdir -p "${contents}/MacOS" "${contents}/Resources/Interface/AddOns"
           cp "${{ matrix.bin-dir }}/wow-sim" "${contents}/MacOS/wow-sim"
-          if [[ "${{ matrix.features }}" == *client-wowforever* ]]; then
-            cp "${{ matrix.bin-dir }}/wow-cli" "${contents}/MacOS/wow-cli"
-            mkdir -p "${contents}/MacOS/spells/wowforever"
-            cp "${RUNNER_TEMP}/forever-spells.json" "${contents}/MacOS/spells/wowforever/spells.json"
-          fi
-          if [[ "${{ matrix.features }}" == *client-retail* || "${{ matrix.features }}" == *client-ptr* ]]; then
-            profile=retail; [[ "${{ matrix.features }}" == *client-ptr* ]] && profile=ptr
-            mkdir -p "${contents}/MacOS/dungeon-score-rarity/${profile}"
-            cp "${RUNNER_TEMP}/dungeon-score-rarity.json" "${contents}/MacOS/dungeon-score-rarity/${profile}/rarity.json"
-          fi
+          cp "${{ matrix.bin-dir }}/wow-cli" "${contents}/MacOS/wow-cli"
+          mkdir -p "${contents}/MacOS/spells/wowforever"
+          cp "${RUNNER_TEMP}/forever-spells.json" "${contents}/MacOS/spells/wowforever/spells.json"
           chmod +x "${contents}/MacOS/wow-sim"
+          cp -R "${RUNNER_TEMP}/forever-ui/blizzard-ui" "${contents}/Resources/"
           cp dist/wow-sim.icns "${contents}/Resources/wow-sim.icns"
           cp -R Interface/AddOns/Admin Interface/AddOns/SimCommands Interface/AddOns/TestFramework \
             "${contents}/Resources/Interface/AddOns/"
 
-          if [[ "${{ matrix.features }}" == *client-retail* || "${{ matrix.features }}" == *client-wowforever* ]]; then
-            python3 "${GITHUB_WORKSPACE}/scripts/bundle-macos-icu.py" \
-              "${contents}/MacOS/wow-sim" "$(brew --prefix icu4c)/lib"
-            if [[ "${{ matrix.features }}" == *client-wowforever* ]]; then
-              python3 "${GITHUB_WORKSPACE}/scripts/bundle-macos-icu.py" \
-                "${contents}/MacOS/wow-cli" "$(brew --prefix icu4c)/lib"
-            fi
-          fi
+          python3 "${GITHUB_WORKSPACE}/scripts/bundle-macos-icu.py" \
+            "${contents}/MacOS/wow-sim" "$(brew --prefix icu4c)/lib"
+          python3 "${GITHUB_WORKSPACE}/scripts/bundle-macos-icu.py" \
+            "${contents}/MacOS/wow-cli" "$(brew --prefix icu4c)/lib"
 
           # Ad-hoc codesign so macOS reports "unidentified developer"
           # rather than the misleading "damaged and can't be opened"
@@ -339,7 +287,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "${app}"
 
           # Run the packaged executable, not the unbundled build output.
-          "${contents}/MacOS/wow-sim" --version
+          python3 scripts/check-forever-workflows.py "${contents}/MacOS/wow-sim"
 
           # Stage a DMG layout: the .app + a symlink to /Applications so
           # users drag-to-install.
@@ -367,6 +315,9 @@ jobs:
           path: ${{ steps.package-macos.outputs.asset }}
 
       - name: Package Windows release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'Windows'
         id: package-windows
         shell: pwsh
@@ -377,31 +328,26 @@ jobs:
 
           New-Item -ItemType Directory -Force $root | Out-Null
           Copy-Item "${{ matrix.bin-dir }}\wow-sim.exe" $root
-          if ("${{ matrix.features }}" -like "*client-wowforever*") {
-            Copy-Item "${{ matrix.bin-dir }}\wow-cli.exe" $root
-            New-Item -ItemType Directory -Force "$root\spells\wowforever" | Out-Null
-            Copy-Item "$env:RUNNER_TEMP\forever-spells.json" "$root\spells\wowforever\spells.json"
-          }
-          if ("${{ matrix.features }}" -like "*client-retail*" -or "${{ matrix.features }}" -like "*client-ptr*") {
-            $profile = if ("${{ matrix.features }}" -like "*client-ptr*") { "ptr" } else { "retail" }
-            New-Item -ItemType Directory -Force "$root\dungeon-score-rarity\$profile" | Out-Null
-            Copy-Item "$env:RUNNER_TEMP\dungeon-score-rarity.json" "$root\dungeon-score-rarity\$profile\rarity.json"
-          }
+          Copy-Item "${{ matrix.bin-dir }}\wow-cli.exe" $root
+          New-Item -ItemType Directory -Force "$root\spells\wowforever" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\forever-spells.json" "$root\spells\wowforever\spells.json"
+          Copy-Item "$env:RUNNER_TEMP/forever-ui/blizzard-ui" $root -Recurse -Force
           Copy-Item README.md, LICENSE $root
           New-Item -ItemType Directory -Force "$root\Interface\AddOns" | Out-Null
           Copy-Item Interface\AddOns\Admin, Interface\AddOns\SimCommands, Interface\AddOns\TestFramework "$root\Interface\AddOns\" -Recurse
 
+          python scripts/check-forever-workflows.py "$root/wow-sim.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Forever package smoke failed' }
           Compress-Archive -Path $root -DestinationPath "dist\$name.zip" -Force
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          $profileArgs = @()
-          if ("${{ matrix.features }}" -like "*client-wowforever*") { $profileArgs += "/DForever" }
-          & $iscc ".\installer\wow-ui-sim.iss" @profileArgs `
+          & $iscc ".\installer\wow-ui-sim.iss" "/DForever" `
             "/DAppVersion=$env:RELEASE_REF" `
             "/DSourceDir=$((Resolve-Path $root).Path)" `
             "/DOutputDir=$((Resolve-Path dist).Path)" `
             "/DOutputBaseFilename=$name-setup"
 
-          "asset=dist/$name*" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed' }
+          @("asset<<PACKAGES", "dist/$name.zip", "dist/$name-setup.exe", "PACKAGES") | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Upload Windows package
         if: runner.os == 'Windows'
@@ -410,16 +356,23 @@ jobs:
           name: wow-ui-sim-${{ env.RELEASE_REF }}-${{ matrix.name }}
           path: ${{ steps.package-windows.outputs.asset }}
 
+      - name: Verify the packaged revision still matches its checkout
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code HEAD --
+
   publish-release:
     name: Publish GitHub release
     runs-on: ubuntu-latest
-    needs: build-release
+    needs: [build-release, docker-image]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Download release packages
         uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: wow-ui-sim-v*
           merge-multiple: true
 
       - name: Publish GitHub release

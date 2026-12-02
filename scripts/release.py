@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the complete Retail suite before publishing an annotated release tag."""
+"""Run the complete Forever suite before publishing an annotated release tag."""
 
 import argparse
 from pathlib import Path
@@ -27,12 +27,14 @@ def checked_master():
     return head
 
 
-def release(version, target_dir, dry_run=False):
+def release(version, target_dir, dry_run=False, portable_results=None):
     if not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version):
         raise ValueError("version must be X.Y.Z")
     head = checked_master()
     command = [sys.executable, str(ROOT / "tools/full_suite.py"), "run", head,
-               "--profile", "retail", "--target-dir", target_dir, "--optional"]
+               "--profile", "wowforever", "--target-dir", target_dir, "--optional"]
+    if portable_results is not None:
+        command = [sys.executable, str(ROOT / "scripts/check-forever-suite.py"), head, portable_results]
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
     print(result.stdout, end="")
     print(result.stderr, end="", file=sys.stderr)
@@ -51,11 +53,13 @@ def release(version, target_dir, dry_run=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
-    parser.add_argument("--target-dir", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--target-dir", help="Approved Linux full-suite cache slot")
+    mode.add_argument("--portable-results", help="New results directory outside the checkout for the portable full suite")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     try:
-        release(args.version, args.target_dir, args.dry_run)
+        release(args.version, args.target_dir, args.dry_run, args.portable_results)
     except (ValueError, subprocess.CalledProcessError) as error:
         print(f"release failed: {error}", file=sys.stderr)
         return 1

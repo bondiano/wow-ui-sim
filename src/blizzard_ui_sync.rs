@@ -2,6 +2,7 @@
 
 #[cfg(feature = "casc")]
 pub mod dungeon_score_rarity;
+mod forever_source;
 #[cfg(feature = "casc")]
 pub mod forever_spells;
 #[cfg(feature = "casc")]
@@ -79,6 +80,12 @@ fn cache_version_is_allowed(provenance: &str, allow_mismatch: bool) -> bool {
 
 /// Root of the profile-scoped Blizzard UI cache, holding one subdirectory per profile.
 pub fn default_cache_root_path() -> crate::Result<PathBuf> {
+    if let Some(root) = std::env::var_os("WOW_SIM_BLIZZARD_UI_CACHE_ROOT").filter(|p| !p.is_empty())
+    {
+        return std::path::absolute(root).map_err(|error| {
+            crate::Error::Other(format!("resolve WOW_SIM_BLIZZARD_UI_CACHE_ROOT: {error}"))
+        });
+    }
     dirs::cache_dir()
         .map(|dir| dir.join("wow-ui-sim/blizzard-ui"))
         .ok_or_else(|| crate::Error::Other("could not determine user cache directory".to_string()))
@@ -97,7 +104,40 @@ pub(crate) fn ptr_client_identity() -> crate::Result<pinned::ClientIdentity> {
 }
 
 pub fn cached_blizzard_ui_addons_path() -> Option<PathBuf> {
-    let path = default_cache_addons_path().ok()?;
+    let user_cache = default_cache_addons_path().ok()?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        let explicit =
+            std::env::var_os("WOW_SIM_BLIZZARD_UI_CACHE_ROOT").is_some_and(|p| !p.is_empty());
+        let installed = std::env::current_exe().ok().and_then(|exe| {
+            let bin = exe.parent()?;
+            let resources = if bin.ends_with("Contents/MacOS") {
+                bin.parent()?.join("Resources")
+            } else {
+                bin.to_path_buf()
+            };
+            Some(resources.join("blizzard-ui/wowforever/AddOns"))
+        });
+        return forever_runtime_cache(user_cache, installed, explicit);
+    }
+    validated_runtime_cache(user_cache)
+}
+
+fn forever_runtime_cache(
+    user: PathBuf,
+    installed: Option<PathBuf>,
+    explicit: bool,
+) -> Option<PathBuf> {
+    // Writers always use default_cache_addons_path. Packages can be mounted read-only.
+    validated_runtime_cache(user).or_else(|| {
+        if explicit {
+            None
+        } else {
+            installed.and_then(validated_runtime_cache)
+        }
+    })
+}
+
+fn validated_runtime_cache(path: PathBuf) -> Option<PathBuf> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return match wrath_runtime::read_cached_addons_path(&path, WRATH_BLIZZARD_UI_MANIFEST) {
             Ok(path) => path,
@@ -108,20 +148,22 @@ pub fn cached_blizzard_ui_addons_path() -> Option<PathBuf> {
         };
     }
     let is_complete = path.join(COMPLETE_MARKER).is_file();
+    let allow_mismatch = ALLOW_UI_VERSION_MISMATCH.load(Ordering::Relaxed);
     let identity_matches = match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Retail => pinned::retail_provenance()
             .is_ok_and(|expected| pinned::cache_matches(&path, &expected)),
         crate::client_profile::ClientProfile::Ptr => {
             pinned::provenance().is_ok_and(|expected| pinned::cache_matches(&path, &expected))
         }
+        crate::client_profile::ClientProfile::WowForever => {
+            std::fs::read_to_string(path.join(PROVENANCE_FILE))
+                .is_ok_and(|provenance| forever_source::cache_matches(&provenance, allow_mismatch))
+        }
         _ => true,
     };
-    let version_allowed =
-        std::fs::read_to_string(path.join(PROVENANCE_FILE)).map_or(true, |provenance| {
-            cache_version_is_allowed(
-                &provenance,
-                ALLOW_UI_VERSION_MISMATCH.load(Ordering::Relaxed),
-            )
+    let version_allowed = std::fs::read_to_string(path.join(PROVENANCE_FILE))
+        .map_or(true, |provenance| {
+            cache_version_is_allowed(&provenance, allow_mismatch)
         });
     (is_complete && identity_matches && version_allowed && cache_has_required_profile_files(&path))
         .then_some(path)

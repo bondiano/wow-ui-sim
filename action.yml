@@ -7,8 +7,8 @@ inputs:
     required: true
   image-tag:
     description: |
-      Override the ghcr.io/osso/wow-ui-sim image tag. By default the
-      action ref is used (e.g. @12.0.5 → :12.0.5). Set this when
+      Override the ghcr.io/bondiano/wow-ui-sim image tag. By default the
+      action ref is used (with the leading v removed). Set this when
       pinning the action ref to a branch or SHA.
     required: false
     default: ""
@@ -18,6 +18,7 @@ runs:
   steps:
     - shell: bash
       env:
+        ADDON: ${{ inputs.addon }}
         ACTION_REF: ${{ github.action_ref }}
         IMAGE_TAG_OVERRIDE: ${{ inputs.image-tag }}
       run: |
@@ -29,12 +30,12 @@ runs:
           case "$REF" in
             [0-9]*) TAG="$REF" ;;
             *)
-              echo "::error::Cannot resolve image tag: action_ref='$ACTION_REF' is not a version tag. Pass image-tag input or pin the action to a version tag like @12.0.5."
+              echo "::error::Cannot resolve image tag: action_ref='$ACTION_REF' is not a version tag. Pass image-tag input or pin the action to a version tag from a published release."
               exit 1
               ;;
           esac
         fi
-        echo "Using image ghcr.io/osso/wow-ui-sim:$TAG"
+        echo "Using image ghcr.io/bondiano/wow-ui-sim:$TAG"
         docker run --rm \
-          -v ${{ github.workspace }}:/app/Interface/AddOns/${{ inputs.addon }} \
-          ghcr.io/osso/wow-ui-sim:"$TAG" run-tests ${{ inputs.addon }}
+          -v "$GITHUB_WORKSPACE:/app/Interface/AddOns/$ADDON" \
+          ghcr.io/bondiano/wow-ui-sim:"$TAG" run-tests "$ADDON"

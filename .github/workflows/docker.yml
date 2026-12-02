@@ -1,10 +1,7 @@
 name: Docker CI Image
 
 on:
-  push:
-    tags:
-      - 'v*'
-      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -36,6 +33,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          build-args: WOW_UI_SIM_RELEASE_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || '' }}
           load: true
           push: false
           tags: wow-ui-sim:ci
@@ -46,10 +44,18 @@ jobs:
       - name: Install baseline CPU emulator
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-user
+          sudo apt-get install -y --no-install-recommends qemu-user-static
 
       - name: Verify final image before publication
-        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/verify_docker_image.py" wow-ui-sim:ci
+        run: python3 "${GITHUB_WORKSPACE}/.github/scripts/verify_docker_image.py" wow-ui-sim:ci --qemu /usr/bin/qemu-x86_64-static
+
+      - name: Verify binary versions against the Docker release tag
+        if: github.ref_type == 'tag'
+        run: |
+          for name in wow-sim wow-cli; do
+            actual="$(docker run --rm --network none --entrypoint /app/$name wow-ui-sim:ci --version)"
+            test "$actual" = "$name ${GITHUB_REF_NAME#v}"
+          done
 
       - name: Login to ghcr.io
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')

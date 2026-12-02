@@ -1,13 +1,13 @@
 # wow-ui-sim Dockerfile
 #
-# Build: docker build -t ghcr.io/osso/wow-ui-sim .
-# Usage: docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/osso/wow-ui-sim run-tests MyAddon
+# Build: docker build -t ghcr.io/bondiano/wow-ui-sim .
+# Usage: docker run --rm -v ./MyAddon:/app/Interface/AddOns/MyAddon ghcr.io/bondiano/wow-ui-sim run-tests MyAddon
 
 # =============================================================================
 # Build Stage
 # =============================================================================
-ARG WOW_UI_SIM_PROFILE=retail
-FROM rust:1.92-bookworm AS builder
+ARG WOW_UI_SIM_PROFILE=wowforever
+FROM rust:bookworm AS builder
 ARG WOW_UI_SIM_PROFILE
 
 # Install system build dependencies:
@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     mold \
     git \
     pkg-config \
+    python3 \
     cmake \
     libicu-dev \
     libudev-dev \
@@ -29,7 +30,7 @@ WORKDIR /build
 # Copy dependency manifests first so Docker can cache the dep-fetch layer.
 # iced-wgpu-patched/ is a [patch.crates-io] override and must be present
 # before `cargo fetch` or any build step.
-COPY Cargo.toml Cargo.lock ./
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 # Published binaries use the portable CI config, never local target-cpu=native.
 COPY .cargo/config.ci.toml .cargo/config.toml
 COPY iced-wgpu-patched/ iced-wgpu-patched/
@@ -45,17 +46,18 @@ COPY scripts/docker-stub-cargo-targets.sh /tmp/docker-stub-cargo-targets.sh
 RUN sh /tmp/docker-stub-cargo-targets.sh /build/Cargo.toml && cargo fetch --locked
 
 # Copy the full source tree and build the simulator binary.
-# Enable the retail profile and GUI rendering without sound.
+# Enable the selected profile and GUI rendering without sound.
 COPY build.rs ./
 # Retail selects retail-12-1-5, including the native ICU build/runtime dependency.
 COPY build/ build/
 COPY native/ native/
 COPY data/ data/
+COPY scripts/stage-forever-ui.py scripts/
 # Overwrite every binary stub with real sources. Test/example/bench stubs are
 # manifest-only inputs: the binary-only build below never compiles them.
 COPY src/ src/
-# Retail Blizzard UI comes from the pinned CDN build (data/blizzard-ui-builds/retail.json);
-# the sync writes the exact provenance the runtime requires, so the image starts offline.
+ARG WOW_UI_SIM_RELEASE_VERSION
+# Stage the selected profile’s original UI so the published image starts offline.
 RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
     && case "$WOW_UI_SIM_PROFILE" in \
         retail) cargo build --release --bin wow-sim --bin wow-cli --no-default-features --features client-retail,gui,tools --locked \
@@ -65,6 +67,7 @@ RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
             && cp -a /root/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/. /blizzard-ui-bundle/ ;; \
         wowforever) cargo build --release --bin wow-sim --bin wow-cli --no-default-features --features client-wowforever,gui,tools --locked \
             && /build/target/release/wow-cli casc sync-forever-spells --source cdn --output /spell-bundle/spells.json \
+            && python3 scripts/stage-forever-ui.py /blizzard-ui-bundle \
             && cp /build/target/release/wow-cli /cli-bundle/wow-cli ;; \
         *) echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1 ;; \
     esac \
@@ -73,38 +76,6 @@ RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
     && cp -L /usr/lib/x86_64-linux-gnu/libicui18n.so.72 \
              /usr/lib/x86_64-linux-gnu/libicuuc.so.72 \
              /usr/lib/x86_64-linux-gnu/libicudata.so.72 /icu-runtime/
-
-# =============================================================================
-# BlizzardUI Stage — Forever sparse-checkout from Gethe/wow-ui-source
-# (Retail is synced from the pinned CDN build in the builder stage.)
-# =============================================================================
-FROM alpine/git AS blizzard-ui
-ARG WOW_UI_SIM_PROFILE
-
-# Never publish a cache whose tree differs from the selected profile manifest.
-COPY data/blizzard-ui-files/wowforever.txt /tmp/manifests/
-RUN mkdir -p /wow-ui-source/Interface/AddOns \
-    && if [ "$WOW_UI_SIM_PROFILE" = retail ]; then exit 0; fi \
-    && case "$WOW_UI_SIM_PROFILE" in \
-        wowforever) revision=ca8368f2f2380cbe696854f7f2646387c278a61b; version=1.60.1.70532 ;; \
-        *) echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1 ;; \
-    esac \
-    && git init /wow-ui-source \
-    && cd /wow-ui-source \
-    && git remote add origin https://github.com/Gethe/wow-ui-source.git \
-    && git fetch --depth=1 origin "$revision" \
-    && git sparse-checkout init --cone \
-    && git sparse-checkout set Interface/AddOns \
-    && git checkout --detach FETCH_HEAD \
-    && test "$(git rev-parse HEAD)" = "$revision" \
-    && git ls-tree -r --name-only HEAD Interface/AddOns/ | cut -d/ -f3- | LC_ALL=C sort > /tmp/actual.txt \
-    && LC_ALL=C sort "/tmp/manifests/$WOW_UI_SIM_PROFILE.txt" > /tmp/expected.txt \
-    && diff -u /tmp/expected.txt /tmp/actual.txt \
-    && while IFS= read -r entry; do test -f "Interface/AddOns/$entry" || exit 1; done < "/tmp/manifests/$WOW_UI_SIM_PROFILE.txt" \
-    && manifest_sha256="$(sha256sum "/tmp/manifests/$WOW_UI_SIM_PROFILE.txt" | cut -d' ' -f1)" \
-    && printf 'profile=%s\nversion=%s\nsource=gethe-image-build\ngethe_revision=%s\nmanifest_sha256=%s\nfallback=none\n' "$WOW_UI_SIM_PROFILE" "$version" "$revision" "$manifest_sha256" > Interface/AddOns/.wow-ui-sim-blizzard-ui-provenance \
-    && touch Interface/AddOns/.wow-ui-sim-blizzard-ui-complete \
-    && rm -rf /wow-ui-source/.git
 
 # =============================================================================
 # Runtime Stage
@@ -130,14 +101,15 @@ COPY --from=builder /icu-runtime/ /usr/lib/x86_64-linux-gnu/
 #
 # BlizzardUI: Blizzard's base UI Lua/XML, placed in the cache path the
 # simulator checks. The .wow-ui-sim-blizzard-ui-complete marker is
-# created in the blizzard-ui stage and tells the runtime the cache
+# created in the builder stage and tells the runtime the cache
 # is ready, skipping the CASC sync attempt.
-COPY --from=blizzard-ui /wow-ui-source/Interface/AddOns/ /root/.cache/wow-ui-sim/blizzard-ui/${WOW_UI_SIM_PROFILE}/AddOns/
 COPY --from=builder /blizzard-ui-bundle/ /root/.cache/wow-ui-sim/blizzard-ui/${WOW_UI_SIM_PROFILE}/AddOns/
 COPY --from=builder /spell-bundle/ /app/spells/wowforever/
 COPY --from=builder /rarity-bundle/ /app/dungeon-score-rarity/
 
-# TestFramework: assertion library loaded automatically by `run-tests`
+# Ship the same simulator addons as the desktop packages.
+COPY Interface/AddOns/Admin/ /app/Interface/AddOns/Admin/
+COPY Interface/AddOns/SimCommands/ /app/Interface/AddOns/SimCommands/
 COPY Interface/AddOns/TestFramework/ /app/Interface/AddOns/TestFramework/
 
 # DejaVu fonts for text shaping fallback when CASC is unavailable.

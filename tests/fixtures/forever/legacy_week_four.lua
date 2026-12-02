@@ -33,6 +33,7 @@ GetQuestReward()
 assert(not select(4, GetAchievementInfo(challenge)), "claim without a reward dialog")
 A_Admin.OpenQuestNpc(quest, "Field of Honor", true)
 C_GossipInfo.SelectActiveQuest(quest)
+assert(IsQuestCompletable() and GetNumQuestChoices() == 1, "selected reward panel and choice")
 GetQuestReward(2)
 assert(not C_QuestLog.IsQuestFlaggedCompleted(quest) and not select(4, GetAchievementInfo(challenge)),
     "invalid reward choice preserves quest and challenge")

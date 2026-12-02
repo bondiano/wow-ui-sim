@@ -172,7 +172,7 @@ pub(crate) fn select_active_dialog(state: &mut LuaState, quest_id: u32) -> LuaRe
     };
     let event = {
         let mut sim = borrow_state_mut(state)?;
-        if !has_active_npc_quest(&sim, id) {
+        if !sim.gossip.active || !has_active_npc_quest(&sim, id) {
             return Ok(0);
         }
         let phase = if is_ready(&sim, id) {
@@ -193,12 +193,21 @@ pub(crate) fn select_active_dialog(state: &mut LuaState, quest_id: u32) -> LuaRe
 }
 
 pub(crate) fn has_active_npc_quest(sim: &SimState, quest_id: i32) -> bool {
-    sim.gossip.active
+    let listed = sim.gossip.active
         && sim
             .gossip
             .active_quests
             .iter()
-            .any(|row| i32::try_from(row.quest_id).ok() == Some(quest_id))
+            .any(|row| i32::try_from(row.quest_id).ok() == Some(quest_id));
+    let selected_dialog = cfg!(feature = "client-wowforever")
+        && !sim.gossip.active
+        && sim.selected_quest_log_id == u32::try_from(quest_id).ok()
+        && sim
+            .quest_log_entries
+            .readiness
+            .dialog
+            .is_some_and(|(id, _)| id == quest_id);
+    (listed || selected_dialog)
         && sim
             .quest_log_entries
             .entries

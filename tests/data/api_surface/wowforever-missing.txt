@@ -700,7 +700,6 @@ C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInfo.ShouldDisplaySurname # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet

@@ -733,6 +733,11 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
             "EnterVehicle",
             super::real::vehicle_seats::admin_enter_vehicle,
         )?;
+    #[cfg(feature = "client-wowforever")]
+    let b = b.set_function(
+        "SetCanScanResearchSite",
+        super::admin_zone_economy::set_can_scan_research_site,
+    )?;
     b.set_function("SetZone", set_zone)?
         .set_function("SetSubZone", set_sub_zone)?
         .set_function("SetBindLocation", set_bind_location)?

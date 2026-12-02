@@ -531,6 +531,9 @@ pub struct MirrorTimer {
 #[derive(Debug, Default, Clone)]
 pub struct WorldState {
     pub zone_name: String,
+    /// Host-supplied archaeology survey eligibility at the player's current location.
+    #[cfg(feature = "client-wowforever")]
+    pub can_scan_research_site: bool,
     pub zone_id: i32,
     pub sub_zone_name: String,
     pub instance_name: String,

@@ -32,8 +32,10 @@ C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
+C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: capture the service-selected character or no target for a title friend with multiple game accounts
 C_BattleNet.GetGameAccountInfoByID # not-yet
 C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
+C_BattleNet.IsGameAccountOnSameRealm # not-yet: capture same-realm results by game account ID with unavailable realm info and model the local realm identity
 C_BlizzCon2026.GetExperience # not-yet
 C_BlizzCon2026.IsActive # not-yet
 C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet

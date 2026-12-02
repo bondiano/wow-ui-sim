@@ -31,11 +31,11 @@ C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_BattleNet.AreRealIDFriendsEnabled # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
-C_BattleNet.GetFriendLevelFromInviteText # not-yet
+C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: capture the service-selected character or no target for a title friend with multiple game accounts
 C_BattleNet.GetGameAccountInfoByID # not-yet
 C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
+C_BattleNet.IsGameAccountOnSameRealm # not-yet: capture same-realm results by game account ID with unavailable realm info and model the local realm identity
 C_BlizzCon2026.GetExperience # not-yet
 C_BlizzCon2026.IsActive # not-yet
 C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet
@@ -307,7 +307,6 @@ C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutAdded # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -703,7 +702,6 @@ C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInfo.ShouldDisplaySurname # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
@@ -739,7 +737,6 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
-C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLog.AddWorldQuestWatch # not-yet
 C_QuestLog.GetActivePreyQuest # not-yet
@@ -1056,7 +1053,6 @@ CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
-GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
 GetCurrentEventID # not-yet

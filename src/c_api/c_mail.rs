@@ -19,7 +19,34 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     if ACTIVE == ClientProfile::WowForever {
         table_set_rust_fn_static(state, namespace, "IsCommandPending", is_command_pending)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, namespace, "IsCODEnabled", is_cod_enabled)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn is_cod_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.player.mail_cod_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn set_cod_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let enabled = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.player.mail_cod_enabled != enabled {
+        sim.player.mail_cod_enabled = enabled;
+        let open = sim
+            .active_player_interactions
+            .contains(&super::c_player_interaction_manager::MAIL_INFO_INTERACTION);
+        drop(sim);
+        if open {
+            dispatch_event_now(state, "MAIL_SEND_INFO_UPDATE", &[])?;
+        }
+    }
+    Ok(0)
 }
 
 fn is_command_pending(state: &mut LuaState) -> LuaResult<u32> {

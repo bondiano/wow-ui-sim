@@ -386,7 +386,7 @@ fn target_unit_auras(sim: &crate::lua_api::state::SimState, filter: AuraFilter) 
     let Some(target) = sim.current_target.as_ref() else {
         return Vec::new();
     };
-    if target.guid == crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID {
+    if target.guid == sim.player.guid {
         return matching_auras(&sim.player.buffs, filter);
     }
     if let Some(index) = party_index_for_guid(sim, &target.guid) {
@@ -1135,6 +1135,38 @@ pub(crate) fn removal_info(state: &mut LuaState, instance_ids: &[i32]) -> Val {
     }
     table_set(state, info, "removedAuraInstanceIDs", removed);
     info
+}
+
+/// R88h156: removal before HUD refresh is modeled; native timing is UNKNOWN.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn expire_player_auras(state: &mut LuaState) -> LuaResult<()> {
+    let removed = {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        let mut removed = Vec::new();
+        sim.player.buffs.retain(|aura| {
+            let expired = aura.expiration_time > 0.0 && aura.expiration_time <= now;
+            if expired {
+                removed.push(aura.aura_instance_id);
+            }
+            !expired
+        });
+        removed
+    };
+    if !removed.is_empty() {
+        let unit = create_string(state, "player");
+        state.push(unit);
+        let result = publish_aura_expiry(state, unit, &removed);
+        state.pop();
+        result?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn publish_aura_expiry(state: &mut LuaState, unit: Val, removed: &[i32]) -> LuaResult<()> {
+    let payload = crate::c_api::unit_aura_access::removal_payload(state, removed)?;
+    super::state_backed_queries::dispatch_event_now(state, "UNIT_AURA", &[unit, payload])
 }
 
 /// Every helpful and harmful aura on `unit`, including display-blocked ones.

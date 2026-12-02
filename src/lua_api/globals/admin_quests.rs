@@ -67,7 +67,7 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
     #[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(any(feature = "quest-giver-requests", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
     b.set_function("SetQuestGroupCreatable", set_quest_group_creatable)?
         .set_function("SetQuestLogSpecialItem", set_quest_log_special_item)
@@ -177,7 +177,7 @@ fn set_quest_log_reward_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Same rows as `SetQuestLogRewardItems`, stored as the choices `GetQuestReward` claims.
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(any(feature = "quest-giver-requests", feature = "client-wowforever"))]
 fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let items = decode_quest_reward_items(state)?;
@@ -282,6 +282,8 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| quest_title(quest_id));
 
+    let active = cfg!(feature = "client-wowforever")
+        && Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = true;
@@ -290,14 +292,23 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();
         sim.quest_log_entries.readiness.dialog = None;
-        sim.gossip.available_quests = vec![GossipQuestRow {
+        sim.gossip.available_quests.clear();
+        let is_complete = active
+            && i32::try_from(quest_id)
+                .is_ok_and(|id| crate::c_api::quest_readiness::is_ready(&sim, id));
+        let row = GossipQuestRow {
             quest_id,
             quest_info_id: quest_id,
             quest_level: 80,
             title,
-            is_complete: Some(false),
+            is_complete: Some(is_complete),
             ..Default::default()
-        }];
+        };
+        if active {
+            sim.gossip.active_quests.push(row);
+        } else {
+            sim.gossip.available_quests.push(row);
+        }
         refresh_gossip_counts(&mut sim.gossip);
     }
 
@@ -372,14 +383,21 @@ fn turn_in_selected_quest(state: &mut LuaState) -> LuaResult<u32> {
         commit_selected_quest_turn_in(&mut sim)
     };
     if let Some(quest_id) = turned_in {
-        dispatch_event_now(
-            state,
-            "QUEST_TURNED_IN",
-            &[Val::Num(f64::from(quest_id)), Val::Num(0.0), Val::Num(0.0)],
-        )?;
+        notify_quest_turn_in(state, quest_id)?;
     }
     state.push(Val::Bool(turned_in.is_some()));
     Ok(1)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn notify_quest_turn_in(state: &mut LuaState, quest_id: i32) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::c_major_factions::legacy_track::on_quest_turn_in(state, quest_id)?;
+    dispatch_event_now(
+        state,
+        "QUEST_TURNED_IN",
+        &[Val::Num(f64::from(quest_id)), Val::Num(0.0), Val::Num(0.0)],
+    )
 }
 
 #[cfg(not(feature = "client-wrath"))]

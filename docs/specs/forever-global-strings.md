@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `client-wowforever` publishes the 27,399 unique tags from the committed build `1.60.1.70707` GlobalStrings CSV, the build of the pinned Forever Blizzard UI; other profiles retain their existing generated table.
+- `client-wowforever` publishes the 27,403 unique tags from the committed build `1.60.1.71139` GlobalStrings CSV, the build of the pinned Forever Blizzard UI; other profiles retain their existing generated table.
 - Preserve source text, format tokens, quoted and multiline CSV fields. Runtime uses the existing WoW escape resolver.
 - Initial publication replaces string values but preserves existing Lua functions. Missing-string restoration leaves all existing values unchanged.
 - Duplicate or empty tags fail generation before output replacement; no arbitrary winner or retail string fallback.
@@ -10,7 +10,7 @@
 
 ## Source and reproduction
 
-Snapshot: `data/db2/wowforever-1.60.1.70707/GlobalStrings.csv`.
+The current snapshot is `data/db2/wowforever-1.60.1.71139/GlobalStrings.csv`.
 Build-specific source URL and SHA-256: adjacent `global-strings-provenance.json`.
 
 ```text
@@ -38,6 +38,10 @@ The 70532 table lacked preset labels the pinned 70707 UI reads. Forever `Blizzar
 - 7 changed values.
 
 The generator's default source and generated header now identify 70707. The superseded 70532 GlobalStrings CSV and provenance remain as historical inputs.
+
+## Build 71139
+
+The 1.60.1.71139 export contains 27,403 distinct tags. The original mail form uses row 60692, `COD_DISABLED`, to explain unavailable cash on delivery. The build-specific CSV and its SHA-256 are in [the source record](../../data/db2/wowforever-1.60.1.71139/global-strings-provenance.json).
 
 ## Proof scope
 

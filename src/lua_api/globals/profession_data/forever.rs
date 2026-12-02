@@ -16,7 +16,6 @@ pub(crate) struct ForeverRecipe {
     pub(crate) skill_ups: i32,
     focus: Option<u32>,
     tools: &'static [u32],
-    cast_ms: u32,
     spell: SpellInfo,
     description: &'static str,
 }
@@ -26,7 +25,18 @@ struct ForeverCategory {
     skill_line_id: i32,
 }
 
+pub(crate) struct RecipePreview {
+    pub(crate) name: &'static str,
+    pub(crate) icon: u32,
+    pub(crate) cast_ms: u32,
+}
+
 include!("forever_data.rs");
+include!("forever_previews.rs");
+
+pub(crate) fn forever_recipe_preview(spell_id: u32) -> Option<&'static RecipePreview> {
+    RECIPE_PREVIEWS.get(&spell_id)
+}
 
 pub(crate) fn forever_recipe(id: i32) -> Option<&'static ForeverRecipe> {
     RECIPES.iter().find(|row| row.recipe.recipe_id == id)
@@ -34,10 +44,6 @@ pub(crate) fn forever_recipe(id: i32) -> Option<&'static ForeverRecipe> {
 
 pub(crate) fn forever_recipe_requirements(recipe_id: i32) -> (Option<u32>, &'static [u32]) {
     forever_recipe(recipe_id).map_or((None, &[]), |row| (row.focus, row.tools))
-}
-
-pub(crate) fn forever_recipe_cast_ms(recipe_id: i32) -> Option<u32> {
-    forever_recipe(recipe_id).map(|row| row.cast_ms)
 }
 
 pub(crate) fn forever_recipe_spell(id: u32) -> Option<&'static SpellInfo> {

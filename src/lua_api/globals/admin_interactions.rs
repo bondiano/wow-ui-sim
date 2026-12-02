@@ -66,7 +66,7 @@ pub(super) fn open_contribution_collector(state: &mut LuaState) -> LuaResult<u32
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
+pub(crate) fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let interaction_type = player_interaction_type(name);
     borrow_state_mut(state)?
         .active_player_interactions

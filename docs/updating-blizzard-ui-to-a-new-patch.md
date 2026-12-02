@@ -29,7 +29,7 @@ Profile → Gethe branch:
 | mists | `classic` (current Classic = Mists of Pandaria) |
 | era | `classic_era` |
 | anniversary | `classic_anniversary` |
-| wowforever | `forever` (current selected target 1.60.1.70532; distinct runtime profile, cache, and manifest) |
+| wowforever | `forever` (current selected target 1.60.1.71139; distinct runtime profile, cache, and manifest) |
 
 ## Retail selected target — November 12, 2026
 

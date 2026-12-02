@@ -111,6 +111,10 @@ pub struct QuestBounty {
 /// Backing state for `C_QuestLog.*` probes.
 #[derive(Debug, Clone, Default)]
 pub struct QuestLogState {
+    /// Quest metadata consulted by AlertFrames after the active log entry is removed.
+    #[cfg(feature = "client-wowforever")]
+    pub completion_toast_quests: HashSet<u32>,
+
     pub(crate) map_observations: crate::c_api::quest_map_observations::QuestMapSnapshot,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
@@ -148,6 +152,10 @@ pub struct QuestLogState {
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) share_flags: HashMap<i32, u32>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) last_share_request: Option<i32>,
     /// R88e.2 quest-record autocomplete flags, independent of active log rows.
     pub info_record_autocomplete: HashMap<i32, bool>,
     /// Results of separate native category and list lookups, not log flags.

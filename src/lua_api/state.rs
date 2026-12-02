@@ -1807,6 +1807,16 @@ impl Default for SimState {
 }
 
 impl SimState {
+    pub(crate) fn record_achievement_earned(&mut self, id: i32) -> bool {
+        let newly_earned = self.world.earned_achievements.insert(id);
+        if newly_earned {
+            self.world
+                .achievement_completion_dates
+                .insert(id, self.calendar_now);
+        }
+        newly_earned
+    }
+
     /// Resolve supplied item metadata before the generated catalog.
     pub fn item_info(&self, item_id: u32) -> Option<&crate::items::ItemInfo> {
         self.item_overrides

@@ -22,6 +22,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_QuestInfoSystem")?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetQuestShouldToastCompletion",
+        get_quest_should_toast_completion,
+    )?;
     if has_short_expiration_warning {
         table_set_rust_fn_static(
             state,
@@ -55,6 +62,31 @@ fn get_quest_has_short_expiration_warning(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
+fn get_quest_should_toast_completion(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = unwrap_secret(state, stack_val(state, 1))?;
+    let id = validate_quest_id(quest, "C_QuestInfoSystem.GetQuestShouldToastCompletion")?;
+    let sim = borrow_state(state)?;
+    let enabled = id.is_some_and(|id| sim.quest_log_entries.completion_toast_quests.contains(&id));
+    drop(sim);
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_completion_toast(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let enabled = bool::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if enabled {
+        sim.quest_log_entries.completion_toast_quests.insert(id);
+    } else {
+        sim.quest_log_entries.completion_toast_quests.remove(&id);
+    }
+    Ok(0)
+}
+
 fn validate_quest_id(value: Val, function: &str) -> LuaResult<Option<u32>> {
     if matches!(value, Val::Nil) {
         return Ok(None);
@@ -72,6 +104,8 @@ fn validate_quest_id(value: Val, function: &str) -> LuaResult<Option<u32>> {
 }
 
 pub(crate) fn register_favor_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetQuestCompletionToast", supply_completion_toast)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     return builder.set_function("SetQuestRewardFavor", favor::supply_quest_reward_favor);
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]

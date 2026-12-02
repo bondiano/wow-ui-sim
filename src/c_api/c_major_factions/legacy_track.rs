@@ -120,3 +120,40 @@ pub(crate) fn set_progress(sim: &mut SimState, level: i32) {
             .insert(FACTION, levels(level));
     }
 }
+
+/// 70707 and 71139: challenge 64031 → tree 234213 → criterion 117793
+/// (CompleteQuest 96915). TraitCurrencySource 38859 awards one Legacy point.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn on_quest_turn_in(
+    state: &mut rilua::vm::state::LuaState,
+    quest_id: i32,
+) -> rilua::LuaResult<()> {
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    use crate::lua_api::methods::borrow_state_mut;
+    use rilua::Val;
+    const FIELD_OF_HONOR_WEEK_FOUR: i32 = 64031;
+    if quest_id != 96915 {
+        return Ok(());
+    }
+    let (old_level, level) = {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.record_achievement_earned(FIELD_OF_HONOR_WEEK_FOUR) {
+            return Ok(());
+        }
+        let (current, max_level) = sim
+            .major_factions
+            .get(&FACTION)
+            .map_or((0, MAX_LEVEL), |track| {
+                (track.renown_level, track.max_level)
+            });
+        let level = current.saturating_add(1).min(max_level);
+        let old_level = super::renown_admin::store_renown(&mut sim, FACTION, level, max_level);
+        (old_level, level)
+    };
+    dispatch_event_now(
+        state,
+        "ACHIEVEMENT_EARNED",
+        &[Val::Num(f64::from(FIELD_OF_HONOR_WEEK_FOUR))],
+    )?;
+    super::renown_admin::notify_level_change(state, FACTION, level, old_level)
+}

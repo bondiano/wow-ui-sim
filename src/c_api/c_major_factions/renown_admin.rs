@@ -64,13 +64,12 @@ fn renown_levels(faction_id: i64, level: i32, max_level: i32) -> Vec<RenownLevel
 
 /// Updates an existing row, or adds an unlocked row with no imported metadata.
 /// Returns the previous level (0 for a new row).
-fn store_renown(
-    state: &mut LuaState,
+pub(super) fn store_renown(
+    sim: &mut crate::lua_api::SimState,
     faction_id: i64,
     level: i32,
     max_level: i32,
-) -> LuaResult<i32> {
-    let mut sim = borrow_state_mut(state)?;
+) -> i32 {
     let data = sim
         .major_factions
         .entry(faction_id)
@@ -91,12 +90,22 @@ fn store_renown(
         renown_levels(faction_id, level, max_level)
     };
     sim.major_faction_renown_levels.insert(faction_id, levels);
-    Ok(old_level)
+    old_level
 }
 
 fn set_major_faction_renown(state: &mut LuaState) -> LuaResult<u32> {
     let (faction_id, level, max_level) = read_renown_input(state)?;
-    let old_level = store_renown(state, faction_id, level, max_level)?;
+    let old_level = store_renown(&mut *borrow_state_mut(state)?, faction_id, level, max_level);
+    notify_level_change(state, faction_id, level, old_level)?;
+    Ok(0)
+}
+
+pub(super) fn notify_level_change(
+    state: &mut LuaState,
+    faction_id: i64,
+    level: i32,
+    old_level: i32,
+) -> LuaResult<()> {
     if old_level != level {
         let args = [
             Val::Num(faction_id as f64),
@@ -105,5 +114,5 @@ fn set_major_faction_renown(state: &mut LuaState) -> LuaResult<u32> {
         ];
         dispatch_event_now(state, "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", &args)?;
     }
-    Ok(0)
+    Ok(())
 }

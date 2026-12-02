@@ -593,15 +593,26 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
+    #[cfg(feature = "client-wowforever")]
+    if let Some((name, _, icon)) = spellbook_data::trained_spell_metadata(state, spell_id) {
+        push_spell_info(state, &name, icon, spell_id, 0);
+        return Ok(1);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(recipe) = crate::lua_api::globals::profession_data::forever_recipe_preview(spell_id)
+    {
+        push_spell_info(state, recipe.name, recipe.icon, spell_id, recipe.cast_ms);
+        return Ok(1);
+    }
     let Some(spell) = spells::get_spell(spell_id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_spell_info(state, spell.name, spell.icon_file_data_id, spell_id);
+    push_spell_info(state, spell.name, spell.icon_file_data_id, spell_id, 0);
     Ok(1)
 }
 
-fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32) {
+fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32, cast_ms: u32) {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
@@ -610,7 +621,8 @@ fn push_spell_info(state: &mut LuaState, name: &str, icon_id: u32, spell_id: u32
     for field in ["iconID", "originalIconID"] {
         table_set_static(state, info, field, Val::Num(f64::from(icon_id)));
     }
-    for field in ["castTime", "minRange", "maxRange"] {
+    table_set_static(state, info, "castTime", Val::Num(f64::from(cast_ms)));
+    for field in ["minRange", "maxRange"] {
         table_set_static(state, info, field, Val::Num(0.0));
     }
     // Explicit simulator policy: presentation is public; resolved identity is not.
@@ -626,6 +638,12 @@ fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
         return Ok(0);
     };
+    #[cfg(feature = "client-wowforever")]
+    if let Some((_, _, icon)) = spellbook_data::trained_spell_metadata(state, spell_id) {
+        state.push(Val::Num(f64::from(icon)));
+        state.push(Val::Num(f64::from(icon)));
+        return Ok(2);
+    }
     let Some(spell) = spells::get_spell(spell_id) else {
         return Ok(0);
     };
@@ -870,6 +888,12 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_modeled_u32_spell_id(state)?;
     // Retail SpellDocumentation.lua:477-490 and Forever :518-531 declare
     // MayReturnNothing for missing spells.
+    #[cfg(feature = "client-wowforever")]
+    if let Some((name, _, _)) = spellbook_data::trained_spell_metadata(state, spell_id) {
+        let name = create_string(state, &name);
+        state.push(name);
+        return Ok(1);
+    }
     let Some(name) = spells::get_spell_name(spell_id) else {
         return Ok(0);
     };
@@ -892,6 +916,14 @@ fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
                     spell_id_by_name(name.trim_end(), Some(subtext))
                 })
         });
+    #[cfg(feature = "client-wowforever")]
+    if let Some((_, rank, _)) =
+        spell_id.and_then(|id| spellbook_data::trained_spell_metadata(state, id))
+    {
+        let rank = create_string(state, &rank);
+        state.push(rank);
+        return Ok(1);
+    }
     let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
@@ -1439,7 +1471,13 @@ fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
 
 fn is_known_spell_for_usability(state: &mut LuaState, spell_id: u32) -> bool {
     borrow_state(state)
-        .map(|sim| sim.known_spells.contains(&spell_id))
+        .map(|sim| {
+            #[cfg(feature = "client-wowforever")]
+            if spellbook_data::trained_spell(&sim, spell_id).is_some() {
+                return true;
+            }
+            sim.known_spells.contains(&spell_id)
+        })
         .unwrap_or(false)
 }
 

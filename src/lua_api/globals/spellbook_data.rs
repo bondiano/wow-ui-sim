@@ -212,7 +212,7 @@ static SKILL_LINES: &[SkillLineData] = &[
     MINING_LINE,
 ];
 
-pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
+pub(crate) type SpellbookSlot = (i32, SpellBookEntry, &'static SkillLineData);
 
 pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "client-retail")]
@@ -248,7 +248,10 @@ pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static 
     player_catalogue(&sim)
 }
 
-pub(crate) fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<SpellbookSlot> {
+pub(crate) fn slot_at(
+    lines: &'static [SkillLineData],
+    slot: i32,
+) -> Option<(i32, &'static SpellBookEntry, &'static SkillLineData)> {
     let mut remaining = usize::try_from(slot.checked_sub(1)?).ok()?;
     for (index, line) in lines.iter().enumerate() {
         if let Some(entry) = line.spells.get(remaining) {
@@ -260,7 +263,80 @@ pub(crate) fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<Spel
 }
 
 pub(crate) fn player_slot(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
-    slot_at(catalogue_for_lua(state), slot)
+    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
+    slot_for_player(&sim, slot)
+}
+
+pub(crate) fn slot_for_player(sim: &crate::lua_api::SimState, slot: i32) -> Option<SpellbookSlot> {
+    let lines = player_catalogue(sim);
+    #[cfg(feature = "client-wowforever")]
+    if let Some(trained) = sim
+        .trainer
+        .trained_class_spells
+        .get(&sim.player.class_index)
+    {
+        let class_line = line_at(lines, 2)?;
+        let first = line_offset(lines, 3) + 1;
+        if slot >= first {
+            if let Some(entry) = trained.get((slot - first) as usize) {
+                return Some((2, spell(entry.spell_id), class_line));
+            }
+            return slot_at(lines, slot - trained.len() as i32)
+                .map(|(i, entry, line)| (i, *entry, line));
+        }
+    }
+    slot_at(lines, slot).map(|(i, entry, line)| (i, *entry, line))
+}
+
+pub(crate) fn player_line_bounds(
+    sim: &crate::lua_api::SimState,
+    index: i32,
+) -> Option<(i32, usize)> {
+    let lines = player_catalogue(sim);
+    let offset = line_offset(lines, index);
+    let count = line_at(lines, index)?.spells.len();
+    #[cfg(feature = "client-wowforever")]
+    if let Some(trained) = sim
+        .trainer
+        .trained_class_spells
+        .get(&sim.player.class_index)
+    {
+        return Some(match index {
+            1 => (offset, count),
+            2 => (offset, count + trained.len()),
+            _ => (offset + trained.len() as i32, count),
+        });
+    }
+    Some((offset, count))
+}
+
+pub(crate) fn find_player_slot(state: &rilua::vm::state::LuaState, id: u32) -> Option<(i32, i32)> {
+    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
+    let lines = player_catalogue(&sim);
+    let base = find_catalogue_slot(lines, id);
+    #[cfg(feature = "client-wowforever")]
+    if let Some(trained) = sim
+        .trainer
+        .trained_class_spells
+        .get(&sim.player.class_index)
+    {
+        let end = line_offset(lines, 3);
+        if let Some((slot, bank)) = base {
+            return Some((
+                if slot > end {
+                    slot + trained.len() as i32
+                } else {
+                    slot
+                },
+                bank,
+            ));
+        }
+        return trained
+            .iter()
+            .position(|row| row.spell_id == id)
+            .map(|i| (end + i as i32 + 1, 0));
+    }
+    base
 }
 
 pub(crate) fn line_at(
@@ -291,6 +367,10 @@ pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,
 ) -> bool {
+    #[cfg(feature = "client-wowforever")]
+    if trained_spell(sim, spell_id).is_some() {
+        return true;
+    }
     if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
         return false;
     }
@@ -306,12 +386,56 @@ pub(crate) fn player_knows_catalogue_spell(
     true
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn trained_spell(
+    sim: &crate::lua_api::SimState,
+    id: u32,
+) -> Option<&crate::c_api::trainer_service::TrainedClassSpell> {
+    sim.trainer
+        .trained_class_spells
+        .get(&sim.player.class_index)?
+        .iter()
+        .find(|row| row.spell_id == id)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn is_lower_rank(sim: &crate::lua_api::SimState, id: u32) -> bool {
+    sim.spellbook_low_rank.contains(&id)
+        || sim
+            .trainer
+            .trained_class_spells
+            .get(&sim.player.class_index)
+            .is_some_and(|spells| {
+                spells
+                    .iter()
+                    .any(|spell| spell.previous_rank_spell_id == Some(id))
+            })
+}
+
 pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Option<(i32, i32)> {
     lines
         .iter()
         .flat_map(|line| line.spells)
         .position(|entry| entry.spell_id == spell_id)
         .map(|index| (index as i32 + 1, 0))
+}
+
+pub(crate) fn find_player_spell_by_name(sim: &crate::lua_api::SimState, name: &str) -> Option<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(spell) = sim
+        .trainer
+        .trained_class_spells
+        .get(&sim.player.class_index)
+        .and_then(|spells| {
+            spells
+                .iter()
+                .rev()
+                .find(|row| row.name.eq_ignore_ascii_case(name))
+        })
+    {
+        return Some(spell.spell_id);
+    }
+    find_catalogue_spell(player_catalogue(sim), name)
 }
 
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
@@ -321,6 +445,38 @@ pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Optio
             .eq_ignore_ascii_case(name)
             .then_some(entry.spell_id)
     })
+}
+
+pub(crate) type SpellPresentation = (
+    std::borrow::Cow<'static, str>,
+    std::borrow::Cow<'static, str>,
+    u32,
+);
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn trained_spell_metadata(
+    state: &rilua::vm::state::LuaState,
+    id: u32,
+) -> Option<SpellPresentation> {
+    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
+    let row = trained_spell(&sim, id)?;
+    Some((
+        row.name.clone().into(),
+        row.rank_text.clone().into(),
+        row.icon,
+    ))
+}
+
+pub(crate) fn player_spell_metadata(
+    state: &rilua::vm::state::LuaState,
+    id: u32,
+) -> Option<SpellPresentation> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(row) = trained_spell_metadata(state, id) {
+        return Some(row);
+    }
+    let _ = state;
+    spell_metadata(id).map(|(name, rank, icon)| (name.into(), rank.into(), icon))
 }
 
 pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {

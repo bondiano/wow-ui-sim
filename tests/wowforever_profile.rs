@@ -212,7 +212,7 @@ fn wowforever_profile_reports_build_identity_and_finite_event_validation() {
         identity,
         (
             "1.60.1".to_owned(),
-            "70707".to_owned(),
+            "71139".to_owned(),
             "Jun 17 2026".to_owned(), // Temporary default, not a sourced native build date.
             16001,
         )

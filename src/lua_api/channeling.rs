@@ -103,7 +103,7 @@ fn install_incoming(
     Ok((old_cast, old_channel, id))
 }
 
-fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
+pub(crate) fn replace(state: &mut LuaState, incoming: CastingState) -> LuaResult<()> {
     let spell = incoming.spell_id;
     let empowered = incoming.empower.is_some();
     let (old_cast, old_channel, id) = install_incoming(state, incoming)?;

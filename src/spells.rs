@@ -18,7 +18,9 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
         return Some(&MINING_JOURNAL);
     }
     #[cfg(feature = "client-wowforever")]
-    if let Some(spell) = crate::lua_api::globals::profession_data::forever_recipe_spell(id) {
+    if let Some(spell) = crate::lua_api::globals::profession_data::forever_recipe_spell(id)
+        .or_else(|| crate::forever_starter_spells::spell(id))
+    {
         return Some(spell);
     }
     #[cfg(feature = "client-wowforever")]

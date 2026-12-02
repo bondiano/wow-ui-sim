@@ -150,7 +150,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
 }
 
 fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
-    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
+    spellbook_data::find_player_spell_by_name(&*borrow_state(state).ok()?, name)
 }
 
 fn instant_spell_cooldown_seconds(spell_id: u32) -> f64 {
@@ -212,6 +212,10 @@ fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
 }
 
 pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    if spell_id == 7620 {
+        return super::real::gathering_loot::fishing::cast(state);
+    }
     if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] REDIRECT spell_id={spell_id} profession_skill_line={skill_line_id}"
@@ -413,6 +417,10 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     };
     if name.is_empty() {
         return Ok(0);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if name.eq_ignore_ascii_case("Fishing") {
+        return execute_spell_by_id(state, 7620).map(|()| 0);
     }
     if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
         let _unit = Option::<String>::from_stack(state, 2)?;

@@ -471,7 +471,8 @@ fn get_achievement_link(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let link = format!(
-        "|cffffff00|Hachievement:{achievement_id}:Player-1-00000001:1:1:15:2025:0:0:0:0|h[{name}]|h|r"
+        "|cffffff00|Hachievement:{achievement_id}:{}:1:1:15:2025:0:0:0:0|h[{name}]|h|r",
+        borrow_state(state)?.player.guid
     );
     let link_val = create_string(state, &link);
     state.push(link_val);

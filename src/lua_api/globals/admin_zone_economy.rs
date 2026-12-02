@@ -22,6 +22,13 @@ pub(super) fn set_zone(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(super) fn set_can_scan_research_site(state: &mut LuaState) -> LuaResult<u32> {
+    let can_scan = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.world.can_scan_research_site = can_scan;
+    Ok(0)
+}
+
 pub(super) fn set_sub_zone(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     borrow_state_mut(state)?.world.sub_zone_name = name;

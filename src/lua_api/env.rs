@@ -268,6 +268,10 @@ impl WowLuaEnv {
                 .take_world_entry_request()
                 .expect("owner checked the pending request without running Lua");
             state.set_screen_kind(crate::screen::ScreenKind::Game);
+            #[cfg(feature = "client-wowforever")]
+            {
+                state.player.guid = record.account.wow_account_guid;
+            }
             state.player.name = record.account.character_name;
             state.player.surname =
                 (!record.account.surname.is_empty()).then_some(record.account.surname);

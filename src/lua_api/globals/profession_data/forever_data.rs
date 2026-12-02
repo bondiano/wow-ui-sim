@@ -23,7 +23,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Handstitched Leather Boots",
             subtext: "",
@@ -56,7 +55,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Light Armor Kit",
             subtext: "",
@@ -89,7 +87,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Elixir of Minor Strength",
             subtext: "",
@@ -122,7 +119,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Brown Linen Vest",
             subtext: "",
@@ -155,7 +151,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: Some(4),
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Charred Wolf Meat",
             subtext: "",
@@ -188,7 +183,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: Some(3),
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Smelt Copper",
             subtext: "",
@@ -221,7 +215,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: Some(3),
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Smelt Bronze",
             subtext: "",
@@ -254,7 +247,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Rough Sharpening Stone",
             subtext: "",
@@ -287,7 +279,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: Some(1),
         tools: &[162],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Copper Chain Pants",
             subtext: "",
@@ -320,7 +311,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Bolt of Linen Cloth",
             subtext: "",
@@ -353,7 +343,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Bolt of Woolen Cloth",
             subtext: "",
@@ -386,7 +375,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Linen Bandage",
             subtext: "",
@@ -419,7 +407,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: Some(3),
         tools: &[],
-        cast_ms: 3000,
         spell: SpellInfo {
             name: "Smelt Tin",
             subtext: "",
@@ -452,7 +439,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Rough Blasting Powder",
             subtext: "",
@@ -485,7 +471,6 @@ pub(super) static RECIPES: &[ForeverRecipe] = &[
         skill_ups: 1,
         focus: None,
         tools: &[],
-        cast_ms: 5125,
         spell: SpellInfo {
             name: "Crafted Light Shot",
             subtext: "",

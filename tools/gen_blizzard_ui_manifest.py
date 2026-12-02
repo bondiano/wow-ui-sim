@@ -18,8 +18,8 @@ AddOns and FrameXML roots rather than Interface/AddOns. Wrath enumeration
 validates that local snapshot; it never refreshes another profile's branch.
 
 By default the script refreshes branch-backed snapshots from upstream
-(shallow). Retail and PTR check out the immutable revisions in their content indexes;
-other profiles follow their branch. Pass --no-refresh to enumerate the existing cache as-is.
+(shallow). Retail, PTR and Forever check out their pinned immutable revisions.
+The other branch-backed profiles follow their branch. Pass --no-refresh to enumerate the existing cache as-is.
 
 The community listfile is deliberately NOT used as a source: it is a periodic
 snapshot and lags new/renamed files after a patch. The Gethe branch tree is the
@@ -156,7 +156,7 @@ def main() -> None:
             )
         if not args.no_refresh:
             revision = None
-            if profile in ("retail", "ptr"):
+            if profile in ("retail", "ptr", "wowforever"):
                 pin_path = REPO_ROOT / f"data/blizzard-ui-builds/{profile}.json"
                 pin = json.loads(pin_path.read_text())
                 revision = pin["gethe_revision"]

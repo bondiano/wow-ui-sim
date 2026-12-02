@@ -1,4 +1,4 @@
-//! Build 1.60.1.70707 atlas geometry from UiTextureAtlas/Member CSVs.
+//! Build 1.60.1.71139 atlas geometry from UiTextureAtlas/Member CSVs.
 #![cfg(feature = "client-wowforever")]
 
 #[test]

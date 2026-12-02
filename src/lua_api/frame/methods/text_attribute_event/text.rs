@@ -501,6 +501,8 @@ fn replace_tooltip_lines(
 ) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
+    #[cfg(feature = "client-wowforever")]
+    crate::lua_api::frame::methods::widgets::tooltip::clear_replaced_line_frames(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();
     td.lines.clear();
     td.anchored_left_lines = 0;
@@ -526,6 +528,11 @@ fn replace_tooltip_lines(
         });
         if show {
             sim.set_frame_visible(id, true);
+        }
+        #[cfg(feature = "client-wowforever")]
+        {
+            drop(sim);
+            crate::lua_api::frame::methods::widgets::tooltip::publish_title_line(state, id)?;
         }
     }
     Ok(())

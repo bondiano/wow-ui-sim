@@ -150,8 +150,10 @@ fn start(
             spell_name: plan.cast_name.clone(),
             icon_path: DEFAULT_CRAFTING_ICON.to_string(),
             start_time: now,
-            duration: profession_data::forever_recipe_cast_ms(recipe_id)
-                .map_or(CRAFTING_CAST_DURATION_SECONDS, |ms| f64::from(ms) / 1000.0),
+            duration: profession_data::forever_recipe_preview(spell_id)
+                .map_or(CRAFTING_CAST_DURATION_SECONDS, |row| {
+                    f64::from(row.cast_ms) / 1000.0
+                }),
             cast_id,
             target: None,
             empower: None,

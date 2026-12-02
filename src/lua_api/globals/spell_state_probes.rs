@@ -108,14 +108,13 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResult<Option<u32>> {
-    let catalogue = super::spellbook_data::player_catalogue(sim);
     if book_form {
         let book = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
         if book != "spell" {
             return Ok(None);
         }
         return Ok(stack_u32(state, 1).and_then(|slot| {
-            super::spellbook_data::slot_at(catalogue, slot as i32)
+            super::spellbook_data::slot_for_player(sim, slot as i32)
                 .map(|(_, entry, _)| entry.spell_id)
         }));
     }

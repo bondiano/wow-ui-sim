@@ -552,11 +552,8 @@ fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) ->
 /// slot order, so its search is a miss; overrides are identity-only, so the
 /// override is nil; companion classification is not modelled.
 fn push_spell_cursor(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
-    let slot = crate::lua_api::globals::spellbook_data::find_catalogue_slot(
-        crate::lua_api::globals::spellbook_data::catalogue_for_lua(state),
-        spell_id,
-    )
-    .map_or(0, |(slot, _)| slot);
+    let slot = crate::lua_api::globals::spellbook_data::find_player_slot(state, spell_id)
+        .map_or(0, |(slot, _)| slot);
     push_cursor_kind_number(state, "spell", f64::from(slot))?;
     let book = create_string(state, "spell");
     state.push(book);

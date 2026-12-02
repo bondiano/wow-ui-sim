@@ -214,7 +214,7 @@ pub(super) fn set_achievement_earned(state: &mut LuaState) -> LuaResult<u32> {
     let collected = bool::from_stack(state, 2)?;
     let mut st = borrow_state_mut(state)?;
     if collected {
-        record_achievement_earned(&mut st, id);
+        st.record_achievement_earned(id);
     } else {
         st.world.earned_achievements.remove(&id);
         st.world.achievement_completion_dates.remove(&id);
@@ -237,22 +237,12 @@ pub(super) fn earn_achievement(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let newly_earned = {
         let mut sim = borrow_state_mut(state)?;
-        record_achievement_earned(&mut sim, id)
+        sim.record_achievement_earned(id)
     };
     if newly_earned {
         fire_achievement_earned(state, id);
     }
     Ok(0)
-}
-
-fn record_achievement_earned(sim: &mut crate::lua_api::state::SimState, id: i32) -> bool {
-    let newly_earned = sim.world.earned_achievements.insert(id);
-    if newly_earned {
-        sim.world
-            .achievement_completion_dates
-            .insert(id, sim.calendar_now);
-    }
-    newly_earned
 }
 
 fn fire_achievement_earned(state: &mut LuaState, achievement_id: i32) {

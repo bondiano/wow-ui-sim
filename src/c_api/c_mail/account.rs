@@ -2,6 +2,8 @@
 //! A login holds the account lock. A send or claim commits both sides of the
 //! transfer in one atomic replacement before notifying the addon.
 
+pub(crate) mod training;
+
 use super::{InboxTransfer, apply_claim};
 use crate::c_api::bag_info::BagInfo;
 use crate::fs_atomic::write_atomic;
@@ -16,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) struct MailAccount {
     path: PathBuf,
@@ -32,6 +34,10 @@ pub(crate) struct MailAccount {
 struct AccountData {
     account: String,
     characters: BTreeMap<String, Character>,
+    // Named characters without a mailbox keep only wallet and ranks. Enrollment
+    // moves this record into the same character row used for mail transactions.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    training_only: BTreeMap<String, BTreeMap<String, training::Progress>>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -39,6 +45,8 @@ struct Character {
     bags: Vec<(i32, i32, BagItem)>,
     bag_info: BTreeMap<i32, BagInfo>,
     money: i64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    trained_class_spells: BTreeMap<i32, Vec<crate::c_api::trainer_service::TrainedClassSpell>>,
     inbox: Vec<MailMessage>,
     next_mail_id: u64,
     draft_items: [Option<MailAttachment>; 12],
@@ -68,6 +76,7 @@ impl Character {
                 .map(|(&bag, info)| (bag, info.clone()))
                 .collect(),
             money: sim.player.money,
+            trained_class_spells: sim.trainer.trained_class_spells.clone(),
             inbox: sim.player.inbox.clone(),
             next_mail_id: sim.player.next_mail_id,
             draft_items: sim.player.send_mail_items.clone(),
@@ -90,6 +99,7 @@ impl Character {
             sim.bag_info.insert(bag, info);
         }
         sim.player.money = self.money;
+        sim.trainer.trained_class_spells = self.trained_class_spells;
         sim.player.inbox = self.inbox;
         sim.player.next_mail_id = self.next_mail_id;
         sim.player.send_mail_items = self.draft_items;
@@ -118,6 +128,31 @@ fn realm_key(realm: &str) -> String {
 
 fn character_key(name: &str, realm: &str) -> String {
     format!("{}@{}", name.to_lowercase(), realm_key(realm))
+}
+
+fn lock_store(session: &Path) -> io::Result<File> {
+    std::fs::create_dir_all(session)?;
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(session.join("forever-mail.lock"))?;
+    lock.try_lock()
+        .map_err(|error| io::Error::other(format!("acquiring mail account lock: {error}")))?;
+    Ok(lock)
+}
+
+fn read_store(path: &Path) -> io::Result<AccountData> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(AccountData {
+            account: String::new(),
+            characters: BTreeMap::new(),
+            training_only: BTreeMap::new(),
+        }),
+        Err(error) => Err(error),
+    }
 }
 
 impl MailAccount {
@@ -163,26 +198,23 @@ impl SimState {
                 ))
             };
         }
+        if self
+            .trainer
+            .named_login
+            .as_ref()
+            .is_some_and(|login| !login.matches(&config.account, &key))
+        {
+            return Err(crate::Error::Other(
+                "mail account identity changed during login".into(),
+            ));
+        }
         let open = || -> io::Result<MailAccount> {
-            std::fs::create_dir_all(&self.session_wtf_path)?;
-            let lock = OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .read(true)
-                .write(true)
-                .open(self.session_wtf_path.join("forever-mail.lock"))?;
-            lock.try_lock().map_err(|error| {
-                io::Error::other(format!("acquiring mail account lock: {error}"))
-            })?;
+            let lock = lock_store(&self.session_wtf_path)?;
             let path = self.session_wtf_path.join("forever-mail.json");
-            let data: AccountData = match std::fs::read(&path) {
-                Ok(bytes) => serde_json::from_slice(&bytes)?,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => AccountData {
-                    account: config.account.clone(),
-                    characters: BTreeMap::new(),
-                },
-                Err(error) => return Err(error),
-            };
+            let mut data = read_store(&path)?;
+            if data.account.is_empty() {
+                data.account.clone_from(&config.account);
+            }
             if data.account != config.account {
                 return Err(io::Error::other(
                     "session WTF belongs to a different mail account",
@@ -199,15 +231,25 @@ impl SimState {
             })
         };
         let mut account = open().map_err(mail_error)?;
+        let guid = config.forever_player_guid(&self.session_wtf_path)?;
         if let Some(character) = account.data.characters.get(&key) {
             character.clone().load(self);
         } else {
-            account
+            let mut character = Character::capture(self);
+            if let Some(progress) = account
                 .data
-                .characters
-                .insert(key, Character::capture(self));
+                .training_only
+                .get_mut(&config.account.to_lowercase())
+                .and_then(|characters| characters.remove(&key))
+            {
+                character.set_progress(progress);
+            }
+            account.data.characters.insert(key.clone(), character);
             account.write(&account.data).map_err(mail_error)?;
+            account.data.characters[&key].progress().apply(self);
         }
+        self.trainer.named_login = None;
+        self.player.guid = guid;
         self.mail_account = Some(account);
         Ok(())
     }
@@ -324,7 +366,10 @@ impl Send {
             || self.money != sim.player.send_mail_money
             || self.cod != sim.player.send_mail_cod
             || self.items != sim.player.send_mail_items
-            || (self.cod > 0 && (self.money > 0 || self.items.iter().all(Option::is_none)))
+            || (self.cod > 0
+                && (!sim.player.mail_cod_enabled
+                    || self.money > 0
+                    || self.items.iter().all(Option::is_none)))
         {
             return Ok(false);
         }

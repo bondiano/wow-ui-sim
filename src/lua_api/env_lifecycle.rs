@@ -128,7 +128,11 @@ impl WowLuaEnv {
             }
         }
         #[cfg(feature = "client-wowforever")]
-        self.state.borrow().save_mail_account()?;
+        {
+            let mut sim = self.state.borrow_mut();
+            sim.checkpoint_trained_wallet()?;
+            sim.save_mail_account()?;
+        }
         Ok(())
     }
 

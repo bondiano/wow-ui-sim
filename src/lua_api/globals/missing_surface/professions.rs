@@ -431,6 +431,15 @@ pub(crate) fn primary_profession_skill_lines(state: &LuaState) -> [Option<i32>; 
         .map(|index| index.map(|index| profession_data::PROFESSIONS[index].skill_line_id))
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn fishing_is_learned(state: &LuaState) -> bool {
+    borrow_state(state).is_ok_and(|sim| {
+        !sim.crafting.unlearned_profession_ids.contains(&356)
+            && crate::c_api::crafting_execution::forever::skill_rank(&sim, 356)
+                .is_some_and(|(rank, _)| rank > 0)
+    })
+}
+
 fn get_professions_global(state: &mut LuaState) -> LuaResult<u32> {
     let to_slot =
         |index: Option<usize>| index.map_or(Val::Nil, |index| Val::Num((index + 1) as f64));
@@ -438,7 +447,15 @@ fn get_professions_global(state: &mut LuaState) -> LuaResult<u32> {
     state.push(to_slot(first));
     state.push(to_slot(second));
     state.push(Val::Nil);
-    state.push(Val::Nil);
+    #[cfg(feature = "client-wowforever")]
+    let fishing = if fishing_is_learned(state) {
+        Val::Num((profession_data::PROFESSIONS.len() + 1) as f64)
+    } else {
+        Val::Nil
+    };
+    #[cfg(not(feature = "client-wowforever"))]
+    let fishing = Val::Nil;
+    state.push(fishing);
     state.push(Val::Nil);
     Ok(5)
 }
@@ -457,6 +474,10 @@ fn visible_global_profession(
     state: &mut LuaState,
     index: i32,
 ) -> Option<&'static profession_data::ProfessionInfo> {
+    #[cfg(feature = "client-wowforever")]
+    if index == profession_data::PROFESSIONS.len() as i32 + 1 && fishing_is_learned(state) {
+        return Some(&profession_data::FISHING);
+    }
     let profession = global_profession(index)?;
     (!is_profession_unlearned(state, profession.skill_line_id)).then_some(profession)
 }
@@ -469,8 +490,7 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
     } else {
         create_string(state, profession.parent_profession_name)
     };
-    let catalogue = spellbook_data::catalogue_for_lua(state);
-    let (spell_offset, num_spells) = profession_spellbook_position(catalogue, profession.name);
+    let (spell_offset, num_spells) = profession_spellbook_position(state, profession.name);
 
     state.push(name);
     state.push(icon);
@@ -502,14 +522,14 @@ fn global_profession(index: i32) -> Option<&'static profession_data::ProfessionI
         .and_then(profession_data::get_profession_by_index)
 }
 
-fn profession_spellbook_position(
-    lines: &[spellbook_data::SkillLineData],
-    name: &str,
-) -> (f64, usize) {
+fn profession_spellbook_position(state: &LuaState, name: &str) -> (f64, usize) {
+    let lines = spellbook_data::catalogue_for_lua(state);
     let Some((index, line)) = lines.iter().enumerate().find(|(_, line)| line.name == name) else {
         return (0.0, 0);
     };
-    let offset = spellbook_data::line_offset(lines, index as i32 + 1);
+    let sim = borrow_state(state).expect("profession book requires simulator state");
+    let (offset, _) = spellbook_data::player_line_bounds(&sim, index as i32 + 1)
+        .expect("selected profession line");
     let items = if cfg!(feature = "client-retail") {
         line.spells
             .iter()
@@ -526,6 +546,7 @@ fn profession_spellbook_position(
 fn profession_icon_path(profession_id: i32) -> &'static str {
     match profession_id {
         164 => "Interface\\Icons\\Trade_BlackSmithing",
+        356 => "Interface\\Icons\\Trade_Fishing",
         186 => "Interface\\Icons\\Trade_Mining",
         _ => "Interface\\Icons\\INV_Scroll_04",
     }

@@ -292,7 +292,7 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::lfd_lock_requests::register_all(lua)?;
     #[cfg(feature = "interaction-dialogs")]
     super::real::interaction_dialogs::register_all(lua)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(any(feature = "quest-giver-requests", feature = "client-wowforever"))]
     super::real::quest_giver_requests::register_all(lua)?;
     #[cfg(feature = "player-requests")]
     super::real::player_requests::register_all(lua)?;

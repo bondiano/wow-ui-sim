@@ -13,6 +13,8 @@ use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error, vm::state::LuaState};
 use std::collections::BTreeSet;
 
+pub(crate) mod fishing;
+
 #[derive(Debug)]
 struct Harvest {
     cast_id: u32,
@@ -24,6 +26,8 @@ struct Harvest {
 pub(crate) struct GatheringLoot {
     pending: Option<Harvest>,
     source: Option<(u32, String)>,
+    fishing: fishing::Fishing,
+    fishing_window: bool,
     chat_line_id: u32,
 }
 
@@ -34,8 +38,13 @@ impl GatheringLoot {
             .is_some_and(|node| node.cast_id == cast_id)
     }
 
+    pub(crate) fn is_fishing_window(&self) -> bool {
+        self.fishing_window
+    }
+
     pub(crate) fn clear_source(&mut self) {
         self.source = None;
+        self.fishing_window = false;
     }
 }
 
@@ -46,7 +55,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    b.set_function("HarvestNode", harvest_node)
+    b.set_function("HarvestNode", harvest_node)?
+        .set_function("QueueFishingBite", fishing::queue_bite)
 }
 
 fn is_object_guid(guid: &str) -> bool {
@@ -137,6 +147,10 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
     };
     fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", cast_id, spell);
     fire_player_cast_event(state, "UNIT_SPELLCAST_SUCCEEDED", cast_id, spell);
+    publish_loot_window(state, cast_id)
+}
+
+fn publish_loot_window(state: &mut LuaState, cast_id: u32) -> LuaResult<()> {
     if !window_is_open(state, cast_id)? {
         return Ok(());
     }

@@ -178,7 +178,11 @@ fn c_gossip_info_close_gossip(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
         sim.gossip.presentation = Default::default();
-        sim.quest_log_entries.readiness.dialog = None;
+        // Camelot hides the gossip picker when the separate quest panel opens.
+        // CloseQuestFrame owns the selected dialog after that handoff.
+        if !cfg!(feature = "client-wowforever") {
+            sim.quest_log_entries.readiness.dialog = None;
+        }
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();
         sim.gossip.available_quests.clear();

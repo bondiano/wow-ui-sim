@@ -14,8 +14,6 @@ use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::create_table;
-#[cfg(not(feature = "retail-12-0-7"))]
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
@@ -705,7 +703,7 @@ fn c_party_info_is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
         let is_member = {
             let sim = borrow_state(state)?;
             sim.party_group_active
-                && (guid == SEEDED_LOCAL_CHARACTER_GUID
+                && (guid == sim.player.guid
                     || sim
                         .party_members
                         .iter()

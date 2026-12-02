@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `client-wowforever` uses atlas and element data from the pinned UI build `1.60.1.70707`, never the retail atlas database.
+- `client-wowforever` uses atlas and element data from the pinned UI build `1.60.1.71139`, never the retail atlas database.
 - Explicit `wow-cli generate atlas --csv-dir DIR --listfile FILE --output FILE --elements-output FILE` reads slice data only from DIR. Without options, existing input/output paths and retail slice override remain unchanged.
 - Atlas CSV requires named `ID`, `FileDataID`, `UiTextureAtlasSetID`, `AtlasWidth`, `AtlasHeight`, and `UiCanvasID` columns in any order. Missing columns and rows whose field count differs from the header fail explicitly; numeric errors identify the row and column. No positional or set/canvas defaults are accepted.
 - Named CSV atlas dimensions account for set/canvas columns. Public element names resolve from default-set (`1`), atlas-canvas (`1`) members. A member with canvas `2` yields no alias when a matching 1× member exists, regardless of row order; otherwise its logical alias dimensions are half its physical dimensions, except where `OverrideWidth` or `OverrideHeight` explicitly supplies that axis. Committed member names retain their own dimensions and UVs remain physical atlas coordinates. Existing 1× aliases remain unchanged. This is an inference from build `1.60.1.69913` DB2 member metadata and paired 1×/2× rows, not native canvas-selection conformance.
@@ -11,13 +11,13 @@
 
 ## Reproduction
 
-Source exports and a relevant community-listfile subset live in `data/db2/wowforever-1.60.1.70707/`; `atlas-provenance.json` records hashes and unresolved IDs.
+Source exports and a relevant community-listfile subset live in `data/db2/wowforever-1.60.1.71139/`; `atlas-provenance.json` records hashes and unresolved IDs.
 
 ```text
-wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
+wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.71139 --listfile data/db2/wowforever-1.60.1.71139/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-Generation emits 19,907 atlas entries and 20,816 element mappings; 1,911 entries are skipped. Twenty-three distinct atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+Generation emits 19,908 atlas entries and 20,817 element mappings; 1,911 entries are skipped. Twenty-three distinct atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
 
 VERIFIED: Atlas 4199 (FDID 8268365) supplies the Xbox glyphs used by the Camelot Spellbook footer. The community release `202611291806` has no path for this FDID. The generator input uses the simulator's numeric `filedataid/8268365.blp` address, not a claimed Blizzard path. The decoded 1024×1024 BLP from the archived build and local `wowf` CASC has the same content key and SHA-256; see `atlas-provenance.json`.
 

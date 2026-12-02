@@ -4,10 +4,8 @@
 //! INFERRED (R-ag10-18): empty indices or missing item identity return no values.
 
 use crate::c_api::c_tooltip_info_item_sources::{active_dialog_quest_id, quest_item_id};
-#[cfg(feature = "client-retail")]
 use crate::lua_api::globals::quest_surface::push_quest_reward_item;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-#[cfg(feature = "client-retail")]
 use crate::lua_api::state::QuestRewardItem;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::Val;
@@ -24,7 +22,6 @@ fn query_quest(state: &LuaState, arg: i32) -> LuaResult<Option<i32>> {
     Ok(Option::<i32>::from_stack(state, arg)?.or(selected_quest(state)?))
 }
 
-#[cfg(feature = "client-retail")]
 fn choice_rows(state: &LuaState, quest: Option<i32>) -> LuaResult<Vec<QuestRewardItem>> {
     Ok(borrow_state(state)?
         .quest_log_entries
@@ -42,7 +39,6 @@ fn get_num_quest_log_choices(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
 fn get_num_quest_choices(state: &mut LuaState) -> LuaResult<u32> {
     let count = choice_rows(state, active_dialog_quest_id(state)?)?.len();
     state.push(Val::Num(count as f64));
@@ -54,9 +50,15 @@ fn get_quest_log_choice_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = index(state, 1)? else {
         return Ok(0);
     };
-    let row = choice_rows(state, query_quest(state, 2)?)?
-        .get(index)
-        .cloned();
+    push_choice_info(state, query_quest(state, 2)?, index)
+}
+
+pub(crate) fn push_choice_info(
+    state: &mut LuaState,
+    quest: Option<i32>,
+    index: usize,
+) -> LuaResult<u32> {
+    let row = choice_rows(state, quest)?.get(index).cloned();
     let item_id = row.as_ref().and_then(|row| row.item_id);
     let count = push_quest_reward_item(state, row)?;
     if count == 0 {
@@ -95,6 +97,7 @@ fn get_quest_log_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetNumQuestChoices", get_num_quest_choices)?;
     LuaApiMut::register_function(lua, "GetQuestLogRewardXP", get_quest_log_reward_xp)?;
     // Forever: selected Mainline/QuestInfo.lua:526 passes the reward ordinal.
     LuaApiMut::register_function(lua, "GetQuestItemLink", get_quest_item_link)?;
@@ -142,7 +145,6 @@ fn supply_quest_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-retail")]
 fn register_quest_log_reward_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumQuestLogChoices", get_num_quest_log_choices)?;
-    LuaApiMut::register_function(lua, "GetNumQuestChoices", get_num_quest_choices)?;
     LuaApiMut::register_function(lua, "GetQuestLogChoiceInfo", get_quest_log_choice_info)?;
     LuaApiMut::register_function(lua, "GetQuestLogItemLink", get_quest_log_item_link)
 }

@@ -73,6 +73,10 @@ pub fn configure_character_identity(
         })?;
     let (first_name, surname) = selected_name(&config.character);
     let mut state = env.state().borrow_mut();
+    #[cfg(feature = "client-wowforever")]
+    {
+        state.player.guid = config.forever_player_guid(&state.session_wtf_path)?;
+    }
     state.player.name = first_name.to_string();
     state.player.surname = surname.map(str::to_string);
     state.player.realm_name = Some(config.realm.clone());

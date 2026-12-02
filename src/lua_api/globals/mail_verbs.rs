@@ -107,6 +107,10 @@ fn settle_outgoing_mail(
     body: String,
 ) -> bool {
     let player = &mut sim.player;
+    #[cfg(feature = "client-wowforever")]
+    if player.send_mail_cod > 0 && !player.mail_cod_enabled {
+        return false;
+    }
     if player.send_mail_money > 0 && player.send_mail_cod > 0 {
         return false;
     }

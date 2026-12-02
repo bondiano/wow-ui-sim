@@ -1,3 +1,11 @@
+## [2026-12-02] implementation | Forever trainer ranks across logins
+
+[Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
+
+## [2026-12-02] system | Forever UI 71139
+
+The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) records the verified source, localized text, atlas and stock startup capture.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Communities list and its independent host refresh notifications (R88h155).
@@ -5,6 +13,10 @@
 ## [2026-12-02] implementation | LFG ready-check observations
 
 [LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt and independent queue observations (R88h155).
+
+## [2026-12-02] investigation | Camelot visible UI audit 9
+
+[Camelot audit-9 producers](investigations/forever-visible-ui-audit9.md) records the twelve ranked UI failures, shared models, pinned spell rows, and R88h156 evidence limits.
 
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
@@ -20,7 +32,7 @@
 
 ## [2026-12-02] system | Forever resource gathering, tailoring and character mail
 
-[Forever economy](systems/forever-economy.md#deepcraft-workflows) follows two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character.
+[Recipe cast times](systems/forever-economy.md#recipe-cast-times) covers the 71139 previews and crafting deadlines. [Forever economy](systems/forever-economy.md#deepcraft-workflows) follows a timed fishing catch, two ore from a copper vein, purchased inputs through two tailoring casts, and a split stack sent to another character. [Character identity and COD availability](../admin-api/mail.md#materials-mailed-between-forever-characters) describe named logins and the send form.
 
 ## [2026-12-01] system | Forever economy
 
@@ -125,7 +137,7 @@ INFERRED: [minimap view radius](../specs/minimap-filter-default.md#supplied-view
 
 ## [2026-11-29] investigation | Forever Camelot catalogs
 
-[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) records exact 70707 trait, specialization, challenge, reward, item, default-map, currency, LFG and recipe spell data, inferred progression and Westfall scenario policy, and the shared-test migration and verified talent-icon cache recovery.
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) records exact 70707 trait, specialization, challenge, reward, item, default-map, currency, LFG and recipe spell data, inferred progression and Westfall scenario policy, and the shared-test migration and verified talent-icon cache recovery. It also records the week-four Field of Honor turn-in and reward unlock.
 
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 

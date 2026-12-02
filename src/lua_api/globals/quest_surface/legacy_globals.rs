@@ -287,6 +287,15 @@ pub fn get_quest_item_info(state: &mut LuaState) -> LuaResult<u32> {
     if reward_type == "required" && quest_objectives::ENABLED {
         return read_required_progress_item_info(state, reward_index);
     }
+    #[cfg(feature = "client-wowforever")]
+    if reward_type == "choice" {
+        let quest = crate::c_api::c_tooltip_info_item_sources::active_dialog_quest_id(state)?;
+        return crate::lua_api::globals::real::quest_reward_reads::push_choice_info(
+            state,
+            quest,
+            reward_index - 1,
+        );
+    }
     if reward_type != "reward" {
         return Ok(0);
     }

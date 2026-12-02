@@ -190,6 +190,8 @@ That capture's historical metadata bound the observation to source, manifest has
 
 ## Forever Lua Errors
 
+The 2026-12-02 capture used the original 1.60.1.71139 UI from Gethe revision `d9c22e32cb240afb82bb2ecefbb78ef935333f59`. All 4,497 manifest files were staged. Stock Game startup exited successfully with zero Lua errors. [Output](wowforever-lua-errors.json) and [capture metadata](wowforever-lua-errors.meta.json).
+
 The 2026-11-14 capture records the owner-pinned Linux Game-screen run for `wowf 1.60.1.70707` at `2ea03fb7123d79525ca9ee6bde8db0feedb286c4` (lt-b573), whose tree is exactly reproduced by the retained per-API commit `a6b43c5c65b87279081f6fc61f2572ee3397dea7`. [Raw JSON](wowforever-lua-errors.json) and [metadata](wowforever-lua-errors.meta.json) bind the exact stock command, copied CVars, verified cache and artifacts.
 
 **HISTORICAL CLEAN stock (2026-11-14): 0 records / 0 occurrences, exit 0.** Immediate baseline `b6a1079940a25527adb0544a0db3d0d52a747aa1` had 18 records / 262 occurrences, including ScriptErrors echoes. The existing honor reward, tracked content, combat audio availability and spell visibility APIs are now published on Forever from pinned declarations. This historical capture is not current startup acceptance.

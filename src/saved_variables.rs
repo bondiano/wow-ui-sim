@@ -10,6 +10,10 @@
 //! Explicit session directories restore their saved scopes before falling back
 //! to read-only WTF imports. Ordinary simulator storage retains import priority.
 
+#[cfg(feature = "client-wowforever")]
+#[path = "saved_variables_character_guid.rs"]
+mod character_guid;
+
 #[cfg(test)]
 #[path = "saved_variables_details_tests.rs"]
 mod saved_variables_details_tests;

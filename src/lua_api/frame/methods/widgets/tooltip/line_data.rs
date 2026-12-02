@@ -57,6 +57,36 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn clear_replaced_line_frames(sim: &mut crate::lua_api::SimState, id: u64) {
+    let Some(tooltip) = sim.tooltips.get(&id) else {
+        return;
+    };
+    let count = tooltip.lines.len();
+    let ids: Vec<_> = tooltip
+        .left_line_ids
+        .iter()
+        .take(count)
+        .chain(tooltip.right_line_ids.iter().take(count))
+        .copied()
+        .collect();
+    clear_cached_tooltip_line_text(sim, &ids);
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn publish_title_line(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let line_id = sync_tooltip_line_frame(state, id, false, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let secret = sim.widgets.get(id).is_some_and(|frame| frame.secret_text);
+    if let Some(line_id) = line_id
+        && let Some(line) = sim.widgets.get_mut_visual(line_id)
+    {
+        line.secret_text = secret;
+        line.visible = line.text.as_ref().is_some_and(|text| !text.is_empty());
+    }
+    Ok(())
+}
+
 fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
     for &id in line_ids {
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
@@ -157,6 +187,10 @@ fn show_reused_tooltip_line(
     index: usize,
 ) -> LuaResult<()> {
     let line = sync_tooltip_line_frame(state, id, right, index)?;
+    #[cfg(feature = "client-wowforever")]
+    if index == 1 && !right {
+        sync_processing_wrap_width(state, id)?;
+    }
     if native_sizing_timing()
         && let Some(line_id) = line
     {
@@ -165,6 +199,20 @@ fn show_reused_tooltip_line(
             frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
         }
         sim.widgets.mark_rect_dirty(line_id);
+    }
+    Ok(())
+}
+
+// Original TooltipDataHandler.lua:286–305 stores data before adding its lines.
+#[cfg(feature = "client-wowforever")]
+fn sync_processing_wrap_width(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let tooltip = frame_ref(state, id)?;
+    let info = table_get(state, tooltip, "processingInfo");
+    let data = table_get(state, info, "tooltipData");
+    if let Some(width) = super::content::tooltip_word_wrap_min_width(state, data) {
+        let mut sim = borrow_state_mut(state)?;
+        sim.tooltips.entry(id).or_default().data_word_wrap_min_width = Some(width);
+        refresh_tooltip_geometry(&mut sim, id);
     }
     Ok(())
 }
@@ -783,4 +831,25 @@ fn emulate_append_text_utf8_cap(current: &str, suffix: &str) -> String {
     }
     text.truncate(end);
     text
+}
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod title_tests {
+    #[test]
+    fn set_text_updates_named_regions_without_a_line_getter() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(r#"
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:AddDoubleLine("old", "right")
+            GameTooltip:AddLine("second")
+            local title, right, second = GameTooltipTextLeft1, GameTooltipTextRight1, GameTooltipTextLeft2
+            GameTooltip:SetText("replacement", 1, 0, 0)
+            assert(GameTooltip:NumLines() == 1 and title:GetText() == "replacement")
+            assert(not right:GetText() and not second:GetText())
+            local r,g,b = title:GetTextColor()
+            assert(r == 1 and g == 0 and b == 0)
+            GameTooltip:SetText(nil)
+            assert(GameTooltip:NumLines() == 0 and not title:GetText())
+        "#).unwrap();
+    }
 }

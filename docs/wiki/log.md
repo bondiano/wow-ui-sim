@@ -1,3 +1,23 @@
+## [2026-12-02] implementation | Forever trainer ranks across logins
+
+[Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
+
+## [2026-12-02] implementation | Forever recipe cast times
+
+[Recipe cast times](systems/forever-economy.md#recipe-cast-times) records build 71139 coverage and the source shared by the spell preview and timed crafting.
+
+## [2026-12-02] implementation | Forever Field of Honor progression
+
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) traces the week-four quest to its Legacy point and the first reward card.
+
+## [2026-12-02] implementation | Forever fishing
+
+Documented the [bobber, catch and earnings workflow](systems/forever-economy.md#deepcraft-workflows).
+
+## [2026-12-02] system | Forever UI 71139
+
+The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) records the verified source, localized text, atlas and stock startup capture.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).
@@ -5,6 +25,10 @@
 ## [2026-12-02] implementation | LFG ready-check observations
 
 [LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).
+
+## [2026-12-02] investigation | Camelot visible UI audit 9
+
+Recorded [original Camelot consumers and their producers](investigations/forever-visible-ui-audit9.md), with separate evidence for pinned behavior and simulator rules.
 
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
@@ -20,7 +44,7 @@ Recorded [Retail audit-9 original-consumer boundaries](investigations/retail-vis
 
 ## [2026-12-02] implementation | Forever resource gathering, tailoring and character mail
 
-Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters.
+Added [Deepcraft workflows](systems/forever-economy.md#deepcraft-workflows) for harvesting a supplied node, carrying material costs through a second craft, and delivering materials between characters. [Character identity and COD availability](../admin-api/mail.md#materials-mailed-between-forever-characters) describe named logins and the send form.
 
 ## [2026-12-01] implementation | Forever economy
 
@@ -4507,3 +4531,5 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 ## [2026-12-01] implementation | Player mentorship status
 
 Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.
+
+- 2026-12-02 — Documented Forever class trainer purchases, spellbook slots and the 71139 action-button rank check in [[forever-camelot-spellbook]].

@@ -47,7 +47,6 @@ def recipe_rows(tables, recipe_ids):
     ingredients = index(tables["SpellReagents"], "SpellID")
     focuses = index(tables["SpellCastingRequirements"], "SpellID")
     totems = index(tables["SpellTotems"], "SpellID")
-    cast_times = index(tables["SpellCastTimes"])
     names = index(tables["SpellName"])
     spells = index(tables["Spell"])
     misc = index(tables["SpellMisc"], "SpellID")
@@ -80,7 +79,6 @@ def recipe_rows(tables, recipe_ids):
                     tools.append(category)
         spell = spells[recipe_id]
         spell_misc = misc[recipe_id]
-        cast_ms = number(cast_times[number(spell_misc, "CastingTimeIndex")], "Base")
         name = string(names[recipe_id]["Name_lang"])
         yield f"""ForeverRecipe {{
             recipe: RecipeEntry {{
@@ -93,7 +91,7 @@ def recipe_rows(tables, recipe_ids):
             ability_id: {number(record, 'ID')}, required_rank: {number(record, 'MinSkillLineRank')},
             yellow: {number(record, 'TrivialSkillLineRankLow')}, gray: {number(record, 'TrivialSkillLineRankHigh')},
             skill_ups: {number(record, 'NumSkillUps')}, focus: {'Some(' + str(focus) + ')' if focus else 'None'},
-            tools: &{tools}, cast_ms: {cast_ms},
+            tools: &{tools},
             spell: SpellInfo {{name: {name}, subtext: {string(spell['NameSubtext_lang'])},
                 icon_file_data_id: {number(spell_misc, 'SpellIconFileDataID')}, school_mask: {number(spell_misc, 'SchoolMask')},
                 implicit_target: {number(effect, 'ImplicitTarget_0')}, attributes_9: Some({number(spell_misc, 'Attributes_9')})}},

@@ -233,6 +233,10 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
 
 #[cfg(feature = "client-wowforever")]
 fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = builder.set_function(
+        "OpenClassTrainer",
+        crate::c_api::trainer_service::class_training::open,
+    )?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
@@ -733,6 +737,11 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
             "EnterVehicle",
             super::real::vehicle_seats::admin_enter_vehicle,
         )?;
+    #[cfg(feature = "client-wowforever")]
+    let b = b.set_function(
+        "SetCanScanResearchSite",
+        super::admin_zone_economy::set_can_scan_research_site,
+    )?;
     b.set_function("SetZone", set_zone)?
         .set_function("SetSubZone", set_sub_zone)?
         .set_function("SetBindLocation", set_bind_location)?
@@ -996,6 +1005,8 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_mail_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let b = b.set_function("SetMailCODEnabled", crate::c_api::c_mail::set_cod_enabled)?;
     b.set_function("AddMail", add_mail)?
         .set_function("ClearInbox", clear_inbox)?
         .set_function("OpenMailbox", open_mailbox)?
@@ -1585,8 +1596,18 @@ pub(super) fn build_admin_aura(
         can_apply_aura: is_helpful,
         is_from_player_or_player_pet: is_helpful,
         dispel_type,
-        aura_instance_id: (st.player.buffs.len() + 1) as i32,
+        aura_instance_id: next_admin_aura_instance_id(st),
     }
+}
+
+fn next_admin_aura_instance_id(st: &crate::lua_api::state::SimState) -> i32 {
+    st.player
+        .buffs
+        .iter()
+        .map(|aura| aura.aura_instance_id)
+        .max()
+        .unwrap_or(0)
+        + 1
 }
 
 /// Extract a string from the stack, returning a default if nil or absent.

@@ -1,4 +1,4 @@
 # Preserve the source hash and line endings inside quoted CSV fields.
-GlobalStrings.csv -text
+GlobalStrings.csv -text whitespace=-trailing-space,cr-at-eol
 UiTextureAtlas*.csv -text
 listfile.csv -text

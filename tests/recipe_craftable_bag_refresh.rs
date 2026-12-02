@@ -9,7 +9,7 @@ fn original_recipe_row_refreshes_after_two_stock_changes() {
     if cfg!(feature = "client-retail") {
         env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
     } else {
-        env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
+        env.exec("A_Admin.LearnRecipe(2662); OpenProfessionUIToSkillLine(164)").unwrap();
     }
     env.exec(CRAFTING).unwrap();
 }

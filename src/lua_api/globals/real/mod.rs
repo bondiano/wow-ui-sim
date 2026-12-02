@@ -218,7 +218,7 @@ pub(crate) mod quest_dialog;
     feature = "client-wowforever"
 ))]
 pub(crate) mod quest_faction_group;
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(any(feature = "quest-giver-requests", feature = "client-wowforever"))]
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod quest_objective_info;

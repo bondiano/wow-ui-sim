@@ -27,3 +27,11 @@ const REWARD_CARDS: &str = r#"
         HideUIPanel(LegacySystemFrame)
     end
 "#;
+
+#[test]
+fn field_of_honor_turn_in_earns_a_legacy_point_and_unlocks_the_first_reward() {
+    with_blizzard_addon_startup_shape(&["Blizzard_LegacySystem"], &[], |env, _| {
+        env.exec(include_str!("fixtures/forever/legacy_week_four.lua"))
+            .unwrap();
+    });
+}

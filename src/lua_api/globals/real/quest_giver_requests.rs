@@ -17,7 +17,7 @@
 
 use crate::c_api::quest_readiness::{QuestDialogPhase, has_active_npc_quest, is_ready};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::admin_quests::commit_selected_quest_turn_in;
+use crate::lua_api::globals::admin_quests::{commit_selected_quest_turn_in, notify_quest_turn_in};
 use crate::lua_api::globals::quest_verbs::append_quest_log_entry;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
@@ -96,18 +96,15 @@ fn get_quest_reward(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = turned_in else {
         return Ok(0);
     };
-    let id = Val::Num(f64::from(quest_id));
-    dispatch_event_now(
-        state,
-        "QUEST_TURNED_IN",
-        &[id, Val::Num(0.0), Val::Num(0.0)],
-    )?;
+    notify_quest_turn_in(state, quest_id)?;
     dispatch_event_now(state, "QUEST_FINISHED", &[])?;
     Ok(0)
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
-    LuaApiMut::register_function(lua, "DeclineQuest", decline_quest)?;
+    if cfg!(feature = "quest-giver-requests") {
+        LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
+        LuaApiMut::register_function(lua, "DeclineQuest", decline_quest)?;
+    }
     LuaApiMut::register_function(lua, "GetQuestReward", get_quest_reward)
 }

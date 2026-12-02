@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever Field of Honor progression
+
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) traces the week-four quest to its Legacy point and the first reward card.
+
 ## [2026-12-02] implementation | Forever fishing
 
 Documented the [bobber, catch and earnings workflow](systems/forever-economy.md#deepcraft-workflows).

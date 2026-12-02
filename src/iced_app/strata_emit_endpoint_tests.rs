@@ -22,11 +22,68 @@ fn render_list_keeps_line_with_endpoint_geometry_under_unanchored_edge_frame() {
 fn render_list_keeps_child_anchored_to_non_parent_under_unanchored_edge_frame() {
     let (mut registry, edge_id, _, end_id) = edge_fixture();
 
-    let arrowhead_id = register_arrowhead(&mut registry, edge_id, end_id);
+    let arrowhead_id =
+        register_anchored_region(&mut registry, WidgetType::Texture, edge_id, end_id);
     let render_list = build_render_list(&[arrowhead_id], &registry, (1024.0, 768.0));
 
     assert_eq!(render_list.len(), 1);
     assert_eq!(render_list[0].0, arrowhead_id);
+}
+
+#[test]
+fn render_list_skips_cyclic_sibling_anchors_below_an_unanchored_parent() {
+    let (mut registry, index, _, target) = edge_fixture();
+    let first = register_anchored_region(&mut registry, WidgetType::Frame, index, target);
+    let second = register_anchored_region(&mut registry, WidgetType::Texture, index, first);
+    let frame = registry.get_mut(first).unwrap();
+    frame.anchors.clear();
+    frame.set_point(
+        AnchorPoint::Center,
+        Some(second as usize),
+        AnchorPoint::Center,
+        0.0,
+        0.0,
+    );
+    let list = build_render_list(&[first, second], &registry, (1024.0, 768.0));
+    assert!(list.is_empty(), "a cycle cannot supply a position");
+}
+
+#[test]
+fn render_list_keeps_regions_anchored_to_independently_positioned_bag_button() {
+    let (mut registry, index, _, bag_layout) = edge_fixture();
+    let button = register_anchored_region(&mut registry, WidgetType::Button, index, bag_layout);
+    let icon = register_anchored_region(&mut registry, WidgetType::Texture, button, button);
+    let badge = register_anchored_region(&mut registry, WidgetType::Frame, button, button);
+    let artwork = register_anchored_region(&mut registry, WidgetType::Texture, badge, badge);
+
+    let list = build_render_list(
+        &[index, button, icon, badge, artwork],
+        &registry,
+        (1024.0, 768.0),
+    );
+    let rendered: Vec<_> = list.iter().map(|entry| entry.0).collect();
+    assert_eq!(rendered, [button, icon, badge, artwork]);
+}
+
+fn register_anchored_region(
+    registry: &mut WidgetRegistry,
+    kind: WidgetType,
+    parent: u64,
+    target: u64,
+) -> u64 {
+    let mut region = Frame::new(kind, None, Some(parent));
+    region.set_size(16.0, 16.0);
+    region.set_point(
+        AnchorPoint::Center,
+        Some(target as usize),
+        AnchorPoint::Center,
+        0.0,
+        0.0,
+    );
+    let id = region.id;
+    registry.register(region);
+    registry.add_child(parent, id);
+    id
 }
 
 fn edge_fixture() -> (WidgetRegistry, u64, u64, u64) {
@@ -60,22 +117,6 @@ fn line_anchor(target_id: u64) -> LineAnchor {
         x_offset: 0.0,
         y_offset: 0.0,
     }
-}
-
-fn register_arrowhead(registry: &mut WidgetRegistry, edge_id: u64, end_id: u64) -> u64 {
-    let mut arrowhead = Frame::new(WidgetType::Texture, None, Some(edge_id));
-    arrowhead.set_size(16.0, 16.0);
-    arrowhead.set_point(
-        AnchorPoint::Center,
-        Some(end_id as usize),
-        AnchorPoint::Center,
-        0.0,
-        0.0,
-    );
-    let arrowhead_id = arrowhead.id;
-    registry.register(arrowhead);
-    registry.add_child(edge_id, arrowhead_id);
-    arrowhead_id
 }
 
 fn assert_line_emits_quad(registry: &WidgetRegistry, line_id: u64) {

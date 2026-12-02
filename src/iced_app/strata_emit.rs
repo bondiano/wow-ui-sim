@@ -1,7 +1,7 @@
 //! Strata-level quad emission for headless and screenshot paths.
 
 use iced::{Point, Rectangle, Size};
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::render::QuadBatch;
 use crate::render::font::WowFontSystem;
@@ -159,9 +159,10 @@ pub(super) fn build_render_list(
 ) -> Vec<(u64, crate::LayoutRect, Option<crate::LayoutRect>, f32)> {
     let mut list = Vec::new();
     let mut offsets = crate::layout::ScrollOffsetCache::default();
+    let mut anchor_paths = FxHashMap::default();
     for &id in bucket {
         let Some(f) = registry.get(id) else { continue };
-        if !has_renderable_rect(registry, f, id) {
+        if !has_renderable_rect(registry, f, id, &mut anchor_paths) {
             continue;
         }
         let rect = render_rect_for_frame(f, registry, id, screen_size, &mut offsets);
@@ -236,21 +237,11 @@ fn has_renderable_rect(
     registry: &crate::widget::WidgetRegistry,
     frame: &crate::widget::Frame,
     id: u64,
+    anchor_paths: &mut FxHashMap<(u64, usize), bool>,
 ) -> bool {
-    has_renderable_path(registry, frame, id, 64)
-}
-
-fn has_renderable_path(
-    registry: &crate::widget::WidgetRegistry,
-    frame: &crate::widget::Frame,
-    id: u64,
-    remaining: usize,
-) -> bool {
-    if remaining == 0 || !has_own_renderable_rect(registry, frame, id) {
-        return false;
-    }
-    has_renderable_parent_chain(registry, frame)
-        || has_parent_independent_geometry(registry, frame, remaining - 1)
+    has_own_renderable_rect(registry, frame, id)
+        && (has_renderable_parent_chain(registry, frame)
+            || has_renderable_anchor_path(registry, frame, 63, anchor_paths))
 }
 
 fn has_renderable_parent_chain(
@@ -295,41 +286,42 @@ fn has_line_endpoint_geometry(frame: &crate::widget::Frame) -> bool {
             .is_some_and(|anchor| anchor.target_id.is_some())
 }
 
-// An anchor to a sibling is not independent if that sibling also relies
-// on the same unanchored parent (e.g. a NineSlice on an inactive flyout).
-fn has_parent_independent_geometry(
+// The parent chain has a gap. Follow the actual anchors, which can run
+// through several child regions before reaching an externally positioned button.
+fn has_renderable_anchor_path(
     registry: &crate::widget::WidgetRegistry,
     frame: &crate::widget::Frame,
     remaining: usize,
+    paths: &mut FxHashMap<(u64, usize), bool>,
 ) -> bool {
-    let renderable =
-        |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
-    if has_line_endpoint_geometry(frame)
+    if remaining == 0 {
+        return false;
+    }
+    let key = (frame.id, remaining);
+    if let Some(&known) = paths.get(&key) {
+        return known;
+    }
+    let mut renderable = |target: Option<u64>| {
+        let Some(target) = target.and_then(|id| registry.get(id)) else {
+            return false;
+        };
+        has_own_renderable_rect(registry, target, target.id)
+            && ((Some(target.id) != frame.parent_id
+                && has_renderable_parent_chain(registry, target))
+                || has_renderable_anchor_path(registry, target, remaining - 1, paths))
+    };
+    let via_endpoints = has_line_endpoint_geometry(frame)
         && [&frame.line_start, &frame.line_end]
             .into_iter()
-            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)))
-    {
-        return true;
-    }
-    !frame.anchors.is_empty()
-        && frame
-            .anchors
-            .iter()
-            .all(|anchor| renderable(anchor.relative_to_id.map(|target| target as u64)))
-}
-
-fn independent_target_is_renderable(
-    registry: &crate::widget::WidgetRegistry,
-    target: Option<u64>,
-    parent: Option<u64>,
-    remaining: usize,
-) -> bool {
-    let Some(id) = target.filter(|id| Some(*id) != parent) else {
-        return false;
-    };
-    registry
-        .get(id)
-        .is_some_and(|frame| has_renderable_path(registry, frame, id, remaining))
+            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)));
+    let result = via_endpoints
+        || (!frame.anchors.is_empty()
+            && frame
+                .anchors
+                .iter()
+                .all(|anchor| renderable(anchor.relative_to_id.map(|id| id as u64))));
+    paths.insert(key, result);
+    result
 }
 
 fn is_statusbar_bar_child(

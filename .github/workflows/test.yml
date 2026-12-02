@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full-suite:
+        description: Run every Forever test target including optional tests
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       full-suite:
@@ -17,8 +22,11 @@ permissions:
 jobs:
   forever:
     name: WoW Forever player workflows
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
+      REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      CARGO_BUILD_JOBS: "2"
+      RUSTFLAGS: "-C link-arg=-fuse-ld=mold -C link-arg=-Wl,--thread-count=2"
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -29,6 +37,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+
+      - name: Make space on the hosted runner for the optional test binaries
+        if: inputs.full-suite
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h "$GITHUB_WORKSPACE"
+          free -h
 
       - name: Install build and headless rendering dependencies
         run: |
@@ -57,4 +72,15 @@ jobs:
 
       - name: Run the complete Forever suite including optional targets
         if: inputs.full-suite
-        run: xvfb-run -a cargo test --locked --all-targets --no-default-features --features "$FEATURES,optional-tests" -- --test-threads=2
+        env:
+          WOW_SIM_CASC: "0"
+          WOW_SIM_NO_SOUND: "1"
+        run: xvfb-run -a python3 scripts/check-forever-suite.py "$REVISION" "$RUNNER_TEMP/forever-suite"
+
+      - name: Upload full suite result and test log
+        if: always() && inputs.full-suite
+        uses: actions/upload-artifact@v4
+        with:
+          name: forever-suite-${{ env.REVISION }}
+          path: ${{ runner.temp }}/forever-suite/
+          if-no-files-found: error

@@ -57,6 +57,40 @@ pub(super) fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn clear_replaced_line_frames(sim: &mut crate::lua_api::SimState, id: u64) {
+    let Some(tooltip) = sim.tooltips.get(&id) else {
+        return;
+    };
+    let count = tooltip.lines.len();
+    let ids: Vec<_> = tooltip
+        .left_line_ids
+        .iter()
+        .take(count)
+        .chain(tooltip.right_line_ids.iter().take(count))
+        .copied()
+        .collect();
+    clear_cached_tooltip_line_text(sim, &ids);
+    reset_tooltip_lines(sim, &ids);
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn publish_title_line(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    show_reused_tooltip_line(state, id, false, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let secret = sim.widgets.get(id).is_some_and(|frame| frame.secret_text);
+    if let Some(line_id) = sim
+        .tooltips
+        .get(&id)
+        .and_then(|tooltip| tooltip.left_line_ids.first())
+        .copied()
+        && let Some(line) = sim.widgets.get_mut(line_id)
+    {
+        line.secret_text = secret;
+    }
+    Ok(())
+}
+
 fn reset_tooltip_lines(sim: &mut crate::lua_api::state::SimState, line_ids: &[u64]) {
     for &id in line_ids {
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
@@ -783,4 +817,25 @@ fn emulate_append_text_utf8_cap(current: &str, suffix: &str) -> String {
     }
     text.truncate(end);
     text
+}
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod title_tests {
+    #[test]
+    fn set_text_updates_named_regions_without_a_line_getter() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(r#"
+            GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            GameTooltip:AddDoubleLine("old", "right")
+            GameTooltip:AddLine("second")
+            local title, right, second = GameTooltipTextLeft1, GameTooltipTextRight1, GameTooltipTextLeft2
+            GameTooltip:SetText("replacement", 1, 0, 0)
+            assert(GameTooltip:NumLines() == 1 and title:GetText() == "replacement")
+            assert(not right:GetText() and not second:GetText())
+            local r,g,b = title:GetTextColor()
+            assert(r == 1 and g == 0 and b == 0)
+            GameTooltip:SetText(nil)
+            assert(GameTooltip:NumLines() == 0 and not title:GetText())
+        "#).unwrap();
+    }
 }

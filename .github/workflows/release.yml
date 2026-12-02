@@ -152,6 +152,10 @@ jobs:
           WOW_UI_SIM_RELEASE_FEATURES: ${{ matrix.features }}
         run: cargo release-${{ matrix.platform }}
 
+      - name: Stage the original UI for the desktop package
+        shell: bash
+        run: python3 scripts/stage-forever-ui.py "${RUNNER_TEMP}/forever-ui/blizzard-ui/wowforever/AddOns"
+
       - name: Generate Forever spell data
         shell: bash
         run: |
@@ -179,6 +183,9 @@ jobs:
           fi
 
       - name: Package Linux release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'Linux'
         id: package-linux
         shell: bash
@@ -192,10 +199,12 @@ jobs:
           cp "${{ matrix.bin-dir }}/wow-cli" "${root}/"
           mkdir -p "${root}/spells/wowforever"
           cp "${RUNNER_TEMP}/forever-spells.json" "${root}/spells/wowforever/spells.json"
+          cp -R "${RUNNER_TEMP}/forever-ui/blizzard-ui" "${root}/"
           cp README.md LICENSE "${root}/"
           mkdir -p "${root}/Interface/AddOns"
           cp -R Interface/AddOns/Admin Interface/AddOns/SimCommands Interface/AddOns/TestFramework "${root}/Interface/AddOns/"
 
+          python3 scripts/check-forever-workflows.py "${root}/wow-sim"
           tar -C dist -czf "dist/${name}.tar.gz" "${name}"
           echo "asset=dist/${name}.tar.gz" >> "${GITHUB_OUTPUT}"
 
@@ -207,6 +216,9 @@ jobs:
           path: ${{ steps.package-linux.outputs.asset }}
 
       - name: Package macOS release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'macOS'
         id: package-macos
         shell: bash
@@ -251,6 +263,7 @@ jobs:
           mkdir -p "${contents}/MacOS/spells/wowforever"
           cp "${RUNNER_TEMP}/forever-spells.json" "${contents}/MacOS/spells/wowforever/spells.json"
           chmod +x "${contents}/MacOS/wow-sim"
+          cp -R "${RUNNER_TEMP}/forever-ui/blizzard-ui" "${contents}/Resources/"
           cp dist/wow-sim.icns "${contents}/Resources/wow-sim.icns"
           cp -R Interface/AddOns/Admin Interface/AddOns/SimCommands Interface/AddOns/TestFramework \
             "${contents}/Resources/Interface/AddOns/"
@@ -296,7 +309,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "${app}"
 
           # Run the packaged executable, not the unbundled build output.
-          "${contents}/MacOS/wow-sim" --version
+          python3 scripts/check-forever-workflows.py "${contents}/MacOS/wow-sim"
 
           # Stage a DMG layout: the .app + a symlink to /Applications so
           # users drag-to-install.
@@ -324,6 +337,9 @@ jobs:
           path: ${{ steps.package-macos.outputs.asset }}
 
       - name: Package Windows release
+        env:
+          WOW_SIM_NO_SOUND: "1"
+          WOW_SIM_CASC: "0"
         if: runner.os == 'Windows'
         id: package-windows
         shell: pwsh
@@ -337,10 +353,13 @@ jobs:
           Copy-Item "${{ matrix.bin-dir }}\wow-cli.exe" $root
           New-Item -ItemType Directory -Force "$root\spells\wowforever" | Out-Null
           Copy-Item "$env:RUNNER_TEMP\forever-spells.json" "$root\spells\wowforever\spells.json"
+          Copy-Item "$env:RUNNER_TEMP/forever-ui/blizzard-ui" $root -Recurse -Force
           Copy-Item README.md, LICENSE $root
           New-Item -ItemType Directory -Force "$root\Interface\AddOns" | Out-Null
           Copy-Item Interface\AddOns\Admin, Interface\AddOns\SimCommands, Interface\AddOns\TestFramework "$root\Interface\AddOns\" -Recurse
 
+          python scripts/check-forever-workflows.py "$root/wow-sim.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Forever package smoke failed' }
           Compress-Archive -Path $root -DestinationPath "dist\$name.zip" -Force
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           & $iscc ".\installer\wow-ui-sim.iss" "/DForever" `
@@ -349,7 +368,8 @@ jobs:
             "/DOutputDir=$((Resolve-Path dist).Path)" `
             "/DOutputBaseFilename=$name-setup"
 
-          "asset=dist/$name*" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($LASTEXITCODE -ne 0) { throw 'Windows installer compilation failed' }
+          @("asset<<PACKAGES", "dist/$name.zip", "dist/$name-setup.exe", "PACKAGES") | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Upload Windows package
         if: runner.os == 'Windows'
@@ -361,7 +381,7 @@ jobs:
   publish-release:
     name: Publish GitHub release
     runs-on: ubuntu-latest
-    needs: build-release
+    needs: [build-release, docker-image]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Download release packages

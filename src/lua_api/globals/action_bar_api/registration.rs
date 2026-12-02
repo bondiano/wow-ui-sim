@@ -117,7 +117,17 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // VERIFIED: Forever ActionBarFrameDocumentation.lua:74–88 declares a spell ID and set argument.
     // INFERRED: reuse Retail's state-backed direct-spell slot model.
     #[cfg(feature = "client-wowforever")]
-    crate::c_api::c_action_bar_spell_slots::register_find_spell_action_buttons(state, table_ref)?;
+    {
+        crate::c_api::c_action_bar_spell_slots::register_find_spell_action_buttons(
+            state, table_ref,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsHighestSpellRank",
+            crate::c_api::trainer_service::class_training::highest_rank,
+        )?;
+    }
     Ok(())
 }
 

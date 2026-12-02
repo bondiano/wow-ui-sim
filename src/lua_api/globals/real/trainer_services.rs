@@ -236,6 +236,10 @@ fn is_tradeskill_trainer(state: &mut LuaState) -> LuaResult<u32> {
 
 fn buy_trainer_service(state: &mut LuaState) -> LuaResult<u32> {
     let service_index = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.trainer.class_trainer_for.is_some() {
+        return crate::c_api::trainer_service::class_training::buy(state, service_index);
+    }
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         mark_service_used(&mut sim, service_index)
@@ -268,6 +272,14 @@ fn mark_service_used(sim: &mut crate::lua_api::state::SimState, service_index: i
 }
 
 fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.trainer.class_trainer_for.is_some() {
+        use crate::c_api::c_player_interaction_manager::{
+            TRAINER_INTERACTION, clear_interaction_type,
+        };
+        clear_interaction_type(state, TRAINER_INTERACTION)?;
+        return Ok(0);
+    }
     fire_named_event_state(state, "TRAINER_CLOSED", &[]);
     Ok(0)
 }

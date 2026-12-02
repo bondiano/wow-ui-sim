@@ -598,10 +598,7 @@ fn strcmputf8i(state: &mut LuaState) -> LuaResult<u32> {
 
 fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    match crate::lua_api::globals::spellbook_data::find_catalogue_slot(
-        crate::lua_api::globals::spellbook_data::catalogue_for_lua(state),
-        spell_id,
-    ) {
+    match crate::lua_api::globals::spellbook_data::find_player_slot(state, spell_id) {
         Some((slot, _)) => state.push(Val::Num(slot as f64)),
         None => state.push(Val::Nil),
     }

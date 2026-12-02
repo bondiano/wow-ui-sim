@@ -4515,3 +4515,5 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 ## [2026-12-01] implementation | Player mentorship status
 
 Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.
+
+- 2026-12-02 — Documented Forever class trainer purchases, spellbook slots and the 71139 action-button rank check in [[forever-camelot-spellbook]].

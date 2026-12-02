@@ -1,5 +1,8 @@
 //! INFERRED host-supplied class trainer rows; native evidence is pending as R88cb.
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod class_training;
+
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_get, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -9,6 +12,10 @@ use rilua::{LuaResult, Val};
 #[derive(Clone, Debug)]
 pub struct TrainerState {
     pub services: Vec<TrainerService>,
+    #[cfg(feature = "client-wowforever")]
+    pub class_trainer_for: Option<i32>,
+    #[cfg(feature = "client-wowforever")]
+    pub trained_class_spells: std::collections::BTreeMap<i32, Vec<TrainedClassSpell>>,
     pub trainer_type: TrainerType,
     pub categorize_ui: bool,
     pub selected_service_index: Option<i32>,
@@ -50,6 +57,18 @@ pub struct TrainerService {
     pub required_skill: Option<TrainerSkillRequirement>,
     pub ability_requirements: Vec<TrainerAbilityRequirement>,
     pub is_profession: bool,
+    /// Previous learned spell required for this class rank, if supplied.
+    pub previous_rank_spell_id: Option<u32>,
+}
+
+#[cfg(feature = "client-wowforever")]
+#[derive(Debug, Clone)]
+pub struct TrainedClassSpell {
+    pub spell_id: u32,
+    pub name: String,
+    pub rank_text: String,
+    pub icon: u32,
+    pub previous_rank_spell_id: Option<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +83,10 @@ impl Default for TrainerState {
         // INFERRED for the generic class trainer; native behavior is pending R88cb.
         Self {
             services: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            class_trainer_for: None,
+            #[cfg(feature = "client-wowforever")]
+            trained_class_spells: Default::default(),
             trainer_type: TrainerType::General,
             categorize_ui: false,
             selected_service_index: None,

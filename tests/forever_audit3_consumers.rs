@@ -483,3 +483,9 @@ const LEGACY_FILL: &str = r#"
         HideUIPanel(LegacySystemFrame)
     end
 "#;
+
+#[test]
+fn original_trainer_sells_a_class_rank_and_spellbook_updates_its_action_highlight() {
+    let env = full_panel_env();
+    env.exec(include_str!("fixtures/forever/trainer_rank_purchase.lua")).unwrap();
+}

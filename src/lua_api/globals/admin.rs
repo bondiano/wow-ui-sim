@@ -233,6 +233,10 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
 
 #[cfg(feature = "client-wowforever")]
 fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = builder.set_function(
+        "OpenClassTrainer",
+        crate::c_api::trainer_service::class_training::open,
+    )?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;

@@ -32,6 +32,10 @@ Retail impact check: the removed supplied-state field was Forever-only, and Reta
 
 The cached `Blizzard_PlayerSpells.toc:31-46` selects `Camelot/Blizzard_PlayerSpellsFrame.xml:5-12,51-59` and `.lua:37-62,94-110`; `Blizzard_PlayerSpellsRegistration.lua:4-11`, SharedXMLBase `FrameUtil.lua:169-178` and UIParentPanelManager supply fit and location. The selected shared `SpellBook/Blizzard_SpellBookFrame.lua:285-319`, Camelot `SpellBook/Blizzard_SpellBookTemplates.xml:19-54`, and shared `SpellBook/Blizzard_SpellBookItem.xml:101-154,201-210` provide the art and child dimensions. The [geometry lock](../../../tests/fixtures/forever/spellbook_layout.lua) records the exact anchors and paging sources; the [passive page fixture](../../../tests/fixtures/forever/spellbook_passive_page.lua) drives the real category navigation. No simulator spellbook code or panel dimensions changed for these five former Retail-only assertions. Native client pixel rounding remains unverified.
 
+## Class trainer ranks (Forever 71139)
+
+A class trainer purchase extends the active class skill line. Later skill line offsets shift by the number of acquired ranks. The original Camelot action button checks the highest known rank when deciding whether to highlight an unplaced spell. The warrior fixture uses Heroic Strike IDs 78, 284 and 285. It supplies trainer prices and level requirements as scenario data. [Trainer contract](../../specs/spellbook-rank-spec-selection.md) · [Purchase fixture](../../../tests/fixtures/forever/trainer_rank_purchase.lua)
+
 ## Sources
 
 - [Contract](../../specs/forever-camelot-spellbook.md)

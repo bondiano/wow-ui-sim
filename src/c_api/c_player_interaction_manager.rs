@@ -88,9 +88,18 @@ fn clear_interaction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) const TRAINER_INTERACTION: i32 = 7;
+
 pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32) -> LuaResult<()> {
     let was_active = {
         let mut sim = borrow_state_mut(state)?;
+        #[cfg(feature = "client-wowforever")]
+        if interaction_type == TRAINER_INTERACTION && sim.trainer.class_trainer_for.take().is_some()
+        {
+            sim.trainer.services.clear();
+            sim.trainer.selected_service_index = None;
+        }
         #[cfg(feature = "client-wowforever")]
         if interaction_type == super::forever_auction::AUCTIONEER_INTERACTION
             && sim.forever_auction.close()
@@ -131,6 +140,8 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
         MERCHANT_INTERACTION if ACTIVE == ClientProfile::WowForever => Some("MERCHANT_CLOSED"),
         MAIL_INFO_INTERACTION if ACTIVE == ClientProfile::WowForever => Some("MAIL_CLOSED"),
+        #[cfg(feature = "client-wowforever")]
+        TRAINER_INTERACTION => Some("TRAINER_CLOSED"),
         #[cfg(feature = "client-wowforever")]
         super::forever_auction::AUCTIONEER_INTERACTION => Some("AUCTION_HOUSE_CLOSED"),
         _ => None,

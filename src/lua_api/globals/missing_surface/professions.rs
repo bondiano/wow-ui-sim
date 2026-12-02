@@ -469,8 +469,7 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
     } else {
         create_string(state, profession.parent_profession_name)
     };
-    let catalogue = spellbook_data::catalogue_for_lua(state);
-    let (spell_offset, num_spells) = profession_spellbook_position(catalogue, profession.name);
+    let (spell_offset, num_spells) = profession_spellbook_position(state, profession.name);
 
     state.push(name);
     state.push(icon);
@@ -502,14 +501,14 @@ fn global_profession(index: i32) -> Option<&'static profession_data::ProfessionI
         .and_then(profession_data::get_profession_by_index)
 }
 
-fn profession_spellbook_position(
-    lines: &[spellbook_data::SkillLineData],
-    name: &str,
-) -> (f64, usize) {
+fn profession_spellbook_position(state: &LuaState, name: &str) -> (f64, usize) {
+    let lines = spellbook_data::catalogue_for_lua(state);
     let Some((index, line)) = lines.iter().enumerate().find(|(_, line)| line.name == name) else {
         return (0.0, 0);
     };
-    let offset = spellbook_data::line_offset(lines, index as i32 + 1);
+    let sim = borrow_state(state).expect("profession book requires simulator state");
+    let (offset, _) = spellbook_data::player_line_bounds(&sim, index as i32 + 1)
+        .expect("selected profession line");
     let items = if cfg!(feature = "client-retail") {
         line.spells
             .iter()

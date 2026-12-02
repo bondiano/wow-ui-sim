@@ -265,6 +265,12 @@ pub(crate) fn existing_guid_for_unit(
     sim: &crate::lua_api::state::SimState,
     unit: &str,
 ) -> Option<String> {
+    #[cfg(feature = "client-wowforever")]
+    if unit == "softinteract"
+        && let Some(bobber) = super::real::gathering_loot::fishing::soft_target_guid(sim)
+    {
+        return Some(bobber);
+    }
     let resolved = if super::group_queries::unit_exists_in_state(sim, unit) {
         let guid = if let Some(base) = unit.strip_suffix("target") {
             sim.unit_target_guids

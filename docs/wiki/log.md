@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Forever fishing
+
+Documented the [bobber, catch and earnings workflow](systems/forever-economy.md#deepcraft-workflows).
+
 ## [2026-12-02] system | Forever UI 71139
 
 The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) records the verified source, localized text, atlas and stock startup capture.

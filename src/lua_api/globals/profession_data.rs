@@ -62,6 +62,19 @@ pub struct RecipeEntry {
     pub reagents: &'static [ReagentSlot],
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(super) static FISHING: ProfessionInfo = ProfessionInfo {
+    profession_id: 356,
+    profession: 10,
+    skill_line_id: 356,
+    name: "Fishing",
+    parent_profession_name: "",
+    skill_level: 0,
+    max_skill_level: 0,
+    skill_modifier: 0,
+    icon: 136245,
+};
+
 pub static PROFESSIONS: &[ProfessionInfo] = &[
     ProfessionInfo {
         profession_id: 164,

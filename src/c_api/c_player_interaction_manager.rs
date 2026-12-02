@@ -34,6 +34,13 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     table_set_rust_fn_static(state, ns, "ClearInteraction", clear_interaction)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, ns, "ShardTransferConfirm", shard_transfer_confirm)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "InteractUnit",
+        crate::lua_api::globals::real::gathering_loot::fishing::interact_unit,
+    )?;
     // Retail/PTR/WowForever PlayerInteractionManagerDocumentation.lua:64-70 and
     // Mists/Era/Anniversary PlayerInteractionManagerDocumentation.lua:60-65 declare
     // `IsReplacingUnit`; Blizzard_UnitFrame/Classic/TargetFrame.lua:168 calls it on

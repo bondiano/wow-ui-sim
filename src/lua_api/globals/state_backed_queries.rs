@@ -321,6 +321,9 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_fishing_loot(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
+    #[cfg(feature = "client-wowforever")]
+    let is_fishing = sim.loot_frame_open && sim.gathering_loot.is_fishing_window();
+    #[cfg(not(feature = "client-wowforever"))]
     let is_fishing = (0..sim.loot_slots.len()).any(|index| {
         matches!(sim.loot_slot_at(index), Some(LootSlot::Item(item)) if item.item_id == 6358)
     });

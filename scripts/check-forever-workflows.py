@@ -12,6 +12,7 @@ SCENARIOS = (
     (None, None),
     ("ci_player_actions.lua", "FOREVER_PLAYER_ACTIONS_PASSED"),
     ("trainer_rank_purchase.lua", "FOREVER_TRAINER_RANKS_PASSED"),
+    ("legacy_week_four.lua", "FOREVER_LEGACY_CHALLENGE_PASSED"),
 )
 
 

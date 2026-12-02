@@ -207,6 +207,8 @@ Retail and PTR dungeon score colours require a generated cache. Run `wow-cli cas
 
 ## Verifying a Forever release
 
+Tagged desktop and Docker builds set `WOW_UI_SIM_RELEASE_VERSION` at compile time. Both `wow-sim --version` and `wow-cli --version` report that version. Local builds use the version in `Cargo.toml`.
+
 Run the **Forever** workflow on the feature branch with **full-suite** enabled to test the selected commit without creating a release. The job runs every Cargo test target with `optional-tests` and uploads its revision, result and complete log.
 
 On the configured Linux verification host, `python3 scripts/release.py X.Y.Z --target-dir <approved-slot> --dry-run` exercises the certified slot runner. Elsewhere, prepare the pinned UI and spell data and use `--portable-results <new-directory-outside-checkout>` in place of `--target-dir`. Both release preflights require a clean master at origin/master and recheck it before creating the tag.

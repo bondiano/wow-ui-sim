@@ -14,7 +14,7 @@ jobs = 4
 WOW_UI_SIM_TEST_SOURCE_ROOT = { value = "", relative = true, force = true }
 
 [alias]
-xtask = "run --package xtask --"
+xtask = "run --locked --package xtask --"
 release-current = "xtask release current"
 release-windows = "xtask release windows"
 release-linux = "xtask release linux"

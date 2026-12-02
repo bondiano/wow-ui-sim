@@ -3,6 +3,12 @@
 //! A standalone environment for testing World of Warcraft addons outside the game.
 //! Embeds Lua 5.1 and implements the WoW widget API.
 
+/// Version printed by the packaged CLI binaries and their local development builds.
+pub const CLI_VERSION: &str = match option_env!("WOW_UI_SIM_RELEASE_VERSION") {
+    Some(version) if !version.is_empty() => version,
+    _ => env!("CARGO_PKG_VERSION"),
+};
+
 #[cfg(test)]
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),

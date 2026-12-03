@@ -1,3 +1,11 @@
+## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
+
+[Pet tooltip parser inputs](investigations/retail-visible-ui-audit8.md) records the pinned effects and the closure-environment failure. [Inspect reply contract](../specs/inspect-specialization-cache.md) records the isolated remote tree projection.
+
+## [2026-12-02] investigation | Retail visible UI audit 10
+
+[Retail audit-10 producers](investigations/retail-visible-ui-audit10.md) records the eight producer defects and the qualified currency preservation.
+
 ## [2026-12-02] implementation | Forever trainer ranks across logins
 
 [Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
@@ -1222,7 +1230,7 @@ Historical utility-command replay requires `--features tools`; see the [replay n
 
 ## [2026-10-25] investigation | Compile binary selection
 
-[Source findings](investigations/compile-bin-lockwatch.md) and [contract](../specs/integration-bin-selection.md): opt-in utility bins preserve wow-sim test consumers and operational builders. Static-only; no slot/build/CPU proof.
+[Source findings](investigations/compile-bin-lockwatch.md) and [contract](../specs/integration-bin-selection.md): opt-in utility bin selection (static investigation) and measured Retail/Forever aggregate test target selection.
 
 ## [2026-10-25] design | Core crate boundaries
 

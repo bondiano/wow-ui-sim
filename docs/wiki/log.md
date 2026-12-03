@@ -1,3 +1,11 @@
+## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
+
+Updated [[retail-visible-ui-audit8]] with the original parser failure and the 70783 effect catalog. Added the read-only remote tree to the [Inspect reply contract](../specs/inspect-specialization-cache.md).
+
+## [2026-12-02] investigation | Retail visible UI audit 10
+
+Recorded [Retail audit-10 causes](investigations/retail-visible-ui-audit10.md), event boundaries, and the correction to the currency observation.
+
 ## [2026-12-02] implementation | Forever trainer ranks across logins
 
 [Forever class trainers](../specs/spellbook-rank-spec-selection.md#forever-class-trainers) describes the character store shared by the spellbook, trainer and wallet.
@@ -29,6 +37,10 @@ The [Forever client profile](systems/client-profiles.md#forever-ui-160171139) re
 ## [2026-12-02] investigation | Camelot visible UI audit 9
 
 Recorded [original Camelot consumers and their producers](investigations/forever-visible-ui-audit9.md), with separate evidence for pinned behavior and simulator rules.
+
+## [2026-12-02] investigation | Aggregate test targets
+
+Recorded the [folded target names and matched compile measurements](investigations/compile-bin-lockwatch.md#aggregate-test-targets), including the opposite results of the two Forever blocks.
 
 ## [2026-12-02] implementation | Garrison talent and tree reads
 

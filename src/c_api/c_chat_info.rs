@@ -1,8 +1,9 @@
 //! Explicit chat messaging restriction query and Retail producer guard.
 // C_ChatInfo.IsLoggingChat: ChatInfoDocumentation.lua:363.
 
+use super::helpers::set_table_array;
 use crate::c_api::ensure_namespace;
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -17,12 +18,74 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         in_chat_messaging_lockdown,
     )?;
     register_window_queries(state, namespace)?;
+    register_channel_queries(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
     Ok(())
+}
+
+fn register_channel_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetChannelRosterInfo",
+        channel_roster_info,
+    )?;
+    if super::club_changes::supports_profile() {
+        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
+    }
+    Ok(())
+}
+
+// INFERRED: the existing channel model includes the local player followed
+// by sorted invited members; only return GUIDs supplied by known identity state.
+#[cfg(feature = "client-wowforever")]
+fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::create_string;
+    use crate::lua_bridge::FromStack;
+    let channel = u32::from_stack(state, 1)?;
+    let row = u32::from_stack(state, 2)?;
+    let Some((name, owner, moderator, guid)) =
+        channel_roster_row(&*borrow_state(state)?, channel, row)
+    else {
+        return Ok(0);
+    };
+    let name = create_string(state, &name);
+    let guid = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
+    state.push(name);
+    state.push(Val::Bool(owner));
+    state.push(Val::Bool(moderator));
+    state.push(guid);
+    Ok(4)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn channel_roster_row(
+    sim: &crate::lua_api::SimState,
+    channel: u32,
+    row: u32,
+) -> Option<(String, bool, bool, Option<String>)> {
+    let channel = sim.chat_channels.get(channel.checked_sub(1)? as usize)?;
+    let name = if row == 1 {
+        &sim.player.name
+    } else {
+        channel.members.iter().nth(row.checked_sub(2)? as usize)?
+    };
+    let owner = channel.owner.as_ref() == Some(name);
+    let moderator = owner || channel.moderators.contains(name);
+    let guid = if row == 1 {
+        crate::lua_api::globals::unit_misc::existing_guid_for_unit(sim, "player")
+    } else {
+        None
+    };
+    Some((name.clone(), owner, moderator, guid))
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -53,6 +116,25 @@ pub(crate) fn reject_chat_messaging_lockdown(
         )));
     }
     Ok(())
+}
+
+// Pinned ChatInfoDocumentation.lua:209; the original club-removal handler
+// queries registered chat channels while the club record has already gone.
+fn community_stream_ids(state: &mut LuaState) -> LuaResult<u32> {
+    use super::club_chat_channels::{channel_prefix, stream_id_for_channel};
+    let club_id = super::club_members::string_arg(state, 1)?;
+    let prefix = channel_prefix(&club_id);
+    let ids: Vec<u64> = borrow_state(state)?
+        .chat_channels
+        .iter()
+        .filter_map(|channel| stream_id_for_channel(&channel.name, &prefix))
+        .collect();
+    let table = create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, table, index as i64 + 1, Val::Num(id as f64));
+    }
+    state.push(table);
+    Ok(1)
 }
 
 fn in_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {

@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | LFG party, map labels and combat messages
+
+[LFG party slot](systems/lfg-party-slot.md), [Forever explored-area labels](systems/forever-map-area-labels.md), and [combat-log history](systems/combat-log-history.md#generated-message-output) describe the three model boundaries and native evidence limits.
+
 ## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
 
 [Pet tooltip parser inputs](investigations/retail-visible-ui-audit8.md) records the pinned effects and the closure-environment failure. [Inspect reply contract](../specs/inspect-specialization-cache.md) records the isolated remote tree projection.
@@ -2680,7 +2684,7 @@ mapping remains unknown. Producer and tests staged only; no build/slot/runtime p
 
 ## [2026-10-05] implementation | Retail transmog outfit state
 
-[Outfit system](systems/transmog-outfits.md) describes per-outfit saved and pending state, slot topology, collections/set imports, cursor actions and visual structures. [Closure contract](../specs/patch-12-0-0-publication-sweep.md#transmog-outfit-closure-contract) owns behavior and proof limitations. [Final proof](../specs/patch-12-0-0-publication-sweep.md#transmog-verification--2026-10-05) covers cached selector decoding, 50 modeled publication closures and master failure comparisons.
+[Outfit system](systems/transmog-outfits.md) describes Retail and Forever saved and pending state, independent outfit selection, sheathe choices, slot topology, collections/set imports, cursor actions and visual structures. [Closure contract](../specs/patch-12-0-0-publication-sweep.md#transmog-outfit-closure-contract) owns behavior and proof limitations. [Final proof](../specs/patch-12-0-0-publication-sweep.md#transmog-verification--2026-10-05) covers cached selector decoding, 50 modeled publication closures and master failure comparisons.
 
 ## [2026-10-04] evidence | 12.0.5 pending non-sweep follow-up
 

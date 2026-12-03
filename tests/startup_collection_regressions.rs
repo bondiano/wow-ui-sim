@@ -587,3 +587,118 @@ fn original_mount_equipment_slot_tracks_supplied_apply_outcomes(env: &WowLuaEnv)
     }
 }
 }
+
+#[cfg(feature = "client-wowforever")]
+fn forever_original_consumer(case: &str, script: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    env.exec(&format!("FOREVER_CASE = {case:?}")).unwrap();
+    env.exec(script).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_mount_search() {
+    forever_original_consumer("mount_search", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_toy_search() {
+    forever_original_consumer("toy_search", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_mount_drag() {
+    forever_original_consumer("mount_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_toy_drag() {
+    forever_original_consumer("toy_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_pet_drag() {
+    forever_original_consumer("pet_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_favorite() {
+    forever_original_consumer("favorite", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_reputation_at_war() {
+    forever_original_consumer("reputation_at_war", include_str!("fixtures/forever/reputation_at_war.lua"));
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_mount_button_tracks_summon_and_dismiss(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        ToggleCollectionsJournal(1)
+        A_Admin.AdvanceTime(.3)
+        local j=MountJournal
+        local row=assert(j.ScrollBox:FindFrameByPredicate(function(f,d)
+            return d.mountID and select(5,C_MountJournal.GetMountInfoByID(d.mountID))
+                and select(11,C_MountJournal.GetMountInfoByID(d.mountID))
+        end))
+        row:Click('LeftButton')
+        local button,id=j.MountButton,j.selectedMountID
+        for _,active in ipairs({true,false}) do
+            button:Click()
+            A_Admin.AdvanceTime(.5)
+            assert(IsMounted()==active and select(4,C_MountJournal.GetMountInfoByID(id))==active)
+            assert(button:GetText()==(active and BINDING_NAME_DISMOUNT or MOUNT))
+        end
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_mount_favorite_star_tracks_two_values(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        ToggleCollectionsJournal(1)
+        A_Admin.AdvanceTime(.3)
+        local j=MountJournal
+        local row=assert(j.ScrollBox:FindFrameByPredicate(function(f,d)
+            return d.mountID and select(11,C_MountJournal.GetMountInfoByID(d.mountID))
+        end))
+        local id=C_MountJournal.GetDisplayedMountID(row.index)
+        for _,favorite in ipairs({true,false}) do
+            row:Click('RightButton')
+            A_Admin.AdvanceTime(.3)
+            local menuText=favorite and BATTLE_PET_FAVORITE or BATTLE_PET_UNFAVORITE
+            local f=EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    local matches=f:GetText()==menuText
+                    for _,region in ipairs({f:GetRegions()}) do
+                        if region:IsObjectType('FontString') and region:GetText()==menuText then matches=true end
+                    end
+                    if matches then f:Click('LeftButton'); break end
+                end
+                f=EnumerateFrames(f)
+            end
+            assert(f, "favorite menu row found")
+            A_Admin.AdvanceTime(.5)
+            row=assert(j.ScrollBox:FindFrameByPredicate(function(f,d) return d.mountID==id end))
+            assert(C_MountJournal.GetIsFavorite(row.index)==favorite)
+            assert(select(7,C_MountJournal.GetDisplayedMountInfo(row.index))==favorite)
+            assert(row.favorite:IsVisible()==favorite)
+        end
+    "#).unwrap();
+}
+}

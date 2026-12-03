@@ -67,10 +67,8 @@ C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.IsChallengeModeResettable # not-yet
 C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
-C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.GetClubStreamIDs # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
@@ -88,36 +86,24 @@ C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
-C_Club.AcceptInvitation # not-yet
-C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
-C_Club.DeclineInvitation # not-yet
-C_Club.DestroyClub # not-yet
 C_Club.DestroyMessage # not-yet
-C_Club.DestroyStream # not-yet
 C_Club.DestroyTicket # not-yet
 C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
 C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
-C_Club.EditStream # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
-C_Club.GetInvitationInfo # not-yet
 C_Club.GetLastTicketResponse # not-yet
 C_Club.GetMessagesInRange # not-yet
 C_Club.GetTickets # not-yet
-C_Club.LeaveClub # not-yet
 C_Club.RedeemTicket # not-yet
 C_Club.RequestTicket # not-yet
 C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
-C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
-C_Club.SetFavorite # not-yet
-C_Club.SetSocialQueueingEnabled # not-yet
 C_Club.UnfocusMembers # not-yet
 C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
@@ -131,8 +117,6 @@ C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLogSecure.CreateCombatLogMessage # not-yet: temporary Lua workaround
-C_CombatText.GetCurrentEventInfo # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
 C_Commentator.AddTrackedOffensiveAuras # not-yet
@@ -266,7 +250,6 @@ C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
-C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
@@ -363,16 +346,13 @@ C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.GetPreferredPlaySettings # not-yet
 C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestPreferredPlaySettings # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
-C_GuildInfo.SetPreferredPlaySettings # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -568,10 +548,6 @@ C_LFGList.ConfirmCensoredActiveEntry # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DoesCensoredTextMatch # not-yet
 C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
-C_LFGList.GetApplicantBestDungeonScore # not-yet
-C_LFGList.GetApplicantDungeonScoreForListing # not-yet
-C_LFGList.GetApplicantInfo # not-yet
-C_LFGList.GetApplicantPvpRatingInfoForListing # not-yet
 C_LFGList.GetKeystoneForActivity # not-yet
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.IsCensoredActiveEntryUnresolved # not-yet
@@ -617,7 +593,6 @@ C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
-C_Map.GetAreaInfo # not-yet: temporary Lua workaround
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
@@ -629,13 +604,11 @@ C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MountJournal.Pickup # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator # not-yet
-C_PaperDollInfo.CursorCanGoInSlot # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
@@ -725,7 +698,6 @@ C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetSkirmishInfo # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.IsWarModeActive # not-yet
 C_PvP.JoinBrawl # not-yet
@@ -882,14 +854,10 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.BuyStableSlot # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
-C_StableInfo.SetPetSlot # not-yet
-C_SuperTrack.SetSuperTrackedMapPin # not-yet
-C_SuperTrack.SetSuperTrackedVignette # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
@@ -967,14 +935,6 @@ C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.ClearOutfit # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetActiveOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet
@@ -1015,7 +975,6 @@ C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
 C_VoiceChat.RequestJoinChannelByChannelType # not-yet
 C_VoiceChat.RestoreActiveVoiceProvider # not-yet
 C_VoiceChat.SetActiveVoiceProvider # not-yet
-C_VoiceChat.SetMasterVolumeScale # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
 C_VoiceChat.SetOutputVolume # not-yet
@@ -1100,7 +1059,6 @@ RandomRoll # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
-RequestTimePlayed # not-yet: temporary Lua workaround
 ResetInstances # not-yet
 ResistancePercent # not-yet
 RespondInstanceLock # not-yet

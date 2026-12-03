@@ -104,7 +104,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
@@ -305,6 +305,7 @@ pub(crate) mod c_key_bindings;
 pub mod c_legendary_crafting;
 pub mod c_lfg_info;
 pub(crate) mod c_lfg_list_active_entry;
+pub mod c_lfg_list_applicants;
 pub mod c_lfg_list_creation;
 pub(crate) mod c_lfg_list_filter;
 pub mod c_lfg_list_members;
@@ -548,7 +549,7 @@ pub mod c_voice_chat_devices;
 pub(crate) mod c_voice_chat_login;
 pub(crate) mod c_voice_chat_remote_voices;
 mod c_voice_chat_settings;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod c_voice_chat_volume;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod chat_expressions;
@@ -557,6 +558,8 @@ pub(crate) mod class_talent_commands;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
+mod club_changes;
+mod club_chat_channels;
 mod club_inputs;
 mod club_members;
 pub mod club_model;
@@ -600,7 +603,7 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(

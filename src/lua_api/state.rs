@@ -208,6 +208,8 @@ macro_rules! build_empty_sim_state {
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
+            #[cfg(feature = "client-wowforever")]
+            guild_preferred_play: Default::default(),
             guild_request_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_rewards: Vec::new(),
@@ -423,6 +425,7 @@ macro_rules! build_empty_sim_state {
             bonus_bar_index: 0,
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
+            action_collections: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             actionbar_cooldown_update_pending: false,
             action_repeat_active_slots: HashSet::new(),
@@ -922,6 +925,7 @@ macro_rules! build_empty_sim_state {
             pet_battles: PetBattleState::default(),
             pet: PetState::default(),
             lfg_list_counts: LfgListCounts::default(),
+            lfg_applicants: Vec::new(),
             lfg_active_entry: None,
             can_use_premade_group: true,
             premade_group_finder_style: Default::default(),
@@ -1116,6 +1120,8 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
+            #[cfg(feature = "client-wowforever")]
+            map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
@@ -1320,6 +1326,9 @@ macro_rules! build_empty_sim_state {
             secure_transfer: None,
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
+            party_lfg_slot: None,
+            #[cfg(feature = "client-retail")]
+            party_lfg_observations: Default::default(),
             everyone_assistant: false,
             #[cfg(feature = "retail-12-0-7")]
             party_assistants: HashSet::new(),

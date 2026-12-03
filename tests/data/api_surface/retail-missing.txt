@@ -87,7 +87,6 @@ C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.GetClubStreamIDs # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.IsValidCombatFilterName # not-yet
@@ -103,37 +102,25 @@ C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
-C_Club.AcceptInvitation # not-yet
-C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
-C_Club.DeclineInvitation # not-yet
-C_Club.DestroyClub # not-yet
 C_Club.DestroyMessage # not-yet
-C_Club.DestroyStream # not-yet
 C_Club.DestroyTicket # not-yet
 C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
 C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
-C_Club.EditStream # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
 C_Club.GetInvitationCandidates # not-yet
-C_Club.GetInvitationInfo # not-yet
 C_Club.GetLastTicketResponse # not-yet
 C_Club.GetMessagesInRange # not-yet
 C_Club.GetTickets # not-yet
-C_Club.LeaveClub # not-yet
 C_Club.RedeemTicket # not-yet
 C_Club.RequestTicket # not-yet
 C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
-C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
-C_Club.SetFavorite # not-yet
-C_Club.SetSocialQueueingEnabled # not-yet
 C_Club.UnfocusMembers # not-yet
 C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
@@ -713,31 +700,17 @@ C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
-C_LFGList.DeclineApplicant # not-yet
 C_LFGList.DeclineInvite # not-yet
 C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
 C_LFGList.GetActivityIDForQuestID # not-yet
 C_LFGList.GetActivityInfoExpensive # not-yet
-C_LFGList.GetApplicantBestDungeonScore # not-yet
-C_LFGList.GetApplicantDungeonScoreForListing # not-yet
-C_LFGList.GetApplicantInfo # not-yet
-C_LFGList.GetApplicantMemberInfo # not-yet
-C_LFGList.GetApplicantMemberStats # not-yet
-C_LFGList.GetApplicantPvpRatingInfoForListing # not-yet
-C_LFGList.GetApplicants # not-yet
 C_LFGList.GetKeystoneForActivity # not-yet
-C_LFGList.GetNumInvitedApplicantMembers # not-yet
-C_LFGList.GetNumPendingApplicantMembers # not-yet
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
-C_LFGList.InviteApplicant # not-yet
-C_LFGList.RefreshApplicants # not-yet
-C_LFGList.RemoveApplicant # not-yet
 C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
-C_LFGList.SetApplicantMemberRole # not-yet
 C_LFGList.SetEntryTitle # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
@@ -869,7 +842,6 @@ C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetSkirmishInfo # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
@@ -1374,7 +1346,6 @@ GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGBootProposal # not-yet
-GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
 GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
@@ -1422,7 +1393,6 @@ GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
 GetPartyLFGBackfillInfo # not-yet
-GetPartyLFGID # not-yet: temporary Lua workaround
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -1500,7 +1470,6 @@ HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
 Is64BitClient # not-yet
-IsAllowedToUserTeleport # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
@@ -1520,7 +1489,6 @@ IsInScenarioGroup # not-yet
 IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLFGComplete # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
@@ -1534,7 +1502,6 @@ IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
 IsQuestLogSpecialItemInRange # not-yet
-IsServerControlledBackfill # not-yet
 IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
@@ -1549,7 +1516,6 @@ JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
 JoinSingleLFG # not-yet
-JoinSkirmish # not-yet
 Kiosk.EnableGodMode # not-yet
 Kiosk.GetCharacterTemplateSetIndex # not-yet
 Kiosk.IsExpired # not-yet

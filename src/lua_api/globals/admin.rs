@@ -416,7 +416,7 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_transmog_sets::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_transmog_outfit_info::register_admin(builder)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_transmog_outfit_info::register_sheathe_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
@@ -432,6 +432,7 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
     let builder = super::real::lfd_deserter::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
+    let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]
     let builder = crate::c_api::c_lfg_list_policy::register_admin(builder)?;
     Ok(builder)
@@ -778,6 +779,8 @@ fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_guild_and_game_rules(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_guild_basics(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::c_guild_info::preferred_play::register_admin(b)?;
     register_guild_details_and_rules(b)
 }
 

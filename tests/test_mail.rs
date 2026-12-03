@@ -720,23 +720,31 @@ fn send_mail_rejects_conflicting_amounts_then_clears_state_on_retry() {
     let env = env();
     env.exec(
         r#"
-            A_Admin.SetMoney(6000)
+            local postage = GetSendMailPrice()
+            local startingBalance = 5000 + 2 * postage
+            A_Admin.SetMoney(startingBalance)
             local inboxCount = GetInboxNumItems()
             SetSendMailMoney(5000)
             SetSendMailCOD(200)
             SendMail("Target", "Subject", "Body")
-            assert(GetMoney() == 6000)
+            assert(GetMoney() == startingBalance)
             assert(GetInboxNumItems() == inboxCount)
             assert(GetSendMailMoney() == 5000 and GetSendMailCOD() == 200)
 
             SetSendMailCOD(0)
             SendMail("Target", "Subject", "Body")
-            assert(GetMoney() == 970)
+            assert(GetMoney() == postage)
             assert(GetInboxNumItems() == inboxCount + 1)
+            assert(GetSendMailMoney() == 0 and GetSendMailCOD() == 0)
+
+            SetSendMailCOD(200)
+            SendMail("Target", "Subject", "Body")
+            assert(GetMoney() == 0)
+            assert(GetInboxNumItems() == inboxCount + 2)
             assert(GetSendMailMoney() == 0 and GetSendMailCOD() == 0)
         "#,
     )
-    .expect("reject conflicting amounts and deliver after correcting the draft");
+    .expect("reject conflicting amounts and settle money and COD drafts separately");
 }
 
 #[test]

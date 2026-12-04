@@ -317,6 +317,7 @@ pub mod c_lfg_list_search;
 mod c_limited_input;
 pub(crate) mod c_log;
 pub mod c_login;
+mod c_loot;
 pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
@@ -403,9 +404,10 @@ pub mod c_super_track;
 pub(crate) mod c_swing_timer;
 #[cfg(feature = "client-retail")]
 pub mod c_talking_head;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
+#[cfg(feature = "client-wowforever")]
+mod chat_channel_settings;
 pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod combat_log_history;
@@ -414,6 +416,7 @@ pub mod container_preferences;
 pub mod container_purchase;
 mod container_purchase_args;
 pub mod container_quest;
+pub(crate) mod container_socketing;
 pub mod engraving_inputs;
 pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
@@ -549,6 +552,8 @@ pub mod c_voice_chat_devices;
 pub(crate) mod c_voice_chat_login;
 pub(crate) mod c_voice_chat_remote_voices;
 mod c_voice_chat_settings;
+pub use c_voice_chat_settings::forever::VoiceSession;
+pub(crate) use c_voice_chat_settings::forever::project_forever_voice_channel;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod c_voice_chat_volume;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -810,6 +815,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
     restricted_actions::register(state)?;
+    c_loot::register(state)?;
     c_loot_history::register_c_loot_history(state)?;
     c_date_and_time::register(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

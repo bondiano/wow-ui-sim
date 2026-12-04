@@ -342,7 +342,6 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
@@ -359,13 +358,13 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        crate::c_api::c_chromie_time::register_admin(builder)?
+        let builder = crate::c_api::c_chromie_time::register_admin(builder)?;
+        crate::c_api::c_soulbind_tree::register_admin(builder)?
     } else {
         builder
     };
     let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        let builder = crate::c_api::c_legendary_crafting::register_admin(builder)?;
-        crate::c_api::c_soulbind_tree::register_admin(builder)?
+        crate::c_api::c_legendary_crafting::register_admin(builder)?
     } else {
         builder
     };
@@ -398,6 +397,10 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
         .set_function(
             "AddLossOfControl",
             crate::c_api::c_loss_of_control::add_supplied_entry,
+        )?
+        .set_function(
+            "SetPlayerFullControl",
+            crate::c_api::c_loss_of_control::set_full_control,
         )?
         .set_function(
             "ClearLossOfControl",
@@ -949,6 +952,11 @@ fn register_photo_sharing(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function(
+        "SetInspectTransmog",
+        crate::c_api::c_transmog_collection::set_inspect_transmog,
+    )?;
     b.set_function("AddGuildBankTab", add_guild_bank_tab)?
         .set_function("ClearGuildBankTabs", clear_guild_bank_tabs)?
         .set_function("SetGuildBankTabCost", set_guild_bank_tab_cost)?
@@ -959,6 +967,10 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function(
             "AddRAFVersion",
             crate::c_api::c_recruit_a_friend::add_version_input,
+        )?
+        .set_function(
+            "SetRAFLinkedGUID",
+            crate::c_api::c_recruit_a_friend::set_linked_guid,
         )?
         .set_function(
             "ClearRAFVersions",

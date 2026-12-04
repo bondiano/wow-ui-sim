@@ -577,6 +577,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
+            #[cfg(feature = "client-retail")]
+            inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),
             level_link_locked_spells: HashSet::new(),
@@ -648,6 +650,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "base-spell-relationships")]
             base_spell_relationships: Default::default(),
             spell_loss_of_control: HashMap::new(),
+            player_has_full_control: true,
             active_loss_of_control: HashMap::new(),
             spell_flyouts: HashMap::new(),
             #[cfg(feature = "client-wowforever")]
@@ -1087,6 +1090,7 @@ macro_rules! build_empty_sim_state {
             refer_a_friend_linked_guids: HashSet::new(),
             summon_friend_cooldown: Default::default(),
             raf_versions: Vec::new(),
+            raf_linked_guids: Default::default(),
             raf_system_enabled: false,
             raf_system_supported: false,
             loot_method: LootMethodState::default(),
@@ -1130,7 +1134,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             contribution_collectors: Default::default(),
             vignettes: crate::c_api::vignette_info::VignetteState::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             taxi_map: Default::default(),
             quest_log_selected_map_id: None,
             user_waypoint: None,
@@ -1181,6 +1184,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_account_features: Default::default(),
             bnet_friend_invites: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            bnet_outgoing_friend_requests: Vec::new(),
             bnet_appear_offline: false,
             #[cfg(feature = "bnet-chat")]
             bnet_custom_message: String::new(),
@@ -1351,6 +1356,8 @@ macro_rules! build_empty_sim_state {
             party_leader_index: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
+            #[cfg(feature = "client-retail")]
+            voice_active_guids: Default::default(),
             #[cfg(feature = "client-wrath")]
             legacy_unit_voice: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

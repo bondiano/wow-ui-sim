@@ -16,7 +16,7 @@ use rilua::{LuaResult, Val};
 use std::collections::BTreeSet;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::WowForever {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "IsCommandPending", is_command_pending)?;
     }
     #[cfg(feature = "client-wowforever")]
@@ -50,7 +50,10 @@ pub(crate) fn set_cod_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_command_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = borrow_state(state)?.player.pending_inbox_claim.is_some();
+    let pending = {
+        let sim = borrow_state(state)?;
+        sim.player.mail_command_pending || sim.player.pending_inbox_claim.is_some()
+    };
     state.push(Val::Bool(pending));
     Ok(1)
 }
@@ -117,6 +120,17 @@ struct InboxTransfer {
 }
 
 fn settle_claim(state: &mut LuaState, claim: InboxClaim) -> LuaResult<()> {
+    // Notification callbacks can query or nest a retrieval before this one returns.
+    let previous = std::mem::replace(
+        &mut borrow_state_mut(state)?.player.mail_command_pending,
+        true,
+    );
+    let result = settle_claim_and_notify(state, claim);
+    borrow_state_mut(state)?.player.mail_command_pending = previous;
+    result
+}
+
+fn settle_claim_and_notify(state: &mut LuaState, claim: InboxClaim) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     let transfer = {
         let mut sim = borrow_state_mut(state)?;

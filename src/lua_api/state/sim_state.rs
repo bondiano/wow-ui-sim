@@ -135,6 +135,7 @@ pub struct SimState {
     pub refer_a_friend_linked_guids: HashSet<String>,
     pub summon_friend_cooldown: crate::c_api::c_recruit_a_friend::SummonFriendCooldown,
     pub raf_versions: Vec<crate::c_api::c_recruit_a_friend::RafVersionInfo>,
+    pub(crate) raf_linked_guids: std::collections::HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
     pub raf_system_supported: bool,
@@ -649,6 +650,11 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
+    #[cfg(feature = "client-retail")]
+    pub(crate) inspect_transmog: std::collections::BTreeMap<
+        String,
+        Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,
+    >,
     pub equipped_outfit_locked: bool,
     pub locked_action_slots: HashSet<i32>,
     /// Explicit spell-lock input; no inferred level progression.
@@ -765,6 +771,7 @@ pub struct SimState {
     pub(crate) challenge_run: crate::c_api::challenge_run::ChallengeState,
     pub(crate) manual_clock: Option<crate::lua_api::manual_clock::ManualClock>,
     pub spell_loss_of_control: HashMap<u32, LossOfControlInfo>,
+    pub(crate) player_has_full_control: bool,
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,
@@ -1374,7 +1381,6 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,
     pub vignettes: crate::c_api::vignette_info::VignetteState,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub taxi_map: crate::c_api::c_taxi_map::TaxiMapState,
     /// Existing simulator selection, scoped to the current Lua UI lifetime.
     pub(crate) quest_log_selected_map_id: Option<f64>,
@@ -1448,6 +1454,9 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_account_features: crate::lua_api::state_types::BattleNetAccountFeatures,
     pub bnet_friend_invites: Vec<BnetFriendInvite>,
+    /// Pending outgoing requests (recipient, optional request text), not incoming invites.
+    #[cfg(feature = "client-retail")]
+    pub bnet_outgoing_friend_requests: Vec<(String, String)>,
     pub bnet_appear_offline: bool,
     /// INFERRED local broadcast input; no network service or persistence.
     #[cfg(feature = "bnet-chat")]
@@ -1637,6 +1646,8 @@ pub struct SimState {
     pub party_leader_index: Option<usize>,
     pub ready_check: ReadyCheckState,
     pub voice_chat: VoiceChatState,
+    #[cfg(feature = "client-retail")]
+    pub(crate) voice_active_guids: std::collections::HashSet<String>,
     /// Explicit (unit token, channel mode) legacy presentation inputs.
     #[cfg(feature = "client-wrath")]
     pub legacy_unit_voice:

@@ -1,11 +1,9 @@
 #![cfg(feature = "client-retail")]
 use std::path::PathBuf;
 
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
+use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
-use wow_ui_sim::screen::ScreenKind;
-use wow_ui_sim::startup::fire_startup_events_for_screen;
 
 fn blizzard_ui_dir() -> PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be available")
@@ -14,30 +12,6 @@ fn blizzard_ui_dir() -> PathBuf {
 fn calendar_toc() -> PathBuf {
     wow_ui_sim::loader::find_toc_file(&blizzard_ui_dir().join("Blizzard_Calendar"))
         .expect("Blizzard_Calendar TOC must resolve")
-}
-
-fn load_full_game_ui() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-    env.set_screen_mode(ScreenKind::Game);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    wow_ui_sim::xml::register_intrinsic_templates();
-
-    let ui = blizzard_ui_dir();
-    let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    for (name, toc_path) in &addons {
-        load_addon(&env.loader_env(), toc_path)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env
 }
 
 prefork_full_ui_case! {
@@ -702,6 +676,36 @@ fn calendar_new_event(date: (i32, i32, i32), time: (u32, u32)) -> wow_ui_sim::c_
 
 fn calendar_set_pending(env: &WowLuaEnv, pending: bool) {
     env.state().borrow_mut().calendar_context_policy.action_pending = pending;
+}
+
+prefork_full_ui_case! {
+fn original_calendar_create_keeps_pending_separate_from_day_rows(env: &WowLuaEnv) {
+    calendar_submit_fixture(env);
+    env.state().borrow_mut().calendar_displayed_month = wow_ui_sim::c_api::c_calendar::DisplayedMonth { year: 2026, month: 4 };
+    env.exec(r#"
+        local pendingObserver = CreateFrame('Frame')
+        local observed
+        pendingObserver:RegisterEvent('CALENDAR_ACTION_PENDING')
+        pendingObserver:SetScript('OnEvent',function(_,_,pending) observed = C_Calendar.IsActionPending() == pending end)
+        for _, day in ipairs({19, 23}) do
+            local count = C_Calendar.GetNumDayEvents(0, day)
+            C_Calendar.CreatePlayerEvent()
+            C_Calendar.EventSetDate(4, day, 2026)
+            C_Calendar.EventSetTime(20, 0)
+            C_Calendar.EventSetTitle('Draft '..day)
+            assert(C_Calendar.GetNumDayEvents(0, day) == count)
+            CalendarSubmitAccepted('create')
+            assert(observed and C_Calendar.IsActionPending())
+            assert(C_Calendar.GetNumDayEvents(0, day) == count)
+            assert(CalendarSubmit('create') == 0, 'pending must reject repeat submit')
+            -- An explicit error completion clears pending; success timing is unknown.
+            A_Admin.AdvanceTime(5)
+            C_Calendar.EventSetDate(4, 32, 2026)
+            assert(not C_Calendar.IsActionPending())
+        end
+        pendingObserver:UnregisterAllEvents()
+    "#).unwrap();
+}
 }
 
 prefork_full_ui_case! {

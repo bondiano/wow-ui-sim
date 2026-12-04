@@ -13,7 +13,6 @@ BNGetFOFInfo # not-yet
 BNGetNumFOF # not-yet
 BNRequestFOFInfo # not-yet
 BNRequestInviteFriend # not-yet
-BNSendFriendInvite # not-yet
 BNSendFriendInviteByID # not-yet
 BNSummonFriendByIndex # not-yet
 BNTokenFindName # not-yet
@@ -96,7 +95,6 @@ C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
@@ -109,7 +107,6 @@ C_Club.DestroyTicket # not-yet
 C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
 C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
-C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
 C_Club.GetInvitationCandidates # not-yet
@@ -275,10 +272,7 @@ C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.GetContainerItemPurchaseCurrency # not-yet
 C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
-C_Container.SortBags # not-yet
-C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
@@ -288,7 +282,6 @@ C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
@@ -313,8 +306,6 @@ C_Debug.ToggleDebugCharInfo # not-yet
 C_Debug.ToggleWindDebugMenu # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_EditMode.ConvertLayoutInfoToString # not-yet
-C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
@@ -324,8 +315,6 @@ C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
-C_FriendList.SendWho # not-yet
-C_FriendList.SortWho # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.ApplyConfigs # not-yet
@@ -482,8 +471,6 @@ C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.IsPlayerInGarrison # not-yet
-C_Garrison.IsUsingPartyGarrison # not-yet
-C_Garrison.IsVisitGarrisonAvailable # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
 C_Garrison.PlaceBuilding # not-yet
@@ -694,24 +681,16 @@ C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
-C_ItemUpgrade.GetItemHyperlink # not-yet
-C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
-C_ItemUpgrade.UpgradeItem # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
-C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
 C_LFGList.GetActivityIDForQuestID # not-yet
-C_LFGList.GetActivityInfoExpensive # not-yet
-C_LFGList.GetKeystoneForActivity # not-yet
-C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
 C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
-C_LFGList.SetEntryTitle # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
 C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
@@ -743,7 +722,6 @@ C_Loot.IsLegacyLootModeEnabled # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
-C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
@@ -762,9 +740,7 @@ C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
-C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
-C_PartyInfo.IsDelveInProgress # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
@@ -796,7 +772,6 @@ C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.CreateFrame # intentionally-unsupported: SecureOnly, native secure environment only
@@ -865,7 +840,6 @@ C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
 C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
-C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
@@ -927,25 +901,13 @@ C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
 C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDAppearingInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionDataAtCursor # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitDisplayed # not-yet
-C_Soulbinds.GetConduitHyperlink # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.GetConduitRank # not-yet
-C_Soulbinds.GetConduitSpellID # not-yet
-C_Soulbinds.GetInstalledConduitID # not-yet
-C_Soulbinds.GetNode # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsNodePendingModify # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
-C_Soulbinds.ModifyNode # not-yet
 C_Soulbinds.SelectNode # not-yet
-C_Soulbinds.UnmodifyNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
@@ -961,7 +923,6 @@ C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
-C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -1061,12 +1022,9 @@ C_TradeSkillUI.GetReagentDifficultyText # not-yet
 C_TradeSkillUI.GetReagentSlotStatus # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
-C_TradeSkillUI.GetRecipeLink # not-yet
 C_TradeSkillUI.GetRecraftItems # not-yet
 C_TradeSkillUI.GetSalvagableItemIDs # not-yet
-C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
-C_TradeSkillUI.GetTradeSkillLineForRecipe # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
@@ -1099,14 +1057,8 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetAppearanceSourceDrops # not-yet
-C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
-C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
-C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
-C_TransmogCollection.GetPairedArtifactAppearance # not-yet
-C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
@@ -1155,7 +1107,6 @@ C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
 C_VoiceChat.IsParentalMuted # not-yet
-C_VoiceChat.IsPlayerUsingVoice # not-yet
 C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
@@ -1216,7 +1167,6 @@ CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
 CancelSpellByName # not-yet
-CancelTradeAccept # not-yet
 CancelUnitBuff # not-yet
 CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
@@ -1235,7 +1185,6 @@ ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 ClosestGameObjectPosition # not-yet
-ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
 ConfirmBNRequestInviteFriend # not-yet
@@ -1462,10 +1411,8 @@ GuildInfo # not-yet
 GuildMasterAbsent # not-yet
 GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
-HasFullControl # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
-HasLootSpecializations # not-yet
 HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
@@ -1515,7 +1462,6 @@ ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
-JoinSingleLFG # not-yet
 Kiosk.EnableGodMode # not-yet
 Kiosk.GetCharacterTemplateSetIndex # not-yet
 Kiosk.IsExpired # not-yet
@@ -1529,7 +1475,6 @@ LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LeaveSingleLFG # not-yet
 ListChannelByName # not-yet
 ListChannels # not-yet
 LoadURLIndex # not-yet
@@ -1700,7 +1645,6 @@ SummonRandomCritter # not-yet
 SurrenderArena # not-yet
 SwapRaidSubgroup # not-yet
 TakeInboxTextItem # not-yet
-TakeTaxiNode # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
@@ -1731,10 +1675,8 @@ TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
-UnitCanPetBattle # not-yet
 UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
-UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet

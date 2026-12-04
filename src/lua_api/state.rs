@@ -205,6 +205,8 @@ macro_rules! build_empty_sim_state {
             legacy_gamma: 0.0,
             guild_roster_selection: 0,
             guild_events_enabled: false,
+            guild_news_filters: [true; crate::c_api::c_guild_info::NEWS_FILTER_COUNT],
+            guild_encounter_news_enabled: true,
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
@@ -238,6 +240,8 @@ macro_rules! build_empty_sim_state {
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,
+            console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
+            console_colors: Default::default(),
             tutorial_requests: ::std::vec::Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
@@ -742,6 +746,7 @@ macro_rules! build_empty_sim_state {
             last_sound_name_requested: None,
             cooldown_viewer_cooldowns: Default::default(),
             cooldown_viewer_group_buffs: Vec::new(),
+            cooldown_viewer_layout_data: String::new(),
             cooldown_viewer_availability: Default::default(),
             #[cfg(feature = "spell-classification-queries")]
             spell_classifications: Default::default(),
@@ -1045,7 +1050,7 @@ macro_rules! build_empty_sim_state {
             merchant_repair_capable: false,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
@@ -1354,6 +1359,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
             party_leader_index: None,
+            player_raid_subgroup: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
             #[cfg(feature = "client-retail")]

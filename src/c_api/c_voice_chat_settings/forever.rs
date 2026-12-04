@@ -1,4 +1,4 @@
-//! INFERRED Forever local voice-session controls; no remote voice transport.
+//! INFERRED local voice-session controls; no remote voice transport.
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -22,12 +22,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     for (name, function) in [
         ("GetPushToTalkBinding", get_binding as rilua::RustFn),
         ("SetPushToTalkBinding", set_binding),
-        ("ActivateChannel", activate),
         ("DeactivateChannel", deactivate),
         ("RequestJoinChannelByChannelType", join_by_type),
         ("Login", login),
-        ("BeginLocalCapture", begin_capture),
-        ("EndLocalCapture", end_capture),
         ("ShouldDiscoverChannels", should_discover),
         ("MarkChannelsDiscovered", mark_discovered),
         ("IsSilenced", is_silenced),
@@ -38,8 +35,14 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
+pub(super) fn register_capture(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "ActivateChannel", activate)?;
+    table_set_rust_fn_static(state, namespace, "BeginLocalCapture", begin_capture)?;
+    table_set_rust_fn_static(state, namespace, "EndLocalCapture", end_capture)
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(builder);
     }
     builder

@@ -146,7 +146,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_housing::editor::register_admin(builder)?;
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
@@ -188,6 +188,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::real::performance_metrics::register_admin(builder)?;
     let builder = super::real::performance_observations::register_admin(builder)?;
@@ -213,6 +214,9 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = super::admin_chat_windows::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
+    let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
+    let builder = crate::c_api::c_housing::catalog::register_limits_admin(builder)?;
+    let builder = crate::c_api::c_housing::location::register_name_admin(builder)?;
     let builder = super::real::input_interface::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_zone_story_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_calling_admin(builder)?;
@@ -383,6 +387,7 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_inventory_items(builder)?;
+    let builder = crate::c_api::c_paper_doll_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::inspect_honor::register_admin(builder)?;
     register_admin_social_names(builder)
@@ -483,6 +488,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
+    let builder = crate::c_api::c_pvp::register_admin(builder)?;
     let builder = crate::c_api::c_trade_skill_quality::register_admin(builder)?;
     let builder = crate::c_api::c_store_glue::register_admin(builder)?;
     let builder = crate::c_api::store_public_eligibility::register_admin(builder)?;
@@ -794,28 +800,34 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGuildTabardMetadata",
             crate::c_api::c_guild_info::admin_set_tabard_metadata,
         )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b.set_function(
-        "SetGuildRenameStatus",
-        crate::c_api::c_guild_info::admin_set_guild_rename_status,
+        "SetEncounterGuildNewsEnabled",
+        crate::c_api::c_guild_info::admin_set_encounter_news_enabled,
     )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildEventsEnabled",
-        crate::c_api::c_guild_info::admin_set_guild_events_enabled,
-    )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildReputationEnabled",
-        crate::c_api::c_guild_info::admin_set_guild_reputation_enabled,
-    )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildPreferredPlaySettingsFeatures",
-        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
-    )?;
+    let b = register_modern_guild_basics(b)?;
     b.set_function("SetGuildRanks", set_guild_ranks)?
         .set_function("SetGuildRoster", set_guild_roster)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_modern_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
+    b.set_function(
+        "SetGuildRenameStatus",
+        crate::c_api::c_guild_info::admin_set_guild_rename_status,
+    )?
+    .set_function(
+        "SetGuildEventsEnabled",
+        crate::c_api::c_guild_info::admin_set_guild_events_enabled,
+    )?
+    .set_function(
+        "SetGuildReputationEnabled",
+        crate::c_api::c_guild_info::admin_set_guild_reputation_enabled,
+    )?
+    .set_function(
+        "SetGuildPreferredPlaySettingsFeatures",
+        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
+    )
 }
 
 fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> {

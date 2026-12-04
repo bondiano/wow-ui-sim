@@ -35,6 +35,7 @@ pub mod combat_stats;
 pub mod combo_points;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod configuration_warnings;
+pub(crate) mod console_presentation;
 pub mod container_legacy;
 pub mod cursor_model;
 pub(crate) mod cursor_presentation;
@@ -162,6 +163,7 @@ pub mod loot_specialization;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod lua_time;
 pub(crate) mod macro_getters;
+pub(crate) mod macro_mutations;
 pub mod math_extensions;
 pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
@@ -359,7 +361,7 @@ pub(crate) mod cinematic_summary;
 ))]
 pub(crate) mod set_role_button;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod tabard_vendor;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod world_presence;

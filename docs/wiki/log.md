@@ -1,6 +1,14 @@
+## [2026-12-04] implementation | Virtual gamepad runtime
+
+[Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.
+
 ## [2026-12-03] investigation | Grouped fixtures in production
 
 Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#grouped-fixtures-did-not-run-in-production--2026-12-03) why the grouped-fixture allowlist never reached a batch, why cost isolation defeated it, and why thread-local template registries failed most families.
+
+## [2026-12-03] investigation | Store notices and housing observations
+
+VERIFIED: three original Retail tests reject fixed Lua values and pass with Rust snapshots. [R88h161 evidence boundaries](investigations/store-and-housing-observations.md).
 
 ## [2026-12-03] investigation | Retail visible UI audit 13
 
@@ -4565,3 +4573,4 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.
 
 - 2026-12-02 — Documented Forever class trainer purchases, spellbook slots and the 71139 action-button rank check in [[forever-camelot-spellbook]].
+- 2026-12-03: Record [Forever macro audit 14](investigations/forever-visible-ui-audit14.md) and [console presentation](systems/console-presentation.md) producer boundaries.

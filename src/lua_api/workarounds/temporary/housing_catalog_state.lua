@@ -415,7 +415,6 @@ local __wow_housing_neighborhood_state = {
 }
 
 local __wow_housing_exterior_state = {
-  decorHidden = false,
   selectedExteriorType = 1,
   selectedExteriorTypeName = "Sunspire Cottage",
   selectedSize = Enum.HousingFixtureSize and Enum.HousingFixtureSize.Medium or 3,
@@ -519,7 +518,7 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
   -- PTR/Retail register the R38 server-backed query before this workaround.
   IsShop2Enabled = (C_CatalogShop and rawget(C_CatalogShop, "IsShop2Enabled"))
     or function() return false end,
-  HasNewProducts = function() return false end,
+  HasNewProducts = legacy and function() return false end or nil,
   GetAvailableCategoryIDs = function() return { __wow_housing_all_category_id, 101 } end,
   GetProductIDsForCategory = function(categoryID)
     if categoryID == __wow_housing_all_category_id then
@@ -751,12 +750,11 @@ C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   GetDiscountedMovePrice = function() return 0 end,
   GetMoveCooldownTime = function() return 0 end,
   GetNeighborhoodMapData = function() return {} end,
-  GetNeighborhoodName = function() return "Dawnmeadow" end,
+  GetNeighborhoodName = legacy and function() return "Dawnmeadow" end or nil,
   GetNeighborhoodPlotName = function(plotID) return string.format("Plot %s", tostring(plotID)) end,
   GetPreviousHouseIdentifier = function() return "Sunspire Retreat" end,
   HasPermissionToPurchase = function() return false end,
   InvitePlayerToNeighborhood = __wow_noop,
-  IsNeighborhoodManager = function() return false end,
   IsNeighborhoodOwner = function() return true end,
   IsPlayerInOtherPlayersPlot = function() return false end,
   IsPlotAvailableForPurchase = function() return false end,
@@ -827,25 +825,20 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
   IsAnyDecorAttachedToDoor = function() return true end,
-  IsExteriorDecorHidden = function() return __wow_housing_exterior_state.decorHidden end,
-  SetExteriorDecorHidden = function(decorHidden)
-    __wow_housing_exterior_state.decorHidden = not not decorHidden
-  end,
 })
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
   GetAllFilterTagGroups = function() return {} end,
   GetCartSizeLimit = function() return 20 end,
   GetCatalogEntryRefundTimeStampByRecordID = function() return nil end,
-  GetDecorMaxOwnedCount = function() return 99 end,
-  GetDecorTotalOwnedCount = function() return 2, 0 end,
+  GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
+  GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
   GetFeaturedSmallProducts = function()
     return __wow_housing_copy_featured_small_products()
   end,
   GetMarketInfoForDecor = function(decorID)
     return __wow_housing_copy_market_info(decorID)
   end,
-  HasFeaturedEntries = function() return true end,
   HousingMarketActionAddToCart = function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then

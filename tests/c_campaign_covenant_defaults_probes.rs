@@ -37,11 +37,44 @@ fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
             if C_CovenantSanctumUI.DepositAnima() ~= nil then return "deposit-call" end
             if C_CovenantSanctumUI.EndInteraction() ~= nil then return "end" end
             if #C_CovenantSanctumUI.GetFeatures() ~= 0 then return "features" end
-            if C_CovenantSanctumUI.GetCurrentTalentTreeID() ~= 0 then return "tree" end
             return "ok"
             "#,
         )
         .expect("covenant sanctum defaults should be callable");
 
     assert_eq!(result, "ok");
+    assert_current_tree_default(&env);
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn assert_current_tree_default(env: &WowLuaEnv) {
+    // VERIFIED R88h166: Forever marks the ID absent without a current ID or fallback.
+    // The optional publisher pushes one nil; the interaction lifecycle is UNKNOWN.
+    let (count, tree): (i32, Option<i32>) = env
+        .eval("return select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()), C_CovenantSanctumUI.GetCurrentTalentTreeID()")
+        .unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(tree, if cfg!(feature = "client-wowforever") { None } else { Some(0) });
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[test]
+fn sanctum_current_tree_observes_absence_and_distinct_supplied_ids() {
+    let env = env();
+    env.exec(
+        r#"
+        local function check(expected)
+            assert(select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()) == 1)
+            assert(C_CovenantSanctumUI.GetCurrentTalentTreeID() == expected)
+        end
+        check(nil)
+        A_Admin.SetCurrentGarrisonTalentTree(276)
+        check(276)
+        A_Admin.SetCurrentGarrisonTalentTree(277)
+        check(277)
+        A_Admin.SetCurrentGarrisonTalentTree(nil)
+        check(nil)
+        "#,
+    )
+    .unwrap();
 }

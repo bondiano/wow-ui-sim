@@ -50,7 +50,6 @@ C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
 C_CatalogShop.GetVirtualCurrencyBalance # not-yet: temporary Lua workaround
-C_CatalogShop.HasNewProducts # not-yet: temporary Lua workaround
 C_CatalogShop.IsProductIncludedInAnyBundle # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
@@ -71,7 +70,6 @@ C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
@@ -149,7 +147,6 @@ C_Commentator.GetIndirectSpellID # not-yet
 C_Commentator.GetInstanceInfo # not-yet
 C_Commentator.GetMapInfo # not-yet
 C_Commentator.GetMatchDuration # not-yet
-C_Commentator.GetMode # not-yet
 C_Commentator.GetNumPlayers # not-yet
 C_Commentator.GetOrCreateSeries # not-yet
 C_Commentator.GetPlayerAuraInfo # not-yet
@@ -249,8 +246,6 @@ C_Container.SortAccountBankBags # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
-C_CooldownViewer.GetLayoutData # not-yet
-C_CooldownViewer.SetLayoutData # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
@@ -285,7 +280,6 @@ C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
@@ -295,16 +289,6 @@ C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_ExternalEventURL.LaunchURL # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
-C_GamePad.ApplyConfigs # not-yet
-C_GamePad.ClearLedColor # not-yet
-C_GamePad.DeleteConfig # not-yet
-C_GamePad.GetActiveDeviceID # not-yet
-C_GamePad.GetConfig # not-yet
-C_GamePad.GetLedColor # not-yet
-C_GamePad.SetConfig # not-yet
-C_GamePad.SetLedColor # not-yet
-C_GamePad.SetVibration # not-yet
-C_GamePad.StopVibration # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
@@ -341,7 +325,6 @@ C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
@@ -352,8 +335,6 @@ C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
-C_HouseExterior.IsExteriorDecorHidden # not-yet: temporary Lua workaround
-C_HouseExterior.SetExteriorDecorHidden # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet
@@ -395,11 +376,8 @@ C_HousingBasicMode.RotateHouseExterior # not-yet
 C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorMaxOwnedCount # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorTotalOwnedCount # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HasFeaturedEntries # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
@@ -468,11 +446,9 @@ C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary L
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodManager # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
@@ -953,10 +929,7 @@ ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
-ConsoleGetColorFromType # not-yet: temporary Lua workaround
-ConsoleGetFontHeight # not-yet: temporary Lua workaround
 ConsolePrintAllMatchingCommands # not-yet
-ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
@@ -970,7 +943,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
-GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet

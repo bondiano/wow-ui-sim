@@ -149,6 +149,8 @@ pub struct SimState {
     pub events: EventQueue,
     pub scripts: ScriptRegistry,
     pub console_output: Vec<String>,
+    pub(crate) console_font_height: f64,
+    pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
     pub tutorial_requests: Vec<i32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
@@ -256,6 +258,8 @@ pub struct SimState {
     pub guild_roster_selection: usize,
     /// INFERRED R88fq (native evidence pending): supplied guild-calendar capability; false by default.
     pub guild_events_enabled: bool,
+    pub(crate) guild_news_filters: [bool; crate::c_api::c_guild_info::NEWS_FILTER_COUNT],
+    pub(crate) guild_encounter_news_enabled: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild-reputation capability; false by default.
     pub guild_reputation_enabled: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild locale-change capability.
@@ -945,6 +949,7 @@ pub struct SimState {
         std::collections::BTreeMap<i32, crate::c_api::c_cooldown_viewer::CooldownViewerCooldown>,
     /// EMULATED: no group-buff catalog until supplied by the host.
     pub cooldown_viewer_group_buffs: Vec<crate::c_api::c_cooldown_viewer::GroupBuffItem>,
+    pub cooldown_viewer_layout_data: String,
     /// Explicit supplied availability; independent of cooldown catalog and UI settings.
     pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
     #[cfg(feature = "retail-12-1-0")]
@@ -1278,7 +1283,7 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,
@@ -1644,6 +1649,7 @@ pub struct SimState {
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
     pub party_leader_index: Option<usize>,
+    pub player_raid_subgroup: Option<u8>,
     pub ready_check: ReadyCheckState,
     pub voice_chat: VoiceChatState,
     #[cfg(feature = "client-retail")]

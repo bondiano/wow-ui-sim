@@ -22,7 +22,6 @@ BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
 BuyGuildBankTab # not-yet
 BuyGuildCharter # not-yet
-C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
@@ -60,7 +59,6 @@ C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
 C_CatalogShop.GetVirtualCurrencyBalance # not-yet: temporary Lua workaround
-C_CatalogShop.HasNewProducts # not-yet: temporary Lua workaround
 C_CatalogShop.IsProductIncludedInAnyBundle # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
@@ -83,17 +81,13 @@ C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet
 C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
-C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
-C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -177,7 +171,6 @@ C_Commentator.GetIndirectSpellID # not-yet
 C_Commentator.GetInstanceInfo # not-yet
 C_Commentator.GetMapInfo # not-yet
 C_Commentator.GetMatchDuration # not-yet
-C_Commentator.GetMode # not-yet
 C_Commentator.GetNumPlayers # not-yet
 C_Commentator.GetOrCreateSeries # not-yet
 C_Commentator.GetPlayerAuraInfo # not-yet
@@ -276,8 +269,6 @@ C_Container.SortAccountBankBags # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
-C_CooldownViewer.GetLayoutData # not-yet
-C_CooldownViewer.SetLayoutData # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
@@ -307,7 +298,6 @@ C_Debug.ToggleWindDebugMenu # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
@@ -317,18 +307,7 @@ C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
-C_GamePad.ApplyConfigs # not-yet
-C_GamePad.ClearLedColor # not-yet
-C_GamePad.DeleteConfig # not-yet
-C_GamePad.GetActiveDeviceID # not-yet
-C_GamePad.GetConfig # not-yet
-C_GamePad.GetDeviceMappedState # not-yet
-C_GamePad.GetLedColor # not-yet
-C_GamePad.SetConfig # not-yet
-C_GamePad.SetLedColor # not-yet
-C_GamePad.SetVibration # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
-C_GamePad.StopVibration # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
@@ -508,7 +487,6 @@ C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
@@ -522,8 +500,6 @@ C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
-C_HouseExterior.IsExteriorDecorHidden # not-yet: temporary Lua workaround
-C_HouseExterior.SetExteriorDecorHidden # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet
@@ -566,11 +542,8 @@ C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorMaxOwnedCount # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorTotalOwnedCount # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HasFeaturedEntries # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
@@ -641,11 +614,9 @@ C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workar
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodManager # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
@@ -899,7 +870,6 @@ C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
-C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
@@ -998,7 +968,6 @@ C_Texture.GetTitleIconTexture # not-yet
 C_Texture.IsTitleIconTextureReady # not-yet
 C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
-C_ToyBox.PickupToyBoxItem # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.CancelProfessionRespec # not-yet
 C_TradeSkillUI.CheckRespecNPC # not-yet
@@ -1085,13 +1054,9 @@ C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
 C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
 C_UserFeedback.SubmitBug # not-yet
 C_UserFeedback.SubmitSuggestion # not-yet
-C_VoiceChat.ActivateChannel # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
-C_VoiceChat.BeginLocalCapture # not-yet
 C_VoiceChat.CreateChannel # not-yet
-C_VoiceChat.DeactivateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
-C_VoiceChat.EndLocalCapture # not-yet
 C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
 C_VoiceChat.GetLocalPlayerMemberID # not-yet
 C_VoiceChat.GetMemberGUID # not-yet
@@ -1101,26 +1066,17 @@ C_VoiceChat.GetMemberName # not-yet
 C_VoiceChat.GetMemberVolume # not-yet
 C_VoiceChat.GetPTTButtonPressedState # not-yet
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.GetPushToTalkBinding # not-yet
 C_VoiceChat.IsMemberLocalPlayer # not-yet
 C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
-C_VoiceChat.IsParentalMuted # not-yet
-C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
-C_VoiceChat.Login # not-yet
 C_VoiceChat.Logout # not-yet
-C_VoiceChat.MarkChannelsDiscovered # not-yet
 C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.RequestJoinChannelByChannelType # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
-C_VoiceChat.SetOutputVolume # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
-C_VoiceChat.SetPushToTalkBinding # not-yet
-C_VoiceChat.ShouldDiscoverChannels # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_VoiceChat.ToggleMemberMuted # not-yet
 C_WeeklyRewards.ClaimReward # not-yet
@@ -1192,10 +1148,7 @@ ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
-ConsoleGetColorFromType # not-yet: temporary Lua workaround
-ConsoleGetFontHeight # not-yet: temporary Lua workaround
 ConsolePrintAllMatchingCommands # not-yet
-ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
@@ -1243,7 +1196,6 @@ GetAreaText # not-yet
 GetAvailableLevel # not-yet
 GetAvailableLocales # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
-GetBattlefieldInstanceExpiration # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
@@ -1267,7 +1219,6 @@ GetEquipmentNameFromSpell # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
-GetExpansionForLevel # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFileIDFromPath # not-yet
@@ -1282,7 +1233,6 @@ GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet
 GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
-GetGuildNewsFilters # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRecipeInfoPostQuery # not-yet
@@ -1422,7 +1372,6 @@ IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsCastingGlyph # not-yet
 IsChatAFK # not-yet
-IsChatChannelRaid # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
@@ -1528,7 +1477,6 @@ QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
 RandomRoll # not-yet
-RedockChatWindows # not-yet
 RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
@@ -1540,8 +1488,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
-ResetChatColors # not-yet
-ResetChatWindows # not-yet
 ResetInstances # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
 ResistancePercent # not-yet
@@ -1581,7 +1527,6 @@ SetGuildBankTabInfo # not-yet
 SetGuildBankTabItemWithdraw # not-yet
 SetGuildBankTabPermissions # not-yet
 SetGuildMemberRank # not-yet
-SetGuildNewsFilter # not-yet
 SetGuildRosterSelection # not-yet
 SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
@@ -1643,7 +1588,6 @@ Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
 SurrenderArena # not-yet
-SwapRaidSubgroup # not-yet
 TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet

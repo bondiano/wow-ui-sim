@@ -406,7 +406,7 @@ pub(crate) mod c_swing_timer;
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -424,6 +424,7 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
@@ -435,6 +436,8 @@ pub mod profession_spec_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;
@@ -669,6 +672,8 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 #[cfg(feature = "client-retail")]
 pub(crate) mod item_upgrade_preview;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;

@@ -690,7 +690,8 @@ impl Default for LootMethodState {
     fn default() -> Self {
         Self {
             // Approved Wrath simulator default; see wrath-initial-loot spec.
-            // Other profiles retain their existing initial state.
+            // VERIFIED (R88h166): the solo getter stages Group on Forever
+            // and Personal on Retail. Group formation policy is UNKNOWN.
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
                 crate::client_profile::ClientProfile::WowForever => "group",
@@ -850,6 +851,7 @@ pub struct BattlefieldQueue {
     pub status: BattlefieldStatus,
     pub index: i32,
     pub name: String,
+    pub expiration_deadline: Option<std::time::Duration>,
 }
 
 /// Battlefield-queue status machine. Mirrors retail's

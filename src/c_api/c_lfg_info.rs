@@ -34,6 +34,79 @@ use std::collections::HashSet;
 #[cfg(feature = "client-retail")]
 mod cross_faction_queue;
 
+/// INFERRED: select exactly the requested eligible wing before joining the
+/// existing queue lifecycle. RaidFinder.lua:318 submits category and wing ID.
+#[cfg(feature = "client-retail")]
+pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
+    let (Val::Num(category), Val::Num(id)) = (stack_val(state, 1), stack_val(state, 2)) else {
+        return Err(rilua::runtime_error(
+            "Usage: JoinSingleLFG(LE_LFG_CATEGORY, lfgID)",
+        ));
+    };
+    let (category, id) = (category as i32, id as i32);
+    if !(1..=8).contains(&category) {
+        return Err(rilua::runtime_error("Invalid category"));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let eligible = sim.lfd_dungeons.iter().any(|dungeon| {
+        dungeon.dungeon_id == id
+            && (dungeon.min_level..=dungeon.max_level).contains(&sim.player.level)
+            && single_queue_category_matches(&sim, category, dungeon)
+    });
+    if !eligible || id <= 0 {
+        return Ok(false);
+    }
+    sim.lfg_queued_dungeons
+        .insert(category, std::collections::BTreeSet::from([id]));
+    Ok(true)
+}
+
+/// INFERRED catalog classification: use the same max-player rule as GetRFDungeonInfo.
+/// Other categories need a supplied category entry; no native mapping was recovered.
+#[cfg(feature = "client-retail")]
+fn single_queue_category_matches(
+    sim: &crate::lua_api::SimState,
+    category: i32,
+    dungeon: &crate::lua_api::state_types::LfdDungeonInfo,
+) -> bool {
+    const RAID_FINDER: i32 = 3; // LE_LFG_CATEGORY_RF
+    sim.lfg_queue_entries
+        .iter()
+        .any(|entry| entry.category_id == category && entry.entry_id == dungeon.dungeon_id)
+        || (category == RAID_FINDER && dungeon.max_players > 5)
+}
+
+/// INFERRED: cancel only the selected queue or matching proposal.
+#[cfg(feature = "client-retail")]
+pub(crate) fn leave_single_queue(state: &mut LuaState) -> LuaResult<(bool, bool)> {
+    let category = i32::from_stack(state, 1)?;
+    let id = i32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let removed = sim
+        .lfg_queued_dungeons
+        .get_mut(&category)
+        .is_some_and(|ids| ids.remove(&id));
+    if sim
+        .lfg_queued_dungeons
+        .get(&category)
+        .is_some_and(|ids| ids.is_empty())
+    {
+        sim.lfg_queued_dungeons.remove(&category);
+        sim.lfg_active_categories.remove(&category);
+    }
+    if sim.lfg_active_categories.is_empty() {
+        sim.lfg_queue_pop_due_at = None;
+    }
+    let proposal = sim
+        .lfg_active_proposal
+        .as_ref()
+        .is_some_and(|p| p.category == category && p.dungeon_id == id);
+    if proposal {
+        sim.lfg_active_proposal = None;
+    }
+    Ok((removed, proposal))
+}
+
 // Enum values: Forever 70707 LFGConstantsDocumentation.lua:126–135.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]

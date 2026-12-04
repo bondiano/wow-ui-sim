@@ -35,6 +35,7 @@ pub struct StartupInputs {
     pub should_use_player_bags_in_bank: bool,
     pub viewable_bank_types: Vec<i32>,
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
+    pub pending_bank_sorts: Vec<i32>,
     pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
     pub pvp_season_end_elapsed: Option<f64>,
@@ -47,6 +48,10 @@ pub struct StartupInputs {
     /// Selected provider observation, independent of voice login and connection.
     #[cfg(feature = "client-wowforever")]
     pub active_voice_provider_id: u8,
+    #[cfg(feature = "client-wowforever")]
+    pub preferred_voice_provider_id: u8,
+    #[cfg(feature = "client-wowforever")]
+    pub party_voice_provider_id: Option<u8>,
     #[cfg(feature = "client-wowforever")]
     pub discord_voice_enabled: bool,
 }

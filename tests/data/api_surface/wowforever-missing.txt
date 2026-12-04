@@ -23,7 +23,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.GetItemKeySampleLink # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
@@ -75,8 +74,6 @@ C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
-C_ChatInfo.ResetDefaultZoneChannels # not-yet
-C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.IsConfigPopulated # not-yet
@@ -248,7 +245,6 @@ C_Container.GetContainerItemPurchaseCurrency # not-yet
 C_Container.GetContainerItemPurchaseInfo # not-yet: temporary Lua workaround
 C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
@@ -261,7 +257,6 @@ C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
@@ -537,7 +532,6 @@ C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
 C_KeyBindings.GetTurnStrafeStyle # not-yet
-C_KeyBindings.SetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
@@ -586,7 +580,6 @@ C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
 C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_Loot.GetLootRollDuration # not-yet
 C_Loot.IsLegacyLootModeEnabled # not-yet
 C_LootFrame.TryAutoLoot # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
@@ -617,13 +610,10 @@ C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
-C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
-C_PartyInfo.IsDelveInProgress # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyInfo.SetLootMethod # not-yet
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
 C_PartyPose.GetPartyPoseInfoByMapID # not-yet
@@ -699,7 +689,6 @@ C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
-C_PvP.IsWarModeActive # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
@@ -801,30 +790,18 @@ C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
 C_Soulbinds.CloseUI # not-yet
 C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDAppearingInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
 C_Soulbinds.GetConduitCollectionCount # not-yet
-C_Soulbinds.GetConduitCollectionDataAtCursor # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitDisplayed # not-yet
-C_Soulbinds.GetConduitHyperlink # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.GetConduitRank # not-yet
-C_Soulbinds.GetConduitSpellID # not-yet
-C_Soulbinds.GetInstalledConduitID # not-yet
-C_Soulbinds.GetNode # not-yet
 C_Soulbinds.GetSpecsAssignedToSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_Soulbinds.HasAnyPendingConduits # not-yet
 C_Soulbinds.HasPendingConduitsInSoulbind # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsNodePendingModify # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
-C_Soulbinds.ModifyNode # not-yet
 C_Soulbinds.SelectNode # not-yet
-C_Soulbinds.UnmodifyNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
@@ -840,7 +817,6 @@ C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
-C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -893,7 +869,6 @@ C_TradeSkillUI.GetReagentSlotStatus # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecraftItems # not-yet
 C_TradeSkillUI.GetSalvagableItemIDs # not-yet
-C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
@@ -915,7 +890,6 @@ C_Traits.HasValidInspectData # not-yet
 C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet
-C_Traits.ResetTree # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
@@ -924,14 +898,9 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetAppearanceSourceDrops # not-yet
-C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
-C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
-C_TransmogCollection.GetPairedArtifactAppearance # not-yet
-C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
@@ -942,13 +911,9 @@ C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet
 C_UserFeedback.SubmitBug # not-yet
 C_UserFeedback.SubmitSuggestion # not-yet
-C_VoiceChat.ActivateChannel # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
-C_VoiceChat.BeginLocalCapture # not-yet
 C_VoiceChat.CreateChannel # not-yet
-C_VoiceChat.DeactivateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
-C_VoiceChat.EndLocalCapture # not-yet
 C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
 C_VoiceChat.GetLocalPlayerMemberID # not-yet
 C_VoiceChat.GetMemberGUID # not-yet
@@ -958,29 +923,18 @@ C_VoiceChat.GetMemberName # not-yet
 C_VoiceChat.GetMemberVolume # not-yet
 C_VoiceChat.GetPTTButtonPressedState # not-yet
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.GetPushToTalkBinding # not-yet
 C_VoiceChat.IsMemberLocalPlayer # not-yet
 C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
-C_VoiceChat.IsParentalMuted # not-yet
 C_VoiceChat.IsPlayerUsingVoice # not-yet
-C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
-C_VoiceChat.Login # not-yet
 C_VoiceChat.Logout # not-yet
-C_VoiceChat.MarkChannelsDiscovered # not-yet
 C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.RequestJoinChannelByChannelType # not-yet
-C_VoiceChat.RestoreActiveVoiceProvider # not-yet
-C_VoiceChat.SetActiveVoiceProvider # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
-C_VoiceChat.SetOutputVolume # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
-C_VoiceChat.SetPushToTalkBinding # not-yet
-C_VoiceChat.ShouldDiscoverChannels # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_VoiceChat.ToggleMemberMuted # not-yet
 C_WeeklyRewards.ClaimReward # not-yet
@@ -997,7 +951,6 @@ ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
-ClosestUnitPosition # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround

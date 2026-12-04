@@ -73,18 +73,24 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Container")?;
     register_container_query_methods(state, table_ref)?;
     register_cleanup_and_search_methods(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, table_ref, "SortBags", sort::sort_bags)?;
         table_set_rust_fn_static(state, table_ref, "SortBank", sort::sort_bank)?;
     }
     crate::c_api::container_quest::register(state)?;
+    crate::c_api::container_socketing::register(state, table_ref)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         crate::c_api::container_purchase::register(state)?;
     }
     if has_modern_container_queries() {
         crate::c_api::container_item_queries::register(state)?;
     }
+    register_battle_pay(state, table_ref)?;
+    crate::c_api::container_inventory::register(state)
+}
+
+fn register_battle_pay(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -97,7 +103,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
             crate::c_api::container_purchase::is_battle_pay_item,
         )?;
     }
-    crate::c_api::container_inventory::register(state)
+    Ok(())
 }
 
 /// Retail/PTR and Forever ContainerDocumentation.lua declare the item queries
@@ -110,7 +116,7 @@ pub(crate) fn has_modern_container_queries() -> bool {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod sort;
 
 type ContainerScriptFn = fn(&mut LuaState) -> LuaResult<u32>;

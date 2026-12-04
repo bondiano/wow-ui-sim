@@ -87,6 +87,8 @@ pub struct MouseButtons {
     pub middle: bool,
     pub button4: bool,
     pub button5: bool,
+    /// Current click-script button number, independent of physical down state.
+    pub script_button: Option<u8>,
 }
 
 impl MouseButtons {
@@ -429,10 +431,12 @@ pub struct VoiceChannel {
 #[derive(Debug, Clone)]
 pub struct VoiceChatState {
     /// Supplied voice-service login state; independent of connection and readiness.
+    /// INFERRED R88eb: no initial voice login session.
     pub logged_in: bool,
     /// Host-supplied settings-access observation; None is unknown, not denied.
     pub can_access_settings: Option<bool>,
     /// Supplied device catalogs; None answers the documented nil result.
+    /// Initial system default is inferred (docs/specs/voice-audio-devices.md).
     pub input_devices: Option<Vec<VoiceAudioDevice>>,
     pub output_devices: Option<Vec<VoiceAudioDevice>>,
     pub microphone_volume: f32,
@@ -483,29 +487,15 @@ pub struct VoiceChatState {
     pub remote_tts_voices: Vec<(i32, String)>,
     /// Local host TTS voice catalogue; empty until explicitly supplied.
     pub local_tts_voices: Vec<(i32, String)>,
+    /// Host voice capture, key binding and channel discovery state.
+    pub forever_session: crate::c_api::VoiceSession,
 }
 
 impl Default for VoiceChatState {
     fn default() -> Self {
         Self {
-            // INFERRED (R88eb (native evidence pending)): the simulator has no
-            // voice login session, so its supplied initial state is logged out.
             logged_in: false,
-            // Native evidence (PTR 12.1.7, Retail 12.1.5, Forever 1.60.1): the
-            // query is the AND of voice-service readiness state and returns false
-            // until the service reaches ready. The simulator has no voice service,
-            // so false is the stable observation. Mists/Era/Anniversary share the
-            // pinned Audio.lua polling loop (:549) but have no binary evidence.
-            can_access_settings: match crate::client_profile::ACTIVE {
-                crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::WowForever
-                | crate::client_profile::ClientProfile::Mists
-                | crate::client_profile::ClientProfile::Era
-                | crate::client_profile::ClientProfile::Anniversary => Some(false),
-                crate::client_profile::ClientProfile::Wrath => None,
-            },
-            // Best-guess selected system default (docs/specs/voice-audio-devices.md).
+            can_access_settings: initial_voice_settings_access(),
             input_devices: Some(vec![VoiceAudioDevice::system_default()]),
             output_devices: Some(vec![VoiceAudioDevice::system_default()]),
             microphone_volume: 1.0,
@@ -513,7 +503,6 @@ impl Default for VoiceChatState {
             muted: false,
             deafened: false,
             headset_mode: false,
-            // INFERRED Forever offline scenario: no remote voice service exists.
             enabled: !cfg!(feature = "client-wowforever"),
             using: false,
             connecting: false,
@@ -522,8 +511,6 @@ impl Default for VoiceChatState {
             is_transcribing: false,
             is_speak_for_me_active: false,
             channels: seeded_voice_channels(),
-            // No active voice channel: a client that is not in one shows the
-            // speaker icon on the chat channel button, and IsLoggedIn answers nil.
             active_channel_id: None,
             connection_status: 2,
             master_volume_scale: 1.0,
@@ -533,7 +520,19 @@ impl Default for VoiceChatState {
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
             local_tts_voices: Vec::new(),
+            forever_session: Default::default(),
         }
+    }
+}
+
+/// Native evidence (PTR 12.1.7, Retail 12.1.5, Forever 1.60.1): settings access
+/// requires voice-service readiness. Mists/Era/Anniversary share the Audio.lua
+/// polling loop but have no binary evidence.
+fn initial_voice_settings_access() -> Option<bool> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Wrath => None,
+        _ => Some(false),
     }
 }
 
@@ -684,7 +683,6 @@ pub struct LootMethodState {
     pub raid_master_index: i32,
     pub threshold: i32,
     /// Explicit loot opt-out selection; unsupplied means not opted out.
-    #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
     pub opt_out: bool,
 }
 
@@ -695,6 +693,7 @@ impl Default for LootMethodState {
             // Other profiles retain their existing initial state.
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
+                crate::client_profile::ClientProfile::WowForever => "group",
                 _ => "personalloot",
             }
             .into(),
@@ -703,7 +702,6 @@ impl Default for LootMethodState {
             // Wrath: approved temporary Uncommon fixture, not native parity.
             // Retire this fixture when native group loot threshold state is modeled.
             threshold: 2,
-            #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
             opt_out: false,
         }
     }
@@ -832,6 +830,14 @@ pub struct ChatChannel {
     pub announcements: bool,
     /// Optional host-supplied `Enum.ChatChannelType` for a group display row.
     pub display_group_type: Option<i32>,
+    /// R88h137: the joined triple is disabled only when this state equals 1.
+    pub joined_state: i32,
+    /// Explicit display-count observation: Some(None) is nil, Some(Some(0)) is zero.
+    pub display_count_override: Option<Option<u32>>,
+    /// Full-width member-count observation; separate from the display-row count.
+    pub roster_count_override: Option<u64>,
+    /// Host-supplied aliases for the native name lookup.
+    pub name_aliases: Vec<String>,
 }
 
 /// Battlefield / arena / LFG queue state. A single slot models the

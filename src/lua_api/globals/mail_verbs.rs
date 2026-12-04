@@ -198,8 +198,20 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CloseInbox()` — fire `MAIL_CLOSED`. The inbox itself is not cleared.
 fn close_inbox(state: &mut LuaState) -> LuaResult<u32> {
+    cancel_opening_all_mail(state)?;
     push_event(state, "MAIL_CLOSED")?;
     Ok(0)
+}
+
+fn cancel_opening_all_mail(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return Ok(());
+    }
+    let opening = std::mem::take(&mut borrow_state_mut(state)?.player.opening_all_mail);
+    if opening {
+        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
+    }
+    Ok(())
 }
 
 fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
@@ -246,6 +258,7 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        cancel_opening_all_mail(state)?;
         clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
         return Ok(0);
     }

@@ -27,8 +27,6 @@ C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
-C_Bank.AutoDepositItemsIntoBank # not-yet
-C_Bank.BankBagTypeAndIDToInvSlot # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: capture the service-selected character or no target for a title friend with multiple game accounts
@@ -67,10 +65,8 @@ C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
@@ -238,13 +234,7 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.GetContainerItemPurchaseCurrency # not-yet
-C_Container.GetContainerItemPurchaseInfo # not-yet: temporary Lua workaround
-C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SortAccountBankBags # not-yet
-C_Container.SortBankBags # not-yet
-C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
@@ -274,11 +264,8 @@ C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
-C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_EditMode.ConvertLayoutInfoToString # not-yet
-C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -321,16 +308,11 @@ C_Garrison.RushHealFollower # not-yet
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
 C_GenericWidgetDisplay.Acknowledge # not-yet
 C_GenericWidgetDisplay.Close # not-yet
-C_GossipInfo.RefreshOptions # not-yet
-C_GossipInfo.SelectOption # not-yet
-C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestRenameNameCheck # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -462,21 +444,13 @@ C_IslandsQueue.QueueForIsland # not-yet
 C_IslandsQueue.RequestPreloadRewardData # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
-C_Item.CanBeRefunded # not-yet
-C_Item.CanScrapItem # not-yet
-C_Item.CanViewItemPowers # not-yet
 C_Item.ConfirmDeleteItem # not-yet
-C_Item.DeleteItem # not-yet
-C_Item.DoesItemMatchBonusTreeReplacement # not-yet
 C_Item.DoesItemMatchSpellItemCondition # not-yet
-C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
-C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
-C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
@@ -486,10 +460,6 @@ C_Item.GetLimitedCurrencyItemInfo # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
-C_Item.IsItemCorrupted # not-yet
-C_Item.IsItemCorruptionRelated # not-yet
-C_Item.IsItemCorruptionResistant # not-yet
-C_Item.IsItemSpecificToPlayerClass # not-yet
 C_Item.ReplaceEnchant # not-yet
 C_Item.ReplaceTradeEnchant # not-yet
 C_Item.ReplaceTradeskillEnchant # not-yet
@@ -557,13 +527,11 @@ C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Loot.IsLegacyLootModeEnabled # not-yet
-C_LootFrame.TryAutoLoot # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
-C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
@@ -648,7 +616,6 @@ C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
 C_PvP.CanToggleWarMode # not-yet
 C_PvP.CanToggleWarModeInArea # not-yet
-C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetArenaRewards # not-yet
 C_PvP.GetAssignedSpecForBattlefieldQueue # not-yet
@@ -664,7 +631,6 @@ C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
@@ -673,13 +639,8 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestLog.AddWorldQuestWatch # not-yet
 C_QuestLog.GetActivePreyQuest # not-yet
-C_QuestLog.GetDistanceSqToQuest # not-yet
-C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
-C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
-C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RecentAllies.SetRecentAllyPinned # not-yet
@@ -699,8 +660,6 @@ C_RemixArtifactUI.GetCurrItemSpecIndex # not-yet
 C_RemixArtifactUI.GetCurrTraitTreeID # not-yet
 C_RemixArtifactUI.ItemInSlotIsRemixArtifact # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.GetMajorCategoriesForReportType # not-yet
-C_ReportSystem.GetMajorCategoryString # not-yet
 C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
 C_ReportSystem.GetMinorCategoryString # not-yet
 C_ReportSystem.ReportServerLag # not-yet
@@ -714,7 +673,6 @@ C_RestrictedActions.InCombatLockdown # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
 C_ScrappingMachineUI.GetScrapSpellID # not-yet
-C_ScrappingMachineUI.GetScrappingMachineName # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
@@ -787,7 +745,6 @@ C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.CancelItemTempEnchantment # not-yet
-C_Spell.CancelSpellByID # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
@@ -813,9 +770,6 @@ C_StableInfo.PickupStablePet # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
-C_TaskQuest.GetQuestZoneID # not-yet
-C_TaskQuest.GetThreatQuests # not-yet
-C_TaskQuest.RequestPreloadRewardData # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -937,7 +891,6 @@ DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
-GetAvailableLocales # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
@@ -980,13 +933,11 @@ OutageDetected # not-yet
 PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet
-RandomRoll # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 ResetInstances # not-yet
 ResistancePercent # not-yet
-RespondInstanceLock # not-yet
 RestartGx # not-yet
 RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet
@@ -1010,17 +961,14 @@ SetUnitCursorTexture # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 SitStandOrDescendStart # not-yet
-StartAttack # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastEnemy # not-yet
 TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
 TargetNearestFriendPlayer # not-yet
-TargetNearestPartyMember # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
@@ -1046,5 +994,4 @@ UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet
 UnitSpellTargetName # not-yet
-UpdateWindow # not-yet
 secretunwrap # not-yet

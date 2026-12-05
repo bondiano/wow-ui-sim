@@ -154,6 +154,7 @@ fn delete_mail(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         st.player.inbox.remove(zero_based);
+        st.player.refresh_pending_mail_senders();
         true
     };
     if removed {
@@ -220,12 +221,19 @@ fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    let (Some(mail_index), Some(attachment_index)) = (
-        stack_i32(state, 1).and_then(inbox_index),
-        stack_i32(state, 2).and_then(inbox_index),
-    ) else {
+    let mail_index = stack_i32(state, 1).ok_or_else(|| {
+        rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
+    })?;
+    // VERIFIED (R88h174): nil, nonnumeric and zero select the first occupied slot.
+    // The simulator stores only occupied slots; its first slot is always index 0.
+    let attachment = stack_i32(state, 2).unwrap_or(0);
+    if !(0..=16).contains(&attachment) {
+        return Ok(0);
+    }
+    let Some(mail_index) = inbox_index(mail_index) else {
         return Ok(0);
     };
+    let attachment_index = (attachment.max(1) - 1) as usize;
     request_claim(
         state,
         mail_index,

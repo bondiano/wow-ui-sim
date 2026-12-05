@@ -290,6 +290,7 @@ pub struct PlayerState {
     /// Wrath/Forever target owning the last combo input; unused on player-pool profiles.
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
+    pub afk_message: Option<String>,
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,
@@ -310,6 +311,7 @@ pub struct PlayerState {
     pub inbox: Vec<MailMessage>,
     /// Claim waiting for the mailbox response tick.
     pub(crate) pending_inbox_claim: Option<InboxClaim>,
+    pub(crate) pending_mail_senders: [Option<String>; 3],
     /// Supplied stationery catalog; empty by simulator scenario default.
     pub stationery_catalog: Vec<MailStationery>,
     /// Selected zero-based catalog index for this session.
@@ -380,7 +382,20 @@ impl PlayerState {
         self.next_mail_id = id.checked_add(1).expect("mail identifiers exhausted");
         mail.id = id;
         self.inbox.push(mail);
+        self.refresh_pending_mail_senders();
         id
+    }
+
+    pub(crate) fn refresh_pending_mail_senders(&mut self) {
+        // INFERRED simulator producer: newest unread arrivals first. Do not
+        // deduplicate in the getter or infer native producer policy from this.
+        let mut senders = self
+            .inbox
+            .iter()
+            .rev()
+            .filter(|mail| !mail.was_read && !mail.sender.is_empty());
+        self.pending_mail_senders =
+            std::array::from_fn(|_| senders.next().map(|mail| mail.sender.clone()));
     }
 
     /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
@@ -543,6 +558,16 @@ pub struct WorldState {
     pub instance_name: String,
     pub instance_type: String,
     pub instance_difficulty: i32,
+    #[cfg(feature = "client-retail")]
+    pub selected_dungeon_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub selected_raid_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub selected_legacy_raid_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub instance_reset_requests: u64,
+    #[cfg(feature = "client-retail")]
+    pub last_toy_use_request: Option<u32>,
     pub instance_max_players: i32,
     pub in_instance: bool,
     /// Difficulty display string (e.g. "Normal", "Heroic", "Mythic").
@@ -589,6 +614,8 @@ pub struct WorldState {
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
     pub guild_name: Option<String>,
+    /// Proposed name of the locally purchased guild charter.
+    pub guild_charter_name: Option<String>,
     pub guild_rank: Option<String>,
     pub guild_num_members: i32,
     pub guild_perks: Vec<GuildPerk>,

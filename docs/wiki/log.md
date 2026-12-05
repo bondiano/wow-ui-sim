@@ -1,6 +1,27 @@
+## [2026-12-04] investigation | Forever visible UI audit 18
+
+Recorded the original producer boundaries and R88h174 evidence in [[forever-visible-ui-audit18]].
+
+## [2026-12-04] implementation | Retail task and gossip option inputs
+
+Recorded the original mixed-choice currency ordinal, gossip option addressing and request/reply boundaries in [[consumer-selection-and-red-proof]].
+
+## [2026-12-04] investigation | Retail visible UI audit 18
+
+Recorded the twelve original consumer routes and the R88h171 evidence boundaries in [[retail-visible-ui-audit18]].
+## [2026-12-04] implementation | Bank and merchant inventory producers
+
+[Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the R88h168 bank-slot evidence, selected consumers, and the limits of simulated settlement.
+## [2026-12-04] investigation | Forever visible UI audit 17
+
+[Combat Log history](systems/combat-log-history.md), [hostile target selection](../specs/target-selection-history.md), and [Edit Mode layout sharing](../specs/edit-mode-layout-sharing.md) record the simulator model changes and the R88h169 native evidence boundaries.
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.
+## [2026-12-04] investigation | Retail visible UI audit 17
+
+Recorded the ranked producer boundaries and the verified initial chat routing failure in [[retail-visible-ui-audit17]].
 
 ## [2026-12-03] investigation | Grouped fixtures in production
 

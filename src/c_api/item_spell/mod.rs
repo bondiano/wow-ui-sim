@@ -2,6 +2,8 @@ mod c_container;
 mod c_currency;
 #[cfg(feature = "merchant-purchases")]
 pub(crate) use c_currency::build_currency_link;
+#[cfg(feature = "client-retail")]
+pub(crate) use c_currency::set_history;
 mod c_equipment_set;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use c_equipment_set::use_equipment_set_by_id;
@@ -28,6 +30,8 @@ mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
 mod item_use_confirm;
+#[cfg(feature = "retail-12-1-0")]
+pub(crate) mod spell_item_condition;
 
 use super::c_spell;
 use super::c_spell_book;

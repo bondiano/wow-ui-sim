@@ -21,8 +21,8 @@ import tomllib
 LIVE_RECEIPT_DAYS = 7
 TARGET_ROOT = Path("/home/osso/.cache/wow-ui-sim-targets")
 SOURCE_ROOT = Path("/home/osso/.cache/wow-ui-sim-srcmount")
-# Slot 2 is retired; slots 0, 1 and 3 are general, and slot 4 is tooltip-dedicated.
-SLOTS = (0, 1, 3, 4)
+# Slots 2 (2026-10-27) and 4 (2026-12-04) are retired; slots 0, 1 and 3 remain.
+SLOTS = (0, 1, 3)
 CAPACITY = "/home/osso/.worktrees/logs/capacity.sh"
 LIBRARY_SUFFIXES = {".rlib", ".rmeta", ".so", ".a", ".dll", ".dylib"}
 # Cargo stdout/stderr is the warning-proof record; journald cannot preserve it.
@@ -273,6 +273,41 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
     return result
 
 
+# Shared-host limits requested by world-of-osso after global OOM kills (2026-12-04).
+MAX_CONCURRENT_COMPILES = 2
+MIN_MEM_AVAILABLE_BYTES = 12 * 1024**3
+
+
+def compiling_slots():
+    slots = set()
+    for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            argv = cmdline.read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if argv and argv[0].endswith(b"rustc"):
+            found = re.search(rb"wow-ui-sim-targets/slot-(\d+)", b" ".join(argv))
+            if found:
+                slots.add(int(found.group(1)))
+    return slots
+
+
+def mem_available_bytes():
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise ValueError("MemAvailable missing from /proc/meminfo")
+
+
+def check_host_memory(slot):
+    others = compiling_slots() - {slot}
+    if len(others) >= MAX_CONCURRENT_COMPILES:
+        raise ValueError(f"capacity refused: {len(others)} slot compiles running {sorted(others)}")
+    available = mem_available_bytes()
+    if available < MIN_MEM_AVAILABLE_BYTES:
+        raise ValueError(f"capacity refused: MemAvailable {available >> 20} MiB < 12 GiB")
+
+
 def check_capacity(capacity_id):
     # Starvation floor: capacity.sh admits one slot build past the CPU cap while none is compiling.
     env = dict(os.environ, CAPACITY_ID=capacity_id,
@@ -294,7 +329,7 @@ def build_argv(slot, worktree, unit, cargo):
         f"--unit={unit}", "--slice=agents.slice",
         "--property=MemoryMax=9G", "--property=MemorySwapMax=0",
         "--property=CPUAccounting=yes",
-        "--setenv=CARGO_INCREMENTAL=1", "--setenv=RUSTC_WRAPPER=",
+        "--setenv=CARGO_INCREMENTAL=0", "--setenv=RUSTC_WRAPPER=",
         f"--setenv=CARGO_TARGET_DIR={target}",
         f"--property=BindPaths={worktree}:{mount}",
         f"--working-directory={mount}", "--", *cargo,
@@ -1320,6 +1355,7 @@ def main(argv=None):
     worktree = args.worktree.resolve()
     target = TARGET_ROOT / f"slot-{args.slot}"
     check_owner(target, args.owner)
+    check_host_memory(int(args.slot))
     check_capacity(args.capacity_id)
     check_owner(target, args.owner)
     (SOURCE_ROOT / f"slot-{args.slot}").mkdir(parents=True, exist_ok=True)

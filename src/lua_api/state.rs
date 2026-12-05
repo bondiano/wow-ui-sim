@@ -216,6 +216,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_rewards: Vec::new(),
             guild_rename_status: None,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_rename_checked_name: None,
             pending_guild_rename_status: Default::default(),
             runeforge_interaction: Default::default(),
             restriction_report_active: false,
@@ -319,6 +321,8 @@ macro_rules! build_empty_sim_state {
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -363,6 +367,7 @@ macro_rules! build_empty_sim_state {
             fog_of_war_frames: $collections.fog_of_war_frames,
             unit_position_frames: $collections.unit_position_frames,
             report_player_eligible: false,
+            report_major_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
@@ -460,6 +465,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             available_brawl: None,
             azerite_item: None,
+            scrapping_machine_name: String::new(),
+            owned_item_context: Default::default(),
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
@@ -721,6 +728,7 @@ macro_rules! build_empty_sim_state {
             unit_guid_overrides: HashMap::new(),
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
+            previous_hostile_guid: None,
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
@@ -950,6 +958,8 @@ macro_rules! build_empty_sim_state {
             lfg_queue_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_lock_states: Vec::new(),
+            group_finder_access: None,
+            dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
             lfg_expand_prompt: None,
@@ -1274,6 +1284,7 @@ macro_rules! build_empty_sim_state {
             scenario: ScenarioState::default(),
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
+            resurrection_blocked: false,
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
@@ -1316,7 +1327,7 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
-            chat_windows: ::std::collections::HashMap::new(),
+            chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
             pending_duel: None,
@@ -1436,6 +1447,7 @@ macro_rules! build_empty_sim_state {
             debug_borders: false,
             debug_anchors: false,
             simulator_exit_requested: false,
+            pending_window_mode: None,
         }
     }};
 }

@@ -8,6 +8,9 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod emotes;
+
 // Forever 70707 ChatInfoDocumentation.lua:292.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
@@ -20,7 +23,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::chat_channel_settings::register(state, namespace)?;
+    {
+        super::chat_channel_settings::register(state, namespace)?;
+        emotes::register(state, namespace)?;
+    }
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
@@ -59,7 +65,44 @@ fn register_chat_channel_roster(
         namespace,
         "IsValidCombatFilterName",
         valid_combat_filter_name,
+    )?;
+    // ChatInfoDocumentation.lua:348 in both pinned profiles.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsChatLineCensored",
+        is_chat_line_censored,
     )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let line = i64::from_stack(state, 1)?;
+    let censored = borrow_state(state)?.censored_chat_lines.contains(&line);
+    state.push(Val::Bool(censored));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_censorship_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetChatLineCensored", set_chat_line_censored)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let line = i64::from_stack(state, 1)?;
+    let censored = bool::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if censored {
+        sim.censored_chat_lines.insert(line);
+    } else {
+        sim.censored_chat_lines.remove(&line);
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

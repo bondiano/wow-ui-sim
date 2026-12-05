@@ -52,6 +52,7 @@ mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
+pub(crate) mod guild_charter;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
 #[cfg(any(
@@ -123,6 +124,7 @@ pub(crate) mod reincarnation;
 pub(crate) mod scripted_animations;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod specialization_system;
+pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;
 pub(crate) mod tooltip_power_catalog_data;
 pub mod trainer_service;
@@ -317,7 +319,7 @@ pub mod c_lfg_list_search;
 mod c_limited_input;
 pub(crate) mod c_log;
 pub mod c_login;
-mod c_loot;
+pub(crate) mod c_loot;
 pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
@@ -396,7 +398,7 @@ pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_quest_session;
-mod c_scrapping_machine;
+pub(crate) mod c_scrapping_machine;
 pub mod c_shared_character_services;
 pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
@@ -414,6 +416,7 @@ pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
 pub mod container_purchase;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;
@@ -424,6 +427,8 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+#[cfg(feature = "client-retail")]
+pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;

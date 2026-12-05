@@ -101,6 +101,7 @@ impl Character {
         sim.player.money = self.money;
         sim.trainer.trained_class_spells = self.trained_class_spells;
         sim.player.inbox = self.inbox;
+        sim.player.refresh_pending_mail_senders();
         sim.player.next_mail_id = self.next_mail_id;
         sim.player.send_mail_items = self.draft_items;
         sim.player.send_mail_money = self.draft_money;

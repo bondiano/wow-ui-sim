@@ -96,15 +96,20 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Record an accepted use of the item at a container slot.
 pub(crate) fn submit_container_use(sim: &mut SimState, bag: i32, slot: i32) {
+    try_submit_container_use(sim, bag, slot);
+}
+
+pub(crate) fn try_submit_container_use(sim: &mut SimState, bag: i32, slot: i32) -> bool {
     let Some((item_id, count)) = sim.get_bag_item(bag, slot) else {
-        return;
+        return false;
     };
     if count <= 0 || !sim.container_actions.usable_items.contains(&item_id) {
-        return;
+        return false;
     }
     sim.container_actions
         .use_requests
         .push(ContainerUseRequest { bag, slot, item_id });
+    true
 }
 
 fn read_slot_argument(state: &LuaState, index: i32) -> Option<i32> {
@@ -137,6 +142,22 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
         cursor_model::clear(state)?;
     }
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn restore_cursor_to_empty_bag_slot(
+    state: &mut LuaState,
+    bag: i32,
+    slot: i32,
+) -> LuaResult<bool> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.bag_items.contains_key(&(bag, slot)) || read_cursor_bag_item(&sim).is_none() {
+            return Ok(false);
+        }
+        swap_bag_slot_and_cursor(&mut sim, bag, slot);
+    }
+    Ok(true)
 }
 
 fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, Option<BagItem>) {

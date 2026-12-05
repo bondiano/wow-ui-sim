@@ -14,6 +14,9 @@
 //! the corpse. INFERRED R88g9 (native evidence pending): a supplied position also
 //! marks the corpse as available, the same flag `RetrieveCorpse` clears.
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod graveyards;
+
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -42,6 +45,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         let namespace = ensure_namespace(state, "C_DeathInfo")?;
         table_set_rust_fn_static(state, namespace, "GetSelfResurrectOptions", query_options)?;
     }
+    register_self_resurrection_actions(state)?;
+    register_corpse_query(state)
+}
+
+fn register_corpse_query(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(
         ACTIVE,
         ClientProfile::Retail
@@ -52,6 +60,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    graveyards::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -60,13 +70,25 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+fn register_self_resurrection_actions(state: &mut LuaState) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    let namespace = ensure_namespace(state, "C_DeathInfo")?;
+    table_set_rust_fn_static(state, namespace, "UseSelfResurrectOption", use_option)?;
+    table_set_rust_fn_static(state, state.global, "CannotBeResurrected", cannot_resurrect)
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = graveyards::register_admin(builder)?;
     builder
         .set_function("AddSelfResurrectOption", add_option)?
         .set_function("ClearSelfResurrectOptions", |state| {
             borrow_state_mut(state)?.self_resurrect_options.clear();
             Ok(0)
         })?
+        .set_function("SetResurrectionBlocked", set_resurrection_blocked)?
         .set_function("SetCorpseMapPosition", set_corpse_map_position)?
         .set_function("ClearCorpse", clear_corpse)
 }
@@ -106,6 +128,48 @@ fn add_option(state: &mut LuaState) -> LuaResult<u32> {
     };
     borrow_state_mut(state)?.self_resurrect_options.push(option);
     Ok(0)
+}
+
+fn set_resurrection_blocked(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.resurrection_blocked = bool::from_stack(state, 1)?;
+    Ok(0)
+}
+
+fn cannot_resurrect(state: &mut LuaState) -> LuaResult<u32> {
+    let blocked = borrow_state(state)?.resurrection_blocked;
+    state.push(Val::Bool(blocked));
+    Ok(1)
+}
+
+fn use_option(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = i32::from_stack(state, 1)?;
+    let id = i32::from_stack(state, 2)?;
+    let revived = revive_with_option(&mut *borrow_state_mut(state)?, kind, id);
+    if revived {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "PLAYER_ALIVE",
+            &[],
+        )?;
+    }
+    Ok(0)
+}
+
+fn revive_with_option(sim: &mut crate::lua_api::SimState, kind: i32, id: i32) -> bool {
+    if sim.player.health > 0 || sim.resurrection_blocked {
+        return false;
+    }
+    let option = sim
+        .self_resurrect_options
+        .iter_mut()
+        .find(|option| option.option_type == kind && option.id == id && option.can_use);
+    let Some(option) = option else { return false };
+    if option.is_limited {
+        option.can_use = false;
+    }
+    sim.player.health = sim.player.health_max;
+    sim.release_timer = None;
+    true
 }
 
 fn query_options(state: &mut LuaState) -> LuaResult<u32> {

@@ -232,6 +232,9 @@ pub struct SimState {
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_messaging_lockdown: bool,
+    /// INFERRED host censorship observations keyed by the original chat line ID.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) censored_chat_lines: HashSet<i64>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
@@ -272,6 +275,8 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) guild_rename_checked_name: Option<String>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
     pub runeforge_interaction: crate::c_api::c_legendary_crafting::RuneforgeInteraction,
@@ -366,6 +371,7 @@ pub struct SimState {
     pub unit_position_frames: HashMap<u64, UnitPositionFrameState>,
     /// Scenario-supplied reporting eligibility; no target or account policy inference.
     pub report_player_eligible: bool,
+    pub report_major_categories: HashMap<u32, Vec<u32>>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -855,6 +861,7 @@ pub struct SimState {
     /// Host-supplied GUIDs owned or controlled by the player.
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
+    pub(crate) previous_hostile_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
     /// Explicit host NPC-follower identities for player-style display.
     /// INFERRED: no followers until host input; does not change human identity.
@@ -1161,6 +1168,8 @@ pub struct SimState {
     pub lfg_queue_entries: Vec<crate::lua_api::state_types::collections::LfgQueueEntry>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_lock_states: Vec<crate::lua_api::state_types::collections::LfgLockState>,
+    pub(crate) group_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
+    pub(crate) dungeon_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub lfg_active_categories: std::collections::HashSet<i32>,
     pub lfg_queued_dungeons: std::collections::HashMap<i32, std::collections::BTreeSet<i32>>,
     /// Host-supplied expand-search prompt key and opaque data.
@@ -1565,6 +1574,7 @@ pub struct SimState {
     pub death_recaps: Vec<DeathRecapEntry>,
     /// Host-supplied `C_DeathInfo.GetSelfResurrectOptions` records.
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,
+    pub resurrection_blocked: bool,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
     #[cfg(not(feature = "client-wowforever"))]
@@ -1721,6 +1731,9 @@ pub struct SimState {
     pub item_use_power_bar_id: Option<u32>,
     /// Owned identity of the item awaiting a use confirmation (WM44-C).
     pub pending_item_use: Option<u64>,
+    pub scrapping_machine_name: String,
+    pub owned_item_context:
+        HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,
     pub equippable_items: ::std::collections::HashSet<u32>,
     pub consumable_items: ::std::collections::HashSet<u32>,
@@ -1745,6 +1758,7 @@ pub struct SimState {
     pub debug_borders: bool,
     pub debug_anchors: bool,
     pub simulator_exit_requested: bool,
+    pub pending_window_mode: Option<crate::lua_api::globals::real::window_mode::WindowMode>,
     pub ui_reload_requested: bool,
     pub(crate) session_lifecycle: super::super::env_lifecycle::SessionLifecycle,
     pub(crate) addon_initialization_failures: HashMap<String, String>,

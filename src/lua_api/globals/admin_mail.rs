@@ -229,7 +229,9 @@ fn invoice_integer<T: TryFrom<u64>>(
 }
 
 pub(super) fn clear_inbox(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.player.inbox.clear();
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.inbox.clear();
+    sim.player.refresh_pending_mail_senders();
     Ok(0)
 }
 
@@ -244,5 +246,6 @@ pub(super) fn set_inbox_count(state: &mut LuaState) -> LuaResult<u32> {
         st.player
             .deliver_inbox_mail(MailMessage::new(sender, subject, body, 0, Vec::new()));
     }
+    st.player.refresh_pending_mail_senders();
     Ok(0)
 }

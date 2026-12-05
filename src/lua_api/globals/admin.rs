@@ -214,6 +214,8 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_censorship_admin(builder)?;
+    let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
+    let builder = crate::c_api::retained_chat_lines::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
     let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
@@ -437,7 +439,7 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
     crate::c_api::reputation_admin::register_admin(builder)
 }

@@ -17,7 +17,7 @@
 
 - Proof receipts live in `~/.local/state/wow-ui-sim` and are untracked. Never commit evidence trees such as `data/patch-api/evidence` or `data/test-perf/evidence`; `.gitignore` rejects both. A manifest that must cite removed evidence uses a `git:<commit>:<path>` reference.
 
-- Reuse the canonical `target/` by default. Alternate `CARGO_TARGET_DIR` caches are limited to three reusable slots: `~/.cache/wow-ui-sim-targets/slot-{0,1,3}` (slot 2 retired 2026-10-27, slot 4 retired 2026-12-04). Never create per-task, per-revision, or per-worktree target directories. Slot builds must use `scripts/slot-build.py`, which sets `CARGO_INCREMENTAL=0` (user decision 2026-12-04: lanes discarded the incremental cache after each compile, so it cost about 4 GiB per slot without reuse). The launcher prunes owned slots above a configurable cap; see [slot limits and usage](docs/remote-builds.md#local-slot-builds). Check active use before reassigning or pruning a slot; preserve proof logs and sealed artifacts outside build caches.
+- Reuse the canonical `target/` by default. Alternate `CARGO_TARGET_DIR` caches are limited to four reusable slots: `~/.cache/wow-ui-sim-targets/slot-{0,1,3,4}` (slot 2 retired 2026-10-27; slot 4 restored 2026-12-05). Never create per-task, per-revision, or per-worktree target directories. Slot builds must use `scripts/slot-build.py`, which sets `CARGO_INCREMENTAL=0` (user decision 2026-12-04: lanes discarded the incremental cache after each compile, so it cost about 4 GiB per slot without reuse). The launcher prunes owned slots above a configurable cap; see [slot limits and usage](docs/remote-builds.md#local-slot-builds). Check active use before reassigning or pruning a slot; preserve proof logs and sealed artifacts outside build caches.
 
 - `python3 scripts/build-host.py --build-host desktop --run -- <args>` builds and runs in desktop WSL; `--build-host local` does both here. Bare Cargo remains local.
 - `--bin wow-cli`, `--release`, `--features`, and `--no-default-features` preserve their Cargo meanings. Alternate client profiles require `--no-default-features`.
@@ -283,7 +283,7 @@ Uses **Lua 5.1 semantics** on the `rilua` runtime.
 
 ### Running the Simulator
 
-- Sealed/standalone test executables outside `deps` do not receive automatic CVar isolation (`src/cvars.rs::default_storage_path`). Use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
+- Sealed/standalone test executables outside Cargo's `deps/` or `build/<pkg>/<hash>/out/` do not receive automatic CVar isolation (`src/cvars.rs::default_storage_path`). Use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
 
 **CRITICAL: Always compile separately from running.** Never use `cargo run` directly with a timeout — compilation alone can take 30s+ and the timeout kills the build mid-compile, wasting all progress. Always build first, then run:
 ```bash

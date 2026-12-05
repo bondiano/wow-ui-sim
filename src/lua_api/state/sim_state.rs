@@ -235,6 +235,9 @@ pub struct SimState {
     /// INFERRED host censorship observations keyed by the original chat line ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
+    pub(crate) chat_channel_observations:
+        crate::c_api::chat_channel_observations::ChannelObservations,
+    pub(crate) retained_chat_lines: HashSet<i64>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
@@ -1029,7 +1032,7 @@ pub struct SimState {
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) item_upgrade_previews:
         std::collections::HashMap<u32, crate::c_api::item_upgrade_preview::UpgradePreview>,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
@@ -1317,7 +1320,7 @@ pub struct SimState {
     #[cfg(feature = "player-requests")]
     pub player_requests: crate::lua_api::globals::real::player_requests::PlayerRequests,
     /// `/chatlog` and `/combatlog` toggles (`real/session_logging.rs`).
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub session_logging: crate::lua_api::globals::real::session_logging::SessionLogging,
     pub merchant_items: Vec<u32>,
     /// INFERRED R88dx: selected legacy merchant filter; zero is the all-items default.
@@ -1658,6 +1661,9 @@ pub struct SimState {
     #[cfg(feature = "unit-role-assignment")]
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
+    /// INFERRED Forever raid assignments keyed by roster name and assignment token.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) raid_assignments: std::collections::HashSet<(String, String)>,
     pub party_leader_index: Option<usize>,
     pub player_raid_subgroup: Option<u8>,
     pub ready_check: ReadyCheckState,

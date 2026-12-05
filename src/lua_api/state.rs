@@ -323,6 +323,8 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
+            chat_channel_observations: Default::default(),
+            retained_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -846,7 +848,7 @@ macro_rules! build_empty_sim_state {
             cursor_storage: Default::default(),
             container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             item_upgrade_previews: Default::default(),
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,
@@ -1078,7 +1080,7 @@ macro_rules! build_empty_sim_state {
             interaction_dialogs: Default::default(),
             #[cfg(feature = "player-requests")]
             player_requests: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             session_logging: Default::default(),
             merchant_items: Vec::new(),
             merchant_filter: 0,
@@ -1369,6 +1371,8 @@ macro_rules! build_empty_sim_state {
             solo_group_last: None,
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
+            #[cfg(feature = "client-wowforever")]
+            raid_assignments: Default::default(),
             party_leader_index: None,
             player_raid_subgroup: None,
             ready_check: ReadyCheckState::default(),

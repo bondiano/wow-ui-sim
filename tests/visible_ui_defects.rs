@@ -1463,3 +1463,496 @@ const EQUIPMENT_ROWS_DRAG: &str = r#"
             assert(a.icon:GetTexture() ~= nil)
         end
     "#;
+
+fn item_consumer_env() -> WowLuaEnv {
+    #[cfg(feature = "client-retail")]
+    return retail_visible_ui_env(true);
+    #[cfg(feature = "client-wowforever")]
+    return crate::common::forever_game_env();
+}
+
+#[test]
+fn original_item_context_filters() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/item_context_filters.lua")).unwrap();
+}
+
+#[test]
+fn original_merchant_limited_currency() {
+    let env = item_consumer_env();
+    env.exec(r#"
+        assert(debug.getinfo(MerchantFrame_GetLimitedCurrencyItemInfo, 'S').source:find('MerchantFrame.lua', 1, true))
+        A_Admin.SetLimitedCurrencyItemInfo(6948, 'First token', 134400, 7, 40, 17)
+        A_Admin.SetLimitedCurrencyItemInfo(159, 'Second token', 134414, 3, 24, 11)
+        for _, case in ipairs({{6948, 'First token', 134400, 7, 40, 17}, {159, 'Second token', 134414, 3, 24, 11}}) do
+            local info = MerchantFrame_GetLimitedCurrencyItemInfo('item:'..case[1])
+            assert(info.name == case[2] and info.iconFileID == case[3])
+            assert(info.quantity == case[4] and info.maxQuantity == case[5] and info.totalEarned == case[6])
+        end
+        assert(not MerchantFrame_GetLimitedCurrencyItemInfo('item:117'))
+    "#).unwrap();
+}
+
+fn supply_item_reward(env: &WowLuaEnv, item_id: u32) {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardItem, QuestScenario};
+    let mut row = QuestLogEntry::new_supplied(90001, "Reward classification".into(), false);
+    row.is_world_quest = true;
+    row.reward_items = vec![QuestRewardItem {
+        name: "Supplied reward".into(), texture: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
+        count: 1, quality: 1, is_usable: true, item_id: Some(item_id),
+    }];
+    env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+}
+
+#[test]
+fn original_world_quest_item_reward_classifications() {
+    let env = item_consumer_env();
+    env.exec(r#"
+        A_Admin.SetItemRewardClassification(6948, true, false)
+        A_Admin.SetItemRewardClassification(159, false, true)
+        A_Admin.SetItemRewardClassification(117, false, false)
+    "#).unwrap();
+    for (id, flag) in [(6948, "WORLD_QUEST_REWARD_TYPE_FLAG_ANIMA"), (159, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER"), (117, "0")] {
+        supply_item_reward(&env, id);
+        env.exec(&format!(r#"
+            assert(debug.getinfo(WorldMap_GetWorldQuestRewardType,'S').source:find('WorldMapFrame.lua',1,true))
+            local ok, flags = WorldMap_GetWorldQuestRewardType(90001)
+            assert(ok and flags == {flag}, tostring(flags))
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn original_item_confirmation_dialogs() {
+    let env = item_consumer_env();
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948, 1); A_Admin.AddBagItem(0, 2, 159, 1)").unwrap();
+    use wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind::*;
+    for (kind, api, dialog) in [
+        (BindAction, "ActionBindsItem", "ACTION_WILL_BIND_ITEM"),
+        (BindEnchant, "BindEnchant", "BIND_ENCHANT"),
+        (ReplaceEnchant, "ReplaceEnchant", "REPLACE_ENCHANT"),
+        (ReplaceTradeEnchant, "ReplaceTradeEnchant", "TRADE_REPLACE_ENCHANT"),
+        (ReplaceTradeskillEnchant, "ReplaceTradeskillEnchant", "REPLACE_TRADESKILL_ENCHANT"),
+    ] {
+        assert_confirmation_dialog(&env, kind, api, dialog);
+    }
+}
+
+fn assert_confirmation_dialog(env: &WowLuaEnv, kind: wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind, api: &str, dialog: &str) {
+    use wow_ui_sim::c_api::item_spell::item_confirmations::{ConfirmationKind, ConfirmationTarget};
+    for (slot, spell) in [(1, 1719), (2, 20154)] {
+        let target = if kind == ConfirmationKind::ReplaceTradeEnchant {
+            format!("'trade-target-{slot}'")
+        } else { format!("ItemLocation:CreateFromBagAndSlot(0,{slot})") };
+        env.exec(&format!("A_Admin.SetPendingItemConfirmation('{api}', {target}, {spell})")).unwrap();
+        let pending = env.state().borrow().item_confirmations.pending.clone().unwrap();
+        assert_eq!(pending.kind, kind);
+        assert_eq!(pending.spell_id, Some(spell));
+        assert_eq!(pending.target, if kind == ConfirmationKind::ReplaceTradeEnchant {
+            ConfirmationTarget::Trade(format!("trade-target-{slot}"))
+        } else { ConfirmationTarget::Owned(env.state().borrow().bag_items[&(0, slot)].owned_identity.unwrap()) });
+        let previous = env.state().borrow().item_confirmations.submitted.len();
+        env.exec(&format!(r#"
+            local callback = StaticPopupDialogs['{dialog}'].OnAccept
+            assert(debug.getinfo(callback, 'S').source:find('GameDialogDefs.lua', 1, true))
+            callback(nil, nil); callback(nil, nil)
+        "#)).unwrap();
+        let sim = env.state().borrow();
+        assert!(sim.item_confirmations.pending.is_none());
+        assert_eq!(sim.item_confirmations.submitted.len(), previous + 1);
+        assert_eq!(sim.item_confirmations.submitted.last(), Some(&pending));
+    }
+}
+
+#[test]
+fn original_world_quest_currency_dependency() {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardCurrency, QuestScenario};
+    let env = item_consumer_env();
+    for (id, flag) in [(2003, "WORLD_QUEST_REWARD_TYPE_FLAG_RESOURCES"), (1553, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER")] {
+        let mut row = QuestLogEntry::new_supplied(90001, "Currency reward".into(), false);
+        row.is_world_quest = true;
+        row.currency_rewards = vec![QuestRewardCurrency {
+            currency_id: id, name: "Supplied currency".into(), texture: String::new(),
+            total_reward_amount: 9, base_reward_amount: Some(9),
+        }];
+        env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+        env.exec(&format!("local ok, flags = WorldMap_GetWorldQuestRewardType(90001); assert(ok and flags == {flag}, tostring(flags))")).unwrap();
+    }
+}
+
+#[test]
+fn profession_operation_estimates_reach_original_form() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_operation_estimates.lua")).unwrap();
+}
+
+#[test]
+fn profession_respec_dialog_tracks_request_and_npc() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_respec_dialog.lua")).unwrap();
+}
+
+#[test]
+fn profession_order_controls_follow_supplied_state() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_order_controls.lua")).unwrap();
+}
+
+#[test]
+fn profession_recraft_item_context_matches_eligible_items() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_recraft_context.lua")).unwrap();
+}
+
+#[test]
+fn profession_recraft_transition_opens_distinct_recipes() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_recipe_open.lua")).unwrap();
+}
+
+#[test]
+fn original_commentator_scoreboard_and_nameplate() {
+    #[cfg(feature = "client-retail")]
+    let env = retail_visible_ui_env(true);
+    #[cfg(feature = "client-wowforever")]
+    let env = crate::common::forever_game_env();
+    env.exec(include_str!("fixtures/commentator_scoreboard_and_nameplate.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const PROFESSION_SLOT_HOVER: &str = r#"
+    local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if pop then pop:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.EquipItem(20,238018)
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click(); A_Admin.AdvanceTime(.4)
+    local page = ProfessionsFrame.CraftingPage
+    local function hover(f)
+        assert(f:IsVisible())
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+        assert(GameTooltip:IsVisible())
+        return GameTooltip:GetLeftLine(1):GetText()
+    end
+    assert(hover(page.Prof0ToolSlot)=='Sun-Blessed Blacksmith\'s Hammer', 'hammer control')
+    local f = page[ACCESSORY]
+    assert(f:GetID()==SLOT)
+    assert(hover(f)==PROF0GEAR0SLOT, 'empty profession accessory title')
+    assert(GetInventoryItemID('player',SLOT)==nil and GetInventoryItemTexture('player',SLOT)==nil)
+    local bag = _G['CharacterBag'..(SLOT-21)..'Slot']
+    local bagSlot = C_Container.ContainerIDToInventoryID(SLOT-20)
+    assert(bagSlot==bag:GetID() and bagSlot~=SLOT)
+    assert(GetInventoryItemID('player',bagSlot)==21841)
+    assert(C_Container.GetBagName(SLOT-20)=='Netherweave Bag')
+    assert(hover(bag):find('Netherweave Bag',1,true), 'actual bag tooltip')
+"#;
+
+#[cfg(feature = "client-retail")]
+fn check_profession_slot(slot: i32, accessory: &str) {
+    with_shipped_retail_ui(|env| {
+        env.exec(&format!("local SLOT, ACCESSORY = {slot}, '{accessory}'\n{PROFESSION_SLOT_HOVER}")).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn first_profession_accessory_does_not_show_backpack_bag() {
+    check_profession_slot(21, "Prof0Gear0Slot");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn second_profession_accessory_does_not_show_backpack_bag() {
+    check_profession_slot(22, "Prof0Gear1Slot");
+}
+
+#[cfg(feature = "client-retail")]
+const ACHIEVEMENT_CATEGORY_HOVER: &str = r#"
+    local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if pop then pop:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.SetAchievementEarned(ID,EARNED)
+    ToggleAchievementFrame(); A_Admin.AdvanceTime(.4)
+    local function hover(name)
+        local f = EnumerateFrames()
+        while f do
+            if f:IsVisible() and f.name==name and f.showTooltipFunc and f:GetScript('OnEnter') then
+                GameTooltip:Hide(); A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+                assert(GameTooltip:IsVisible())
+                assert(GameTooltip:GetLeftLine(1):GetText()==name)
+                return f
+            end
+            f=EnumerateFrames(f)
+        end
+        error('category not visible: '..name)
+    end
+    local f = hover(CATEGORY)
+    assert(f.numCompletedText==EXPECTED)
+    local found = false
+    for i=1,12 do
+        local row = _G['AchievementFrameSummaryCategoriesCategory'..i]
+        if row:IsShown() and row.Label:GetText()==CATEGORY then
+            assert(row.Text:GetText()==EXPECTED, 'summary progress control'); found=true
+        end
+    end
+    assert(found, 'summary row missing')
+    local title = GameTooltip:GetLeftLine(1)
+    local blank = GameTooltip:GetLeftLine(2)
+    local count=0
+    for bar in GameTooltip.statusBarPool:EnumerateActive() do
+        count=count+1
+        assert(bar:IsVisible() and bar.Text:GetText()==EXPECTED)
+        assert(bar:GetTop()<=title:GetBottom(), 'category status bar overlaps title')
+        assert(blank:GetTop()<=title:GetBottom(), 'blank row overlaps title')
+    end
+    assert(count==1)
+    hover('Feats of Strength')
+    local body = GameTooltip:GetLeftLine(2)
+    assert(body:GetText()==FEAT_OF_STRENGTH_DESCRIPTION)
+    assert(body:GetTop()<=GameTooltip:GetLeftLine(1):GetBottom(), 'wrapped body overlaps title')
+"#;
+
+#[cfg(feature = "client-retail")]
+fn check_achievement_category(input: &str) {
+    with_shipped_retail_ui(|env| {
+        env.exec(&format!("{input}\n{ACHIEVEMENT_CATEGORY_HOVER}")).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn characters_hover_embeds_progress_below_title() {
+    check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=7,true,'Characters','2/7'");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn professions_hover_embeds_progress_below_title() {
+    check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=116,false,'Professions','0/1'");
+}
+
+
+#[test]
+fn backpack_hover_displays_selected_socket_rows() {
+    let env = item_consumer_env();
+    #[cfg(feature = "client-retail")]
+    let items = "local items = {211993, 221125}; local retail = true";
+    #[cfg(feature = "client-wowforever")]
+    let items = "local items = {1728, 128934}; local retail = false";
+    env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+}
+
+const BACKPACK_SOCKET_HOVER: &str = r#"
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0,5,items[1],1)
+    A_Admin.AddBagItem(0,6,items[2],1)
+    A_Admin.SetItemTooltipSocketProjection(0,5,{{socketType='Red'},{socketType='Blue'}})
+    A_Admin.SetItemTooltipSocketProjection(0,6,{{socketType='Yellow'}})
+    OpenAllBags(); A_Admin.AdvanceTime(.4)
+    local function buttonFor(slot)
+        local button = EnumerateFrames()
+        while button do
+            if button:IsVisible() and button.GetBagID and button.GetItemLocation
+                and button:GetBagID()==0 and button:GetID()==slot then return button end
+            button = EnumerateFrames(button)
+        end
+        error('missing visible backpack button '..slot)
+    end
+    local function checkTooltip(slot, id, colors)
+        local data = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(data.id == id and data.guid == 'Item-0-'..slot..'-'..id)
+        local rows = {}
+        for _, line in ipairs(data.lines) do
+            if line.type == Enum.TooltipDataLineType.GemSocket then
+                rows[#rows+1] = line.socketType
+            end
+        end
+        assert(table.concat(rows, ',') == table.concat(colors, ','), 'socket rows missing or wrong for slot '..slot)
+    end
+    local function checkRetailTextures(colors)
+        local textures = {}
+        for _, region in ipairs({GameTooltip:GetRegions()}) do
+            if region:IsObjectType('Texture') and region:IsShown() then
+                local path = region:GetTextureFilePath()
+                if path then textures[path] = true end
+            end
+        end
+        for _, color in ipairs(colors) do
+            assert(textures['Interface\\ItemSocketingFrame\\UI-EmptySocket-'..color], 'missing '..color..' texture')
+        end
+    end
+    for index, colors in ipairs({{'Red','Blue'}, {'Yellow'}}) do
+        local slot, id = index+4, items[index]
+        local button = buttonFor(slot)
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetInventoryItemByID(id)
+        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
+        checkTooltip(slot, id, colors)
+        -- Retail's native attachment path exposes named texture regions.
+        -- Forever's legacy AddTexture rejects path strings before creating a row.
+        if retail then checkRetailTextures(colors) end
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
+        button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
+        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
+        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetBagItem')
+        checkTooltip(slot, id, colors)
+        if retail then checkRetailTextures(colors) end
+        GameTooltip:Hide()
+        if retail then
+            A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
+            button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
+            assert(ItemSocketingFrame:IsVisible() and C_ItemSocketInfo.GetNumSockets() == #colors)
+            local shown = 0
+            for _, socket in ipairs(ItemSocketingFrame.SocketingContainer.SocketFrames) do
+                if socket:IsVisible() then shown = shown+1 end
+            end
+            assert(shown == #colors)
+            for i, color in ipairs(colors) do assert(C_ItemSocketInfo.GetSocketTypes(i) == color) end
+            HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
+        end
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_housing_catalog_inserts_selected_decor_chat_link() {
+    let env = retail_visible_ui_env(true);
+    env.exec(SUPPLY_CHAT_LINK_ENTRIES).expect("open supplied catalog entries");
+    env.process_timers().expect("deliver house response");
+    env.exec(CATALOG_CHAT_LINKS).expect("original catalog chat link interaction");
+}
+
+#[cfg(feature = "client-retail")]
+const SUPPLY_CHAT_LINK_ENTRIES: &str = r#"
+    A_Admin.SetPlayerOwnedHouses({{plotID=101, houseName='North House', houseGUID='House-101'}})
+    local function supply(id, name, icon, cost, count)
+        A_Admin.SetHousingCatalogBaseEntry(string.format([[{
+            "recordID":%d,"entryType":%d,"name":"%s","isUniqueTrophy":false,
+            "totalNumStored":%d,"totalNumPlaced":0,"remainingRedeemable":0,
+            "numStored":%d,"destroyableInstanceCount":%d,
+            "iconTexture":%d,"placementCost":%d,"firstAcquisitionBonus":0,
+            "sourceText":"Supplied fixture","canCustomize":false
+        }]], id, Enum.HousingCatalogEntryType.Decor, name, count, count, count, icon, cost))
+    end
+    supply(900001,'Fixture Lantern',134414,3,2)
+    supply(1002,'Azure Reading Lamp',135873,7,5)
+    supply(1001,'Sunspire Chair',135873,7,5)
+    HousingFramesUtil.ToggleHousingDashboard()
+    local tab = HousingDashboardFrame.CatalogTabButton
+    tab:GetScript('OnMouseUp')(tab, 'LeftButton', true)
+"#;
+
+#[cfg(feature = "client-retail")]
+const CATALOG_CHAT_LINKS: &str = r#"
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    A_Admin.SetManualClock(100); A_Admin.AdvanceTime(.3)
+    local catalog = HousingDashboardFrame.CatalogContent
+    assert(catalog:IsVisible())
+    for _, fixture in ipairs({{1001,'Sunspire Chair'}, {1002,'Azure Reading Lamp'}, {900001,'Fixture Lantern'}}) do
+        local id, name = unpack(fixture)
+        local card
+        catalog.OptionsContainer.ScrollBox:ForEachFrame(function(button)
+            if button.entryInfo and button.entryInfo.name == name then card = button end
+        end)
+        assert(card and card:IsVisible() and card:IsEnabled())
+        card:Click('LeftButton'); A_Admin.AdvanceTime(.3)
+        assert(catalog.PreviewFrame:IsVisible() and catalog.PreviewFrame.NameContainer.Name:GetText() == name)
+        local box = ChatFrame1.editBox or ChatFrame1EditBox
+        ChatFrameUtil.ActivateChat(box)
+        box:SetText('Audit link: '); box:SetCursorPosition(#box:GetText())
+        assert(box:IsVisible() and box:HasFocus())
+        A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('CHATLINK'))
+        card:Click('LeftButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.3)
+        local link = assert(C_HousingDecor.GetDecorHyperlink(id), 'missing link '..id)
+        assert(link:find('|Hhousingdecor:'..id..'|h['..name..']|h',1,true), 'wrong link '..link)
+        assert(C_HousingDecor.GetDecorName(id) == name, 'wrong decor name')
+        assert(box:GetText() == 'Audit link: '..link, 'chat draft does not contain selected decor link')
+        assert(box:IsVisible() and box:HasFocus() and card:IsVisible())
+        ChatFrameUtil.DeactivateChat(box)
+    end
+"#;
+
+fn required_currency_hover(index: i32) {
+    let env = item_consumer_env();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_quest_currency.lua")).unwrap();
+}
+
+#[test]
+fn original_quest_required_currency_first_hover() {
+    required_currency_hover(1);
+}
+
+#[test]
+fn original_quest_required_currency_second_hover() {
+    required_currency_hover(2);
+}
+
+fn equipment_action_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_equipment_action.lua")).unwrap();
+    #[cfg(feature = "client-wowforever")]
+    supply_forever_equipment_action(&env, index);
+    env.exec("AuditEquipmentActionHover()").unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_forever_equipment_action(env: &WowLuaEnv, index: i32) {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+    // Forever does not model the equipment-set pickup cursor. Supply the placed
+    // action using the saved set ID, then notify the original action bar.
+    let name = ["Audit Gear", "Audit Travel"][(index - 1) as usize];
+    let (slot, id): (i32, i32) = env
+        .eval(&format!("return ActionButton12.action, C_EquipmentSet.GetEquipmentSetID('{name}')"))
+        .unwrap();
+    env.exec(&format!("A_Admin.ClearActionSlot({slot})")).unwrap();
+    env.state().borrow_mut().action_collections.insert(u32::try_from(slot).unwrap(), CollectionAction::EquipmentSet(id));
+    env.exec(&format!("A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', {slot}); A_Admin.AdvanceTime(.4)")).unwrap();
+}
+
+#[test]
+fn original_equipment_action_first_hover() {
+    equipment_action_hover(1);
+}
+
+#[test]
+fn original_equipment_action_second_hover() {
+    equipment_action_hover(2);
+}
+
+fn assert_required_item_hover(index: u32) {
+    let env = item_consumer_env();
+    env.exec(&format!("local INDEX={index}\n{}", include_str!("fixtures/quest_required_item_hover.lua"))).unwrap();
+}
+
+#[test]
+fn original_required_copper_bar_hover() {
+    assert_required_item_hover(1);
+}
+
+#[test]
+fn original_required_sword_hover() {
+    assert_required_item_hover(2);
+}
+
+fn assert_pet_action_hover(index: u32) {
+    let env = item_consumer_env();
+    env.exec(&format!("local SLOT={index}\n{}", include_str!("fixtures/pet_action_tooltip_hover.lua"))).unwrap();
+}
+
+#[test]
+fn original_pet_roar_of_sacrifice_hover() {
+    assert_pet_action_hover(1);
+}
+
+#[test]
+fn original_pet_kill_command_hover() {
+    assert_pet_action_hover(2);
+}

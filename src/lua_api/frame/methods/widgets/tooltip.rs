@@ -8,6 +8,7 @@ mod owner;
 mod sizing;
 pub(crate) mod text_markup;
 pub(crate) use attachments::release_tooltip_attachments;
+pub(crate) use line_data::sync_tooltip_title;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use line_data::{clear_replaced_line_frames, publish_title_line};
 pub(crate) use owner::clear_tooltip_for_hide;

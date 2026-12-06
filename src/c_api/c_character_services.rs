@@ -11,6 +11,12 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod display_inputs;
+pub mod display_model;
+#[cfg(feature = "client-retail")]
+mod display_queries;
+
 /// Host-supplied state queried by `C_CharacterServices`.
 #[derive(Debug, Default, Clone)]
 pub struct CharacterServicesState {
@@ -27,6 +33,18 @@ pub struct CharacterServicesState {
     pub automatic_boost_character_guid: Option<String>,
     /// Host-supplied boost tutorial control-popup eligibility.
     pub control_popup_eligible: bool,
+    /// Host-provided trial-boost availability for Retail.
+    pub trial_boost_enabled: bool,
+    /// Host-supplied live-region character-copy eligibility.
+    pub live_character_copy_enabled: bool,
+    /// Host-supplied live-region list discovery eligibility.
+    pub live_character_list_enabled: bool,
+    /// Host-supplied live-region account-data copy eligibility.
+    pub live_account_copy_enabled: bool,
+    /// Host-supplied live-region key-bindings copy eligibility.
+    pub live_key_bindings_copy_enabled: bool,
+    /// Supplied offline character-service presentation.
+    pub display_inputs: display_model::ServiceDisplayInputs,
 }
 
 impl CharacterServicesState {
@@ -52,10 +70,77 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
+    #[cfg(feature = "client-retail")]
+    display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
+    register_live_copy_surface(state, table_ref)?;
     register_public_surface(state)?;
     let screen_kind = borrow_state(state)?.screen_kind;
     update_queued_upgrade_registration(state, screen_kind)
+}
+
+fn register_live_copy_surface(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    for (name, function) in [
+        (
+            "IsLiveRegionCharacterListEnabled",
+            live_character_list_enabled as rilua::RustFn,
+        ),
+        (
+            "IsLiveRegionCharacterCopyEnabled",
+            live_character_copy_enabled as rilua::RustFn,
+        ),
+        (
+            "IsLiveRegionAccountCopyEnabled",
+            live_account_copy_enabled as rilua::RustFn,
+        ),
+        (
+            "IsLiveRegionKeyBindingsCopyEnabled",
+            live_key_bindings_copy_enabled as rilua::RustFn,
+        ),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn live_character_list_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_character_list_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn live_character_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_character_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn live_account_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_account_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_key_bindings_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -78,10 +163,47 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function("SetBoostControlPopupEligible", supply_control_popup)
+        builder
+            .set_function("SetBoostControlPopupEligible", supply_control_popup)?
+            .set_function(
+                "SetLiveRegionCharacterListEnabled",
+                supply_live_character_list,
+            )
     } else {
         Ok(builder)
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_services.trial_boost_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_trial_boost_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    let builder = builder.set_function("SetTrialBoostEnabled", supply_trial_boost)?;
+    display_inputs::register_admin(builder)
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .character_services
+        .trial_boost_enabled = enabled;
+    Ok(0)
+}
+
+fn supply_live_character_list(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .character_services
+        .live_character_list_enabled = enabled;
+    Ok(0)
 }
 
 fn supply_control_popup(state: &mut LuaState) -> LuaResult<u32> {

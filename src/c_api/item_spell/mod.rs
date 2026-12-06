@@ -4,6 +4,7 @@ mod c_currency;
 pub(crate) use c_currency::build_currency_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
+pub(crate) use c_currency::{read_backpack_currency_entry, read_currency_list_entry};
 mod c_equipment_set;
 pub(crate) use c_equipment_set::use_equipment_set_by_id;
 mod c_item;
@@ -11,6 +12,7 @@ pub(crate) mod cursor_slot_compatibility;
 pub(crate) mod helpers;
 pub mod item_child;
 mod item_classifiers;
+pub mod item_confirmations;
 mod item_creation_context_data;
 mod item_cursor_grid;
 mod item_data_request;
@@ -29,7 +31,8 @@ mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
 mod item_use_confirm;
-#[cfg(feature = "retail-12-1-0")]
+pub(crate) mod limited_currency;
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
 
 use super::c_spell;
@@ -48,6 +51,8 @@ pub(crate) use c_container::{
 };
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use c_item::format_spell_link;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use c_item::item_id_by_name;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,
@@ -58,7 +63,7 @@ pub(crate) use c_item::{
 pub(crate) use helpers::current_item_upgrade_location;
 pub(crate) use helpers::item_class_name;
 pub(crate) use item_cursor_grid::owned_item_shows_grid;
-pub(crate) use item_effects::get_item_spell;
+pub(crate) use item_effects::{get_item_spell, selected_use_spell};
 
 pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_item::register_c_item(state)?;

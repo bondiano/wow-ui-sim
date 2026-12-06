@@ -331,15 +331,6 @@ local __wow_housing_customize_mode_selected_decor = {
   size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
 }
 
-local __wow_housing_decor_name_by_id = {
-  [1001] = "Sunspire Chair",
-  [1002] = "Azure Upholstery",
-  [2001] = "Azure Reading Lamp",
-  [91001] = "Sunspire Chair",
-  [91002] = "Azure Upholstery",
-  [91003] = "Azure Reading Lamp",
-}
-
 local __wow_housing_decor_icon_by_id = {
   [1001] = 0,
   [1002] = 0,
@@ -546,16 +537,16 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
     end
     return nil
   end,
-  GetProductSortOrder = function(_categoryID, _sectionID, productID)
+  GetProductSortOrder = legacy and function(_categoryID, _sectionID, productID)
     local product = __wow_housing_seeded_product_infos[productID]
     if product then
       return product.sortOrder or productID
     end
     return productID
-  end,
-  GetFailureInfo = function() return nil, nil end,
+  end or nil,
+  GetFailureInfo = legacy and function() return nil, nil end or nil,
   RefreshVirtualCurrencyBalance = __wow_noop,
-  GetVirtualCurrencyBalance = function() return 0 end,
+  GetVirtualCurrencyBalance = legacy and function() return 0 end or nil,
   OpenCatalogShopInteractionFromShop = function()
     local session_id = "seeded-catalog-shop-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
@@ -567,26 +558,26 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
     return session_id
   end,
   CloseCatalogShopInteraction = __wow_noop,
-  GetFirstCategoryByProductID = function(productID)
+  GetFirstCategoryByProductID = legacy and function(productID)
     if productID == 2003 or productID == 20031 or productID == 20032 then
       return C_CatalogShop.GetCategoryInfo(101)
     end
     return nil
-  end,
-  ShouldShowHousingWarning = function() return false end,
-  GetRefundableDecors = function()
+  end or nil,
+  ShouldShowHousingWarning = legacy and function() return false end or nil,
+  GetRefundableDecors = legacy and function()
     return {}, 0
-  end,
-  GetSpellVisualInfoForMount = function() return nil end,
+  end or nil,
+  GetSpellVisualInfoForMount = legacy and function() return nil end or nil,
   PurchaseProduct = __wow_noop,
   ConfirmHousingPurchase = __wow_noop,
   ProductDisplayedTelemetry = __wow_noop,
   OnLegalDisclaimerClicked = __wow_noop,
-  FindBestCurrencyProductForNeededAmount = function() return nil end,
-  IsProductIncludedInAnyBundle = function(productID)
+  FindBestCurrencyProductForNeededAmount = legacy and function() return nil end or nil,
+  IsProductIncludedInAnyBundle = legacy and function(productID)
     return productID == 20031 or productID == 20032
-  end,
-  GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
+  end or nil,
+  GetProductAvailabilityTimeRemainingSecs = legacy and function() return 1 end or nil,
   OnLegalPersonalizedOptOutClicked = __wow_noop,
   ProductSelectedTelemetry = __wow_noop,
 })
@@ -602,7 +593,6 @@ C_Housing = __wow_merge_namespace(C_Housing, {})
 C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
   GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
-  IsHouseExteriorSelected = function() return false end,
   CommitDecorMovement = __wow_noop,
   CommitHouseExteriorPosition = __wow_noop,
   -- Finish remains unmodeled: pending requests do not commit placed instances.
@@ -652,21 +642,11 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     end
     return placed
   end,
-  GetDecorHyperlink = function(decorID)
-    local name = __wow_housing_decor_name_by_id[decorID]
-    if not name then
-      return nil
-    end
-    return string.format("|cff66bbff|Hhousingdecor:%d|h[%s]|h|r", decorID, name)
-  end,
   GetDecorIcon = function(decorID)
     return __wow_housing_decor_icon_by_id[decorID] or 0
   end,
   GetDecorInstanceInfoForGUID = function(decorGUID)
     return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
-  end,
-  GetDecorName = function(decorID)
-    return __wow_housing_decor_name_by_id[decorID] or ""
   end,
   GetHoveredDecorInfo = function()
     local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
@@ -689,7 +669,6 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
   IsHouseExteriorHovered = function() return false end,
   IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
-  IsModeDisabledForPreviewState = function() return false end,
   IsPreviewState = function() return __wow_housing_decor_state.preview end,
   RemovePlacedDecorEntry = __wow_noop,
   RemoveSelectedDecor = __wow_noop,
@@ -709,12 +688,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end,
   GetSelectedRoomComponentInfo = function() return nil end,
-  GetThemeSetInfo = function(themeSetID)
-    return __wow_housing_theme_set_names[themeSetID]
-  end,
-  GetWallpapersForRoomComponentType = function(_type)
-    return { { roomComponentTextureRecID = 1, name = "Sunspire Plaster" } }
-  end,
   IsDecorSelected = function() return true end,
   IsHoveringRoomComponent = function() return false end,
   IsRoomComponentSelected = function() return false end,
@@ -725,16 +698,36 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
-  GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
-  RoomComponentSupportsVariant = function() return false end,
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
   SetRoomComponentCeilingType = __wow_noop,
   SetRoomComponentDoorType = __wow_noop,
   SetFreePlaceEnabled = __wow_noop,
 })
+if not retail then
+  C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
+    IsHouseExteriorSelected = function() return false end,
+  })
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    IsModeDisabledForPreviewState = function() return false end,
+  })
+  C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
+  })
+end
+if not retail then
+  C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    GetThemeSetInfo = function(themeSetID)
+      return __wow_housing_theme_set_names[themeSetID]
+    end,
+    GetWallpapersForRoomComponentType = function(_type)
+      return { { roomComponentTextureRecID = 1, name = "Sunspire Plaster" } }
+    end,
+    RoomComponentSupportsVariant = function() return false end,
+  })
+end
 C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   CancelInviteToNeighborhood = __wow_noop,
   DemoteToResident = __wow_noop,
@@ -832,9 +825,6 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
 })
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
-  GetAllFilterTagGroups = function() return {} end,
-  GetCartSizeLimit = function() return 20 end,
-  GetCatalogEntryRefundTimeStampByRecordID = function() return nil end,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
   GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
   GetFeaturedSmallProducts = function()
@@ -884,4 +874,11 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   end,
   GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
 })
+if not retail then
+  C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
+    GetAllFilterTagGroups = function() return {} end,
+    GetCartSizeLimit = function() return 20 end,
+    GetCatalogEntryRefundTimeStampByRecordID = function() return nil end,
+  })
+end
 return install_legacy_exterior

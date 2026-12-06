@@ -18,6 +18,8 @@ pub mod ptr_state;
 mod retail_lifecycle;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod submission;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod subregions;
 
 /// R42: supplied Battle.net queue record, separate from the WoW connection state.
 #[derive(Clone, Copy, Debug)]
@@ -54,6 +56,8 @@ pub struct LoginState {
     /// Availability is independent of the number of realm records (R40).
     /// False is the empty offline scenario; realm discovery is not emulated.
     pub realm_list_available: bool,
+    /// Host-provided cheat realms button presentation flag.
+    pub realms_cheat_button_visible: bool,
     pub logon_queue: Option<LogonQueue>,
     pub connection_info: ConnectionInfo,
     #[cfg(feature = "client-ptr")]
@@ -79,6 +83,7 @@ impl Default for LoginState {
             resolved_saved_character_index: None,
             selected_character_index: -1,
             realm_list_available: false,
+            realms_cheat_button_visible: false,
             logon_queue: None,
             connection_info: Default::default(),
             #[cfg(feature = "client-ptr")]
@@ -154,8 +159,47 @@ pub fn register_c_login(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(feature = "client-ptr")]
     register_ptr_glue_producers(state)?;
+    #[cfg(feature = "client-wowforever")]
+    subregions::register(state, ns)?;
+    #[cfg(feature = "client-wowforever")]
+    register_realms_button(state)?;
     permanent_shims::c_login::register_c_login_defaults(state, ns)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_realms_button(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_RealmList")?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "ShouldShowRealmsAsCheatButton",
+        query_realms_button,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn query_realms_button(state: &mut LuaState) -> LuaResult<u32> {
+    let visible = borrow_state(state)?.glue_login.realms_cheat_button_visible;
+    state.push(Val::Bool(visible));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_realms_button_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetRealmsCheatButtonVisible", supply_realms_button)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_realms_button(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let visible = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .glue_login
+        .realms_cheat_button_visible = visible;
+    Ok(0)
 }
 
 // Narrow, individually approved inferred producers. Preserve the existing order.

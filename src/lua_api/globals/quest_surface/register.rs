@@ -120,6 +120,8 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
         "ShowQuestComplete",
         crate::c_api::quest_readiness::show_remote_completion,
     ),
+    #[cfg(feature = "client-retail")]
+    ("ShowQuestOffer", show_quest_offer),
     ("AddAutoQuestPopUp", add_auto_quest_popup),
     ("GetAutoQuestPopUp", get_auto_quest_popup),
     ("GetNumAutoQuestPopUps", get_num_auto_quest_popups),
@@ -166,8 +168,8 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestLogRewardArtifactXP", return_zero),
     ("GetQuestLogRewardHonor", return_zero),
     ("GetQuestLogRewardTitle", return_nil),
-    // Forever: Mainline/QuestInfo.lua:640 prepares the selected log reward.
-    #[cfg(feature = "client-wowforever")]
+    // Retail Mainline/QuestInfo.lua:634; Forever Mainline/QuestInfo.lua:640.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "ProcessQuestLogRewardFactions",
         super::reward_factions::prepare_selected_reward_factions,

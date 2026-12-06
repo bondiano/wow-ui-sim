@@ -19,6 +19,8 @@ pub mod catalog;
 mod charter;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
+#[cfg(feature = "client-retail")]
+pub(crate) mod editor_observations;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
 pub mod inspect_mode;
@@ -47,6 +49,8 @@ pub mod current_house;
 pub(crate) mod house_finder;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
+#[cfg(feature = "client-retail")]
+pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
 #[cfg(feature = "housing-blueprints")]
@@ -90,7 +94,9 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
     let builder = catalog::register_admin(builder)?;
-    house_finder::register_admin(builder)
+    let builder = house_finder::register_admin(builder)?;
+    let builder = editor_observations::register_admin(builder)?;
+    room_customization::register_admin(builder)
 }
 
 pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -118,6 +124,9 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
         neighborhood::register(state)?;
     }
     catalog::register(state)?;
+    #[cfg(feature = "client-retail")]
+    catalog::market_inputs::register(state)?;
+    catalog::register_decor_identity(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     catalog::register_limits(state)?;
     register_profile_service_methods(state)?;
@@ -151,6 +160,10 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    room_customization::register(state)?;
+    #[cfg(feature = "client-retail")]
+    editor_observations::register(state)?;
     exterior::register(state)?;
     #[cfg(feature = "housing-room-queries")]
     layout::register(state)?;

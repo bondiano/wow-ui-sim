@@ -556,7 +556,7 @@ pub struct SimState {
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) perks_program: crate::c_api::c_perks_program::PerksProgramState,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) islands_queue: crate::c_api::c_islands_queue::IslandsQueueState,
     pub faction_paragon: HashMap<i64, FactionParagonInfo>,
     /// Explicit active-brawl input only; no native default record is assumed.
@@ -686,6 +686,8 @@ pub struct SimState {
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_override_observations: HashMap<crate::c_api::c_spell::SpellOverrideRequest, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1166,6 +1168,7 @@ pub struct SimState {
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
     pub spectating: bool,
+    pub(crate) commentator_match: crate::c_api::c_commentator::CommentatorMatch,
     /// Supplied Mists scenario eligibility and failure reason; None leaves policy unknown.
     pub scenario_finder_availability: Option<(bool, String)>,
     /// Supplied Mists active-party minimum; None leaves native policy unknown.
@@ -1563,9 +1566,21 @@ pub struct SimState {
     pub character_create_blocked_races: std::collections::BTreeMap<i64, String>,
     /// Supplied achievement requirement text, keyed by (race ID, class ID).
     pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
+    /// Host-provided ordered allied race unlock requirements.
+    pub character_create_allied_race_requirements: HashMap<i64, Vec<String>>,
+    /// Selected sex in the character creation scene (Enum.UnitSex).
+    pub character_create_selected_sex: i64,
+    /// Selected character creation type (Enum.CharacterCreateType).
+    pub character_create_type: i64,
+    /// Selected creation season, distinct from the active account season.
+    pub character_create_timerunning_season: Option<i64>,
     /// Supplied eligible race records, keyed by class ID.
     pub character_create_valid_races:
         HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
+    /// Supplied default background model ID for character creation.
+    pub character_create_background_model: u32,
+    /// Ordered host-supplied template names and descriptions.
+    pub character_create_templates: Vec<(String, String)>,
     /// Host-supplied current and mandatory template selections in Glue.
     pub character_create_using_template: bool,
     pub character_create_forcing_template: bool,
@@ -1584,6 +1599,11 @@ pub struct SimState {
     pub character_create_camera_zoom_is_custom: bool,
     /// Host-supplied facing in degrees, keyed by selected character-create race/sex IDs.
     pub character_create_default_facing_by_race_sex: HashMap<(i64, i64), f64>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) login_subregions: crate::c_api::c_login::subregions::SubRegions,
+    /// Host-supplied district IDs offered on the selection screen, in display order.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) available_super_district_ids: Vec<i32>,
     /// Host-supplied superdistrict records, keyed by native ID.
     pub super_district_info_by_id: HashMap<i32, crate::c_api::c_district_utils::SuperDistrictInfo>,
     /// Currently selected superdistrict ID; native clear/start/reset value is zero.
@@ -1760,6 +1780,10 @@ pub struct SimState {
     pub item_use_power_bar_id: Option<u32>,
     /// Owned identity of the item awaiting a use confirmation (WM44-C).
     pub pending_item_use: Option<u64>,
+    pub item_confirmations: crate::c_api::item_spell::item_confirmations::ItemConfirmationState,
+    pub(crate) limited_currency_items:
+        HashMap<u32, crate::c_api::item_spell::limited_currency::LimitedCurrencyItem>,
+    pub(crate) item_reward_classifications: HashMap<u32, (bool, bool)>,
     pub scrapping_machine_name: String,
     pub owned_item_context:
         HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,

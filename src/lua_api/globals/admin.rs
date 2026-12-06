@@ -126,9 +126,24 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_character_services::register_trial_boost_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_login::register_realms_button_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_login::subregions::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_district_utils::register_admin(builder)?;
+    Ok(builder)
+}
+
+fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = register_admin_login_services(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
@@ -150,7 +165,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
     Ok(builder)
 }
@@ -425,8 +440,9 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
         )?;
     let builder = crate::c_api::equipment_set_locks::register_admin(builder)?;
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::item_spell::spell_item_condition::register_admin(builder)?;
+    let builder = crate::c_api::item_spell::item_confirmations::register_admin(builder)?;
     let builder = crate::c_api::c_scrapping_machine::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
 }
@@ -502,6 +518,8 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     }
     builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::ui_widget_manager::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
@@ -1217,6 +1235,12 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
         crate::c_api::crafting_tables::trade_skill_modifications::set_original_craft_recipe,
     )?;
     let b = crate::c_api::crafting_tables::trade_skill_targeting::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::crafting_tables::trade_skill_operations::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::crafting_tables::trade_skill_submissions::register_admin(b)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    let b = crate::c_api::c_crafting_orders::register_admin(b)?;
     // The spell reagent pair model exists only where the cast count reads it.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellReagent", set_spell_reagent)?;

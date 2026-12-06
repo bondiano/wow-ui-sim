@@ -29,10 +29,8 @@ C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
-C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
@@ -48,20 +46,10 @@ C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
-C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
-C_CatalogShop.GetFailureInfo # not-yet: temporary Lua workaround
-C_CatalogShop.GetFirstCategoryByProductID # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductAvailabilityTimeRemainingSecs # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
-C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
-C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
-C_CatalogShop.GetVirtualCurrencyBalance # not-yet: temporary Lua workaround
-C_CatalogShop.IsProductIncludedInAnyBundle # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_CatalogShop.RefreshRefundableDecors # not-yet
-C_CatalogShop.ShouldShowHousingWarning # not-yet: temporary Lua workaround
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
@@ -74,10 +62,6 @@ C_CharacterServices.AssignPCTDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
-C_CharacterServices.GetCharacterServiceDisplayData # not-yet: temporary Lua workaround
-C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet
-C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround
-C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
@@ -132,7 +116,6 @@ C_Commentator.ClearLookAtTarget # not-yet
 C_Commentator.EnterInstance # not-yet
 C_Commentator.ExitInstance # not-yet
 C_Commentator.FindSpectatedUnit # not-yet
-C_Commentator.FindTeamNameInCurrentInstance # not-yet
 C_Commentator.FindTeamNameInDirectory # not-yet
 C_Commentator.FlushCommentatorHistory # not-yet
 C_Commentator.FollowPlayer # not-yet
@@ -145,34 +128,28 @@ C_Commentator.GetCamera # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCameraCollision # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCameraPosition # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCombatEventInfo # not-yet
-C_Commentator.GetCommentatorHistory # not-yet
 C_Commentator.GetCommentatorMatchDataState # not-yet
 C_Commentator.GetCurrentMapID # not-yet
-C_Commentator.GetDampeningPercent # not-yet
 C_Commentator.GetIndirectSpellID # not-yet
 C_Commentator.GetInstanceInfo # not-yet
 C_Commentator.GetMapInfo # not-yet
 C_Commentator.GetMatchDuration # not-yet
 C_Commentator.GetNumPlayers # not-yet
-C_Commentator.GetOrCreateSeries # not-yet
 C_Commentator.GetPlayerAuraInfo # not-yet
 C_Commentator.GetPlayerAuraInfoByUnit # not-yet
 C_Commentator.GetPlayerCooldownInfo # not-yet
 C_Commentator.GetPlayerCooldownInfoByUnit # not-yet
 C_Commentator.GetPlayerCrowdControlInfo # not-yet
-C_Commentator.GetPlayerCrowdControlInfoByUnit # not-yet
 C_Commentator.GetPlayerData # not-yet
 C_Commentator.GetPlayerFlagInfo # not-yet
 C_Commentator.GetPlayerFlagInfoByUnit # not-yet
 C_Commentator.GetPlayerItemCooldownInfo # not-yet
 C_Commentator.GetPlayerItemCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerOverrideName # not-yet
 C_Commentator.GetPlayerSpellCharges # not-yet
 C_Commentator.GetPlayerSpellChargesByUnit # not-yet
 C_Commentator.GetSmoothFollowTransitioning # not-yet
 C_Commentator.GetStartLocation # not-yet
 C_Commentator.GetTeamColor # not-yet
-C_Commentator.GetTeamColorByUnit # not-yet
 C_Commentator.GetTimeLeftInMatch # not-yet
 C_Commentator.GetTrackedSpellID # not-yet
 C_Commentator.GetTrackedSpells # not-yet
@@ -191,7 +168,6 @@ C_Commentator.RemoveAllOverrideNames # not-yet
 C_Commentator.RemovePlayerOverrideName # not-yet
 C_Commentator.RequestPlayerCooldownInfo # not-yet
 C_Commentator.ResetFoVTarget # not-yet
-C_Commentator.ResetSeriesScores # not-yet
 C_Commentator.ResetSettings # not-yet
 C_Commentator.ResetTrackedAuras # not-yet
 C_Commentator.SendAddonMessage # not-yet: temporary Lua workaround
@@ -205,7 +181,6 @@ C_Commentator.SetCamera # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCameraCollision # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCameraPosition # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCheatsEnabled # not-yet
-C_Commentator.SetCommentatorHistory # not-yet
 C_Commentator.SetDistanceBeforeForcedHorizontalConvergence # not-yet
 C_Commentator.SetDurationToForceHorizontalConvergence # not-yet
 C_Commentator.SetExcludeDistance # not-yet
@@ -223,7 +198,6 @@ C_Commentator.SetRequestedDebuffCooldowns # not-yet
 C_Commentator.SetRequestedDefensiveCooldowns # not-yet
 C_Commentator.SetRequestedItemCooldowns # not-yet
 C_Commentator.SetRequestedOffensiveCooldowns # not-yet
-C_Commentator.SetSeriesScore # not-yet
 C_Commentator.SetSeriesScores # not-yet
 C_Commentator.SetSmartCameraLocked # intentionally-unsupported: 3D camera/model
 C_Commentator.SetSmoothFollowTransitioning # not-yet
@@ -249,11 +223,6 @@ C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
-C_CraftingOrders.ClaimOrder # not-yet
-C_CraftingOrders.FulfillOrder # not-yet
-C_CraftingOrders.RejectOrder # not-yet
-C_CraftingOrders.ReleaseOrder # not-yet
-C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -282,7 +251,6 @@ C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
-C_GameRules.IsCharacterlessLoginActive # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.AllowMissionStartAboveSoftCap # not-yet
 C_Garrison.AreMissionFollowerRequirementsMet # not-yet
@@ -369,7 +337,6 @@ C_Garrison.GetFollowerTypeByID # not-yet
 C_Garrison.GetFollowerUnderBiasReason # not-yet
 C_Garrison.GetFollowerXP # not-yet
 C_Garrison.GetFollowerZoneSupportAbilities # not-yet
-C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
@@ -377,10 +344,8 @@ C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
 C_Garrison.GetLooseShipments # not-yet
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
-C_Garrison.GetMissionBonusAbilityEffects # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionCost # not-yet
-C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetMissionDisplayIDs # not-yet
 C_Garrison.GetMissionLink # not-yet
 C_Garrison.GetMissionSuccessChance # not-yet
@@ -421,7 +386,6 @@ C_Garrison.IsMechanicFullyCountered # not-yet
 C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
-C_Garrison.IsPlayerInGarrison # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
 C_Garrison.PlaceBuilding # not-yet
@@ -500,14 +464,10 @@ C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetHoveredDecorInfo # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.RemoveSelectedDecor # not-yet
 C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
-C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
-C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
@@ -522,27 +482,21 @@ C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredDecorInfo # not-yet
 C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetNumDyesToRemoveOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedDyes # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetThemeSetInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetWallpapersForRoomComponentType # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsHoveringRoomComponent # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
-C_HousingDecor.GetDecorHyperlink # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorIcon # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorInstanceInfoForGUID # not-yet: temporary Lua workaround
-C_HousingDecor.GetDecorName # not-yet: temporary Lua workaround
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround
 C_HousingDecor.GetHoveredDecorInfo # not-yet: temporary Lua workaround
 C_HousingDecor.GetNumDecorPlaced # not-yet: temporary Lua workaround
@@ -553,7 +507,6 @@ C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
 C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
 C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
-C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
@@ -575,8 +528,6 @@ C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
-C_Item.ActionBindsItem # not-yet
-C_Item.BindEnchant # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
@@ -586,10 +537,6 @@ C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.ReplaceEnchant # not-yet
-C_Item.ReplaceTradeEnchant # not-yet
-C_Item.ReplaceTradeskillEnchant # not-yet
 C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
@@ -646,10 +593,6 @@ C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyPose.ExtraAction # not-yet
-C_PartyPose.GetPartyPoseInfoByID # not-yet
-C_PartyPose.GetPartyPoseInfoByMapID # not-yet
-C_PartyPose.HasExtraAction # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
@@ -707,7 +650,6 @@ C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecentAllies.SetRecentAllyPinned # not-yet
 C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
@@ -718,14 +660,6 @@ C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
 C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
 C_Reincarnation.StopReincarnation # not-yet: temporary Lua workaround
-C_RemixArtifactUI.ClearRemixArtifactItem # not-yet
-C_RemixArtifactUI.GetAppearanceInfoByID # not-yet
-C_RemixArtifactUI.GetArtifactArtInfo # not-yet
-C_RemixArtifactUI.GetArtifactItemInfo # not-yet
-C_RemixArtifactUI.GetCurrArtifactItemID # not-yet
-C_RemixArtifactUI.GetCurrItemSpecIndex # not-yet
-C_RemixArtifactUI.GetCurrTraitTreeID # not-yet
-C_RemixArtifactUI.ItemInSlotIsRemixArtifact # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
 C_ReportSystem.GetMinorCategoryString # not-yet
@@ -778,17 +712,11 @@ C_SpectatingUI.StartSpectating # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
-C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.SpellHasRange # not-yet
-C_SplashScreen.AcknowledgeSplash # not-yet
-C_SplashScreen.CanViewSplashScreen # not-yet
-C_SplashScreen.RequestLatestSplashScreen # not-yet
-C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
-C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet
@@ -845,52 +773,27 @@ C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
 C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
-C_Texture.GetTitleIconTexture # not-yet
-C_Texture.IsTitleIconTextureReady # not-yet
 C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
-C_TradeSkillUI.CancelProfessionRespec # not-yet
-C_TradeSkillUI.CheckRespecNPC # not-yet
-C_TradeSkillUI.ConfirmProfessionRespec # not-yet
-C_TradeSkillUI.CraftEnchant # not-yet
-C_TradeSkillUI.CraftSalvage # not-yet
-C_TradeSkillUI.DoesRecraftingRecipeAcceptItem # not-yet
 C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet
-C_TradeSkillUI.GetCraftingOperationInfo # not-yet
-C_TradeSkillUI.GetCraftingOperationInfoForOrder # not-yet
-C_TradeSkillUI.GetGatheringOperationInfo # not-yet
 C_TradeSkillUI.GetObliterateSpellID # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
-C_TradeSkillUI.RecraftRecipe # not-yet
-C_TradeSkillUI.RecraftRecipeForOrder # not-yet
-C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
-C_Traits.CanEditConfig # not-yet
 C_Traits.CanRefundRank # not-yet
-C_Traits.CascadeRepurchaseRanks # not-yet
 C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
-C_Traits.GetIncreasedTraitData # not-yet
-C_Traits.GetTraitSystemWidgetSetID # not-yet
-C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
-C_Traits.RefundAllRanks # not-yet
-C_Traits.ResetTree # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Traits.TryPurchaseToNode # not-yet
-C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
@@ -1297,7 +1200,6 @@ PortGraveyard # not-yet
 PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
-ProcessQuestLogRewardFactions # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
 QuestGetAutoLaunched # not-yet
@@ -1377,7 +1279,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet

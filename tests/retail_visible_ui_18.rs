@@ -256,3 +256,218 @@ fn check_toy_name_order(env: &WowLuaEnv) {
     env.exec("UseToyByName('Audit')").unwrap();
     assert_eq!(env.state().borrow().world.last_toy_use_request, Some(0));
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_last_friend(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/last_friend.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_nearest_friend_player(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/nearest_friend_player.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_macro_click(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/macro_click.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_remote_complete(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/remote_complete.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_release(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_release.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_sort(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_sort.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_family(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_family.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_source(env: &WowLuaEnv) {
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.world.pets[0].source_index = Some(1);
+        sim.world.pets[1].source_index = Some(2);
+    }
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_source.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_quest_group(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/quest_group.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_lfg_ad(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfg_ad.lua"),
+    ));
+    assert_eq!(env.state().borrow().lfg_advertisement_reports, vec![1, 2]);
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_lfd_header(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfd_header.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_lfd_included(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfd_included.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_raid_click(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/raid_click.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_maintank(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/maintank.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_targetraid(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/targetraid.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_arena(env: &WowLuaEnv) {
+    for (name, button, expected) in [("Nagrand Arena", 2, false), ("Blade's Edge Arena", 1, true)] {
+        let route = format!("local arenaName={name:?}; local button={button}; local clockReady={expected}\n{}{}", include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/arena.lua"));
+        replay(env, &route);
+        assert_eq!(env.state().borrow().world.arena_surrender_requested, expected);
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_stable(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/stable.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_talent(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/talent.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_pet_summon(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_21/pet_summon.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_pet_drag(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_21/pet_drag.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_mount_drag(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/mount_drag.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_22_community(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/community.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_22_lfg(env: &WowLuaEnv) {
+    for (slot, leaving) in [(1203, false), (1204, true)] {
+        replay(env, &format!("local slot={slot}; local leaving={leaving}; local clockReady={leaving}\n{}{}", include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/lfg.lua")));
+        assert_eq!(env.state().borrow().party_lfg_observations.teleport_request, Some(leaving));
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_22_house(env: &WowLuaEnv) {
+    for (index, plot_id) in [1, 3].into_iter().enumerate() {
+        let clock_ready = index != 0;
+        replay(env, &format!("local plotID={plot_id}; local clockReady={clock_ready}\n{}{}", include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/house.lua")));
+        assert_eq!(env.state().borrow().housing.house_finder.reservation_request, Some(("neighborhood-dawnmeadow".into(), plot_id)));
+        env.exec("A_Admin.FireEvent('HOUSE_RESERVATION_RESPONSE_RECIEVED',Enum.HousingResult.Success); assert(not HouseFinderFrame:IsVisible())").unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_22_pet_drag(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_22/pet_drag.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_22_pet_active(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_22/pet_active.lua")));
+}
+}

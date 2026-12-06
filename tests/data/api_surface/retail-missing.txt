@@ -88,25 +88,14 @@ C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.CreateTicket # not-yet
 C_Club.DestroyMessage # not-yet
-C_Club.DestroyTicket # not-yet
-C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
-C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
-C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
 C_Club.GetInvitationCandidates # not-yet
-C_Club.GetLastTicketResponse # not-yet
 C_Club.GetMessagesInRange # not-yet
-C_Club.GetTickets # not-yet
-C_Club.RedeemTicket # not-yet
-C_Club.RequestTicket # not-yet
-C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.UnfocusMembers # not-yet
-C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
@@ -260,8 +249,6 @@ C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
-C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
 C_CraftingOrders.RejectOrder # not-yet
@@ -491,7 +478,6 @@ C_Housing.GetHouseLevelRewardsForLevel # not-yet
 C_Housing.GetHousingAccessFlags # not-yet
 C_Housing.GetOthersOwnedHouses # not-yet
 C_Housing.HouseFinderDeclineNeighborhoodInvitation # not-yet
-C_Housing.HouseFinderRequestReservationAndPort # not-yet
 C_Housing.LeaveHouse # not-yet
 C_Housing.OnCharterConfirmationAccepted # not-yet
 C_Housing.OnCharterConfirmationClosed # not-yet
@@ -587,20 +573,6 @@ C_HousingLayout.MoveDraggedRoom # not-yet
 C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
-C_HousingNeighborhood.CanReturnAfterVisitingHouse # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstoneHouseInfo # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstoneNeighborhoodInfo # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
-C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
-C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
@@ -625,24 +597,17 @@ C_ItemInteraction.PerformItemInteraction # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
-C_LFGList.GetActivityIDForQuestID # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
-C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
 C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryCost # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryUpgradeCost # not-yet
 C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
-C_LegendaryCrafting.GetRuneforgePowerInfo # not-yet
-C_LegendaryCrafting.GetRuneforgePowerSlots # not-yet
 C_LegendaryCrafting.GetRuneforgePowers # not-yet
-C_LegendaryCrafting.IsUpgradeItemValidForRuneforgeLegendary # not-yet
 C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
@@ -685,17 +650,6 @@ C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
 C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
-C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
-C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetTimeRemaining # not-yet
-C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
-C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
-C_PerksProgram.IsMountSpecialAnimToggleEnabled # not-yet
-C_PerksProgram.ItemSelectedTelemetry # not-yet
-C_PerksProgram.RequestCartCheckout # not-yet
-C_PerksProgram.RequestPurchase # not-yet
-C_PerksProgram.RequestRefund # not-yet
-C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
@@ -739,18 +693,8 @@ C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
-C_PvP.GetArenaRewards # not-yet
-C_PvP.GetAssignedSpecForBattlefieldQueue # not-yet
-C_PvP.GetBattlefieldFlagPosition # not-yet
-C_PvP.GetBattlefieldVehicleInfo # not-yet
-C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
-C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
-C_PvP.GetPostMatchCurrencyRewards # not-yet
-C_PvP.GetPostMatchItemRewards # not-yet
-C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
-C_PvP.GetRandomTrainingGroundBGRewards # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
@@ -821,17 +765,7 @@ C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
 C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
-C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
-C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
-C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDPendingInstall # not-yet
-C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitIDPendingInstall # not-yet
-C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.SelectNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
@@ -855,7 +789,6 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.PickupStablePet # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet
@@ -926,27 +859,16 @@ C_TradeSkillUI.DoesRecraftingRecipeAcceptItem # not-yet
 C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet
 C_TradeSkillUI.GetCraftingOperationInfo # not-yet
 C_TradeSkillUI.GetCraftingOperationInfoForOrder # not-yet
-C_TradeSkillUI.GetCraftingReagentBonusText # not-yet
-C_TradeSkillUI.GetCraftingTargetItems # not-yet
-C_TradeSkillUI.GetEnchantItems # not-yet
 C_TradeSkillUI.GetGatheringOperationInfo # not-yet
-C_TradeSkillUI.GetHideUnownedFlags # not-yet
 C_TradeSkillUI.GetObliterateSpellID # not-yet
-C_TradeSkillUI.GetOriginalCraftRecipeID # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
-C_TradeSkillUI.GetReagentDifficultyText # not-yet
-C_TradeSkillUI.GetReagentSlotStatus # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
-C_TradeSkillUI.GetRecraftItems # not-yet
-C_TradeSkillUI.GetSalvagableItemIDs # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
-C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet
 C_TradeSkillUI.RecraftRecipeForOrder # not-yet
@@ -965,7 +887,6 @@ C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet
 C_Traits.ResetTree # not-yet
-C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_Traits.TryPurchaseToNode # not-yet
@@ -1067,7 +988,6 @@ ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
-ClearPartyAssignment # not-yet
 ClearPendingBindConversionItem # not-yet
 ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
@@ -1125,15 +1045,12 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
-GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
-GetBattlefieldTimeWaited # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetButtonMetatable # not-yet: temporary Lua workaround
-GetClickFrame # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
@@ -1143,12 +1060,10 @@ GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetDungeonForRandomSlot # not-yet
 GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
-GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFileIDFromPath # not-yet
@@ -1204,7 +1119,6 @@ GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
-GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
@@ -1276,7 +1190,6 @@ GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GetWarGameTypeInfo # not-yet
@@ -1318,7 +1231,6 @@ IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
-IsPetAttackAction # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
@@ -1344,7 +1256,6 @@ Kiosk.IsInLobby # not-yet
 Kiosk.RequestHousingReset # not-yet
 Kiosk.ShutdownSession # not-yet
 Kiosk.StartSession # not-yet
-LFGTeleport # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
@@ -1449,7 +1360,6 @@ SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGBootVote # not-yet
 SetLFGComment # not-yet
-SetLFGHeaderCollapsed # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
@@ -1458,7 +1368,6 @@ SetMoveEnabled # not-yet
 SetMultiCastSpell # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
-SetPartyAssignment # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetRaidProfileOption # not-yet
@@ -1470,7 +1379,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
@@ -1495,16 +1403,12 @@ StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
-SurrenderArena # not-yet
 TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
-TargetNearestFriendPlayer # not-yet
-TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet

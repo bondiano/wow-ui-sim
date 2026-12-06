@@ -10,7 +10,9 @@ use crate::fs_atomic::write_atomic;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BagItem, SimState};
-use crate::lua_api::state_types::{InboxClaim, InboxClaimPart, MailAttachment, MailMessage};
+use crate::lua_api::state_types::{
+    CursorItemOrigin, InboxClaim, InboxClaimPart, MailAttachment, MailDraftAttachment, MailMessage,
+};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::saved_variables::WtfConfig;
 use rilua::{LuaResult, runtime_error, vm::state::LuaState};
@@ -49,9 +51,40 @@ struct Character {
     trained_class_spells: BTreeMap<i32, Vec<crate::c_api::trainer_service::TrainedClassSpell>>,
     inbox: Vec<MailMessage>,
     next_mail_id: u64,
-    draft_items: [Option<MailAttachment>; 12],
+    #[serde(deserialize_with = "deserialize_draft_items")]
+    draft_items: [Option<MailDraftAttachment>; 12],
     draft_money: u64,
     draft_cod: u64,
+}
+
+fn deserialize_draft_items<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<[Option<MailDraftAttachment>; 12], D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum SavedDraft {
+        Owned(MailDraftAttachment),
+        Legacy(MailAttachment),
+    }
+
+    let items = <[Option<SavedDraft>; 12]>::deserialize(deserializer)?;
+    Ok(items.map(|item| {
+        item.map(|draft| match draft {
+            SavedDraft::Owned(item) => item,
+            SavedDraft::Legacy(attachment) => MailDraftAttachment {
+                item: BagItem {
+                    item_id: attachment.item_id,
+                    stack_count: attachment.count,
+                    hyperlink: attachment.hyperlink,
+                    owned_identity: None,
+                    durability: None,
+                    applied_transmog: None,
+                },
+                origin: CursorItemOrigin::Unknown,
+                quality: attachment.quality,
+            },
+        })
+    }))
 }
 
 fn carried(bag: i32) -> bool {
@@ -103,7 +136,12 @@ impl Character {
         sim.player.inbox = self.inbox;
         sim.player.refresh_pending_mail_senders();
         sim.player.next_mail_id = self.next_mail_id;
-        sim.player.send_mail_items = self.draft_items;
+        sim.player.send_mail_items = self.draft_items.map(|draft| {
+            draft.map(|mut draft| {
+                draft.item.owned_identity = None;
+                draft
+            })
+        });
         sim.player.send_mail_money = self.draft_money;
         sim.player.send_mail_cod = self.draft_cod;
     }
@@ -280,7 +318,7 @@ struct Send {
     recipient: String,
     subject: String,
     body: String,
-    items: [Option<MailAttachment>; 12],
+    items: [Option<MailDraftAttachment>; 12],
     money: u64,
     cod: u64,
 }
@@ -379,7 +417,11 @@ impl Send {
             self.subject,
             self.body,
             self.money,
-            self.items.into_iter().flatten().collect(),
+            self.items
+                .iter()
+                .flatten()
+                .map(MailDraftAttachment::projection)
+                .collect(),
         );
         letter.cod_amount = self.cod;
         let mut data = account.data.clone();

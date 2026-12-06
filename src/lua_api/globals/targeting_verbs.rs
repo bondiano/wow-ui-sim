@@ -61,7 +61,7 @@ pub(crate) fn resolve_unit_snapshot(
     } else {
         &token
     };
-    match token {
+    match super::unit_api::canonical_raid_player(st, token) {
         "player" | "self" => Some(player_target_info(&st)),
         "target" => st.current_target.clone(),
         "focus" => st.current_focus.clone(),
@@ -93,7 +93,7 @@ fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
 }
 
 fn resolve_party_token(st: &crate::lua_api::state::SimState, token: &str) -> Option<TargetInfo> {
-    let idx = parse_party_slot(token)?;
+    let idx = super::unit_api::active_group_member_index(st, token)?;
     st.party_members.get(idx).map(|member| {
         party_member_to_target_info(member, super::unit_misc::guid_for_unit(st, token))
     })
@@ -130,21 +130,6 @@ fn default_enemy_target_info() -> TargetInfo {
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
         reaction: 2,
-    }
-}
-
-fn parse_party_slot(token: &str) -> Option<usize> {
-    let b = token.as_bytes();
-    if b.len() == 6 && b[..5].eq_ignore_ascii_case(b"party") {
-        match b[5] {
-            b'1' => Some(0),
-            b'2' => Some(1),
-            b'3' => Some(2),
-            b'4' => Some(3),
-            _ => None,
-        }
-    } else {
-        None
     }
 }
 
@@ -428,6 +413,14 @@ pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> 
             sim.previous_hostile_guid = Some(hostile.guid.clone());
         }
     }
+    if let Some(friend) = previous
+        .as_ref()
+        .filter(|unit| unit.reaction >= 5 && !unit.is_enemy)
+    {
+        if sim.current_target.as_ref().map(|unit| &unit.guid) != Some(&friend.guid) {
+            sim.previous_friendly_guid = Some(friend.guid.clone());
+        }
+    }
     let had_target = previous.is_some();
     sim.previous_target = previous;
     had_target
@@ -448,6 +441,38 @@ fn select_candidate(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaR
 
 fn target_last_enemy(state: &mut LuaState) -> LuaResult<u32> {
     let candidate = last_hostile_candidate(&*borrow_state(state)?);
+    select_candidate(state, candidate)
+}
+
+// INFERRED: resolve the stored friendly identity against current modeled units.
+fn target_last_friend(state: &mut LuaState) -> LuaResult<u32> {
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let player = player_target_info(&sim);
+        let guid = sim.previous_friendly_guid.as_deref();
+        eligible_party_candidates(&sim)
+            .into_iter()
+            .chain(std::iter::once(player))
+            .chain(sim.current_focus.iter().cloned())
+            .chain(sim.previous_target.iter().cloned())
+            .find(|unit| Some(unit.guid.as_str()) == guid && unit.reaction >= 5 && !unit.is_enemy)
+    };
+    select_candidate(state, candidate)
+}
+
+fn target_nearest_friend_player(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let candidates: Vec<_> = eligible_party_candidates(&sim)
+            .into_iter()
+            .filter(|unit| unit.is_player && unit.reaction >= 5 && !unit.is_enemy)
+            .collect();
+        if !sim.party_group_active {
+            return Ok(0);
+        }
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
     select_candidate(state, candidate)
 }
 
@@ -489,6 +514,19 @@ fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
     let candidate = {
         let sim = borrow_state(state)?;
         if !sim.party_group_active {
+            return Ok(0);
+        }
+        let candidates = eligible_party_candidates(&sim);
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
+    select_candidate(state, candidate)
+}
+
+fn target_nearest_raid_member(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        if !super::unit_api::is_raid_group(&sim) {
             return Ok(0);
         }
         let candidates = eligible_party_candidates(&sim);
@@ -597,7 +635,25 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, g, "SetRaidTarget", set_raid_target)?;
     table_set_rust_fn_static(state, g, "SetRaidTargetIcon", set_raid_target)?;
+    register_raid_cycle(state, g)?;
     register_target_history(state, g)
+}
+
+fn register_raid_cycle(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // VERIFIED: Retail and Forever TargetScriptDocumentation.lua declare this API.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetNearestRaidMember",
+            target_nearest_raid_member,
+        )?;
+    }
+    Ok(())
 }
 
 fn register_target_history(
@@ -610,6 +666,13 @@ fn register_target_history(
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
+        table_set_rust_fn_static(state, globals, "TargetLastFriend", target_last_friend)?;
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetNearestFriendPlayer",
+            target_nearest_friend_player,
+        )?;
         table_set_rust_fn_static(
             state,
             globals,

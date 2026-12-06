@@ -128,6 +128,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
+    let builder = crate::c_api::c_character_services::register_admin(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
@@ -213,6 +214,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     #[cfg(feature = "client-retail")]
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
+    let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_censorship_admin(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
     let builder = crate::c_api::retained_chat_lines::register_admin(builder)?;
@@ -371,7 +373,11 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
     } else {
         builder
     };
-    let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let builder = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         crate::c_api::c_legendary_crafting::register_admin(builder)?
     } else {
         builder
@@ -448,6 +454,8 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
     #[cfg(feature = "client-retail")]
     let builder = super::real::lfd_deserter::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]
@@ -918,6 +926,16 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
 }
 
 fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b
+        .set_function(
+            "SetLFDDungeonHeader",
+            super::battlefield_lfg_probes::set_lfd_dungeon_header,
+        )?
+        .set_function(
+            "SetLFDRandomMembers",
+            super::battlefield_lfg_probes::set_lfd_random_members,
+        )?;
     b.set_function(
         "SetLfgApplicationCounts",
         super::lfg_list::admin_set_application_counts,
@@ -1198,6 +1216,7 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetOriginalCraftRecipe",
         crate::c_api::crafting_tables::trade_skill_modifications::set_original_craft_recipe,
     )?;
+    let b = crate::c_api::crafting_tables::trade_skill_targeting::register_admin(b)?;
     // The spell reagent pair model exists only where the cast count reads it.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellReagent", set_spell_reagent)?;

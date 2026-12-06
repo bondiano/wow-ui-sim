@@ -14,7 +14,7 @@ pub struct RegularReagentInfo {
     pub quantity: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CraftingReagentInfo {
     pub reagent: CraftingReagent,
     pub data_slot_index: i32,
@@ -153,10 +153,14 @@ pub struct CraftingInputs {
     pub item_modifications: HashMap<String, Vec<ItemSlotModification>>,
     /// Supplied original crafting recipe for each individual crafted item GUID.
     pub original_recipe_ids: HashMap<String, i32>,
+    /// Host-observed recipe targeting, lock and tooltip data.
+    pub targeting: super::crafting_tables::trade_skill_targeting::TargetingInputs,
     /// Deterministic host resourcefulness outcomes per cast, not a simulated proc chance.
     pub resource_returns: HashMap<i32, Vec<RegularReagentInfo>>,
     /// Verified recipe ability mapping; host may supply more catalog entries.
     pub order_recipes: HashMap<i32, i32>,
+    /// Host-supplied posting fee by (ability, order type, duration), in copper.
+    pub order_posting_fees: HashMap<(i32, i32, i32), u64>,
     pub customer_session_open: bool,
     pub customer_options_parsed: bool,
     pub my_order_sort: Option<[OrderSort; 2]>,
@@ -173,9 +177,11 @@ impl Default for CraftingInputs {
             recipe_slots: default_recipe_slots(),
             item_modifications: HashMap::new(),
             original_recipe_ids: HashMap::new(),
+            targeting: Default::default(),
             resource_returns: HashMap::new(),
             order_recipes:
                 super::c_customer_order_favorites::customer_browse::order_recipe_mapping().collect(),
+            order_posting_fees: HashMap::new(),
             customer_session_open: false,
             customer_options_parsed: false,
             my_order_sort: None,

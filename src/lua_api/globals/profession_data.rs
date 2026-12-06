@@ -550,6 +550,14 @@ pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
         .find(|r| r.recipe_id == recipe_id)
 }
 
+/// The modeled legacy recipe hyperlink, shared by the original recipe consumers.
+pub(crate) fn recipe_chat_link(recipe: &RecipeEntry) -> String {
+    format!(
+        "|cff71d5ff|Henchant:{}|h[{}]|h|r",
+        recipe.recipe_id, recipe.name
+    )
+}
+
 /// Return the base profession that owns the recipe.
 pub fn get_profession_for_recipe(recipe_id: i32) -> Option<&'static ProfessionInfo> {
     #[cfg(feature = "client-wowforever")]

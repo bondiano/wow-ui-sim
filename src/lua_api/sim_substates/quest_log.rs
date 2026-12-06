@@ -151,11 +151,14 @@ pub struct QuestLogState {
     pub abandon_items: HashMap<i32, Vec<u32>>,
     /// Host-supplied quest-group capability; unset remains false (INFERRED, R88g8).
     pub group_creation_by_quest: HashMap<i32, bool>,
+    pub activity_by_quest: HashMap<i32, u32>,
     /// Host-observed calling membership; independent of ordinary world quests.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub calling_quest_ids: HashSet<i32>,
     /// Supplied covenant calling-service availability, independent of quest membership.
     pub callings_unlocked: bool,
+    #[cfg(feature = "client-retail")]
+    pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,

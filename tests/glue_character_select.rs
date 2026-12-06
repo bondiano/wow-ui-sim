@@ -473,6 +473,13 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
 }
 
 fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
+    load_blizzard_screen_before_workarounds(screen, |_| {})
+}
+
+fn load_blizzard_screen_before_workarounds(
+    screen: ScreenKind,
+    before_workarounds: impl FnOnce(&WowLuaEnv),
+) -> common::LockedEnv {
     common::lock_env(move || {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         env.set_screen_size(1024.0, 768.0);
@@ -486,6 +493,7 @@ fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
             }
         }
 
+        before_workarounds(&env);
         env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
@@ -4131,4 +4139,179 @@ fn original_upgrade_banner_follows_supplied_account_offer() {
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
         assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
     "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_panel_uses_supplied_upgrade_expansion_cap() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        assert(not IsTrialAccount())
+        assert(GetMinimumExpansionLevel() < 3)
+        assert(GetClampedCurrentExpansionLevel() >= 4)
+        A_Admin.SetGlobalObservations('{"upgradeExpansionLevel":3}')
+        assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 3)
+        A_Admin.SetGlobalObservations('{"upgradeExpansionLevel":4}')
+        assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 4)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_banner_projects_supplied_expansion_display() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        local function check(kit, text, icon)
+            local data = ('{"showExpansionUpgradeBanner":true,"upgradeExpansionLevel":4,"expansionDisplayRecords":[{"expansionLevel":4,"info":{"logo":0,"banner":"","features":[{"icon":%d,"text":"%s"}],"highResBackgroundID":0,"lowResBackgroundID":0,"textureKit":"%s"}}]}'):format(icon, text, kit)
+            A_Admin.SetGlobalObservations(data)
+            local _, show, title, features, textureKit, level = AccountUpgradePanel_GetBannerInfo()
+            assert(show and title == UPGRADE_ACCOUNT_SHORT and level == 4)
+            assert(textureKit == kit and #features == 1)
+            assert(features[1].text == text and features[1].icon == icon)
+        end
+        check('TestKitOne', 'First feature', 12345)
+        check('TestKitTwo', 'Second feature', 67890)
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true,"expansionDisplayRecords":[]}')
+        assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_character_list_tooltip_uses_supplied_warband_group_cap() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        local parent = CreateFrame('Frame', nil, UIParent)
+        parent:Hide()
+        for _, cap in ipairs({3, 6}) do
+            A_Admin.SetGlobalObservations(('{"maxWarbandGroupCount":%d}'):format(cap))
+            local list = CreateFrame('Frame', nil, parent, 'CharacterSelectListTemplate')
+            assert(list.AddGroupButton.disabledTooltip == ADD_CHARACTER_GROUP_TOOLTIP_DISABLED:format(cap))
+        end
+    "#).unwrap();
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_mode_shows_supplied_beginner_tutorial() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for enabled in [false, true] {
+        env.state().borrow_mut().character_create_beginner_mode = enabled;
+        let shown: bool = env.eval(r#"
+            assert(debug.getinfo(CharacterCreateMixin.SetMode, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local function noop() end
+            local consumer = { ResetSubjectRotation = noop, IsMode = function() return false end,
+                EnableZoneChoiceMode = noop, UpdateForwardButton = noop, UpdateBackButton = noop }
+            -- Both selected source files define the private customization mode as 2.
+            CharacterCreateMixin.SetMode(consumer, 2)
+            return CharacterCreateFrame.NewPlayerTutorial:IsShown()
+        "#).unwrap();
+        assert_eq!(shown, enabled);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_faction_tracks_supplied_template_selection() {
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterCreate, |env| {
+        env.exec("OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction").unwrap();
+    });
+    env.exec(r#"
+        CharacterCreateFrame.ZoneChoiceFrame.useNPE = false
+        assert(not CharacterCreateFrame:HasService() and not C_CharacterCreation.IsTimerunningEnabled())
+    "#).unwrap();
+    for (using, forcing, expected) in [(false, false, None), (true, false, Some(2)), (false, true, Some(2))] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_using_template = using;
+            state.character_create_forcing_template = forcing;
+        }
+        let faction: Option<i32> = env.eval(r#"
+            assert(debug.getinfo(OriginalCreateFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
+                selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
+            return OriginalCreateFaction(consumer)
+        "#).unwrap();
+        assert_eq!(faction, expected);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_trial_boost_eligibility_tracks_supplied_creation_restrictions() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    // Supply the independent native service decision: the nonzero native service
+    // feature-table path remains unmodeled. Do not replace the consumer or its restriction queries.
+    env.exec(r#"
+        assert(debug.getinfo(CharacterServices_CanTrialBoostCharacter, 'S').source:find('CharacterServices.lua', 1, true))
+        C_CharacterServices.IsTrialBoostEnabled = function() return true end
+        assert(not IsKioskGlueEnabled())
+        assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.FullCharacterCreateDisabled))
+    "#).unwrap();
+    for (new_player, trial, allowed) in [(false, false, true), (true, false, false), (false, true, false)] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_new_player_restricted = new_player;
+            state.character_create_trial_account_restricted = trial;
+        }
+        let actual: bool = env.eval("return CharacterServices_CanTrialBoostCharacter()").unwrap();
+        assert_eq!(actual, allowed);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_creation_race_validation_tracks_supplied_blocks() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for blocked in [1, 2] {
+        env.state().borrow_mut().character_create_blocked_races =
+            [(blocked, "Scenario race unavailable".into())].into();
+        let valid: (bool, bool) = env.eval(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:InitBlockedRaces()
+            return frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(1), 'Alliance'),
+                   frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(2), 'Horde')
+        "#).unwrap();
+        assert_eq!(valid, (blocked != 1, blocked != 2));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for (race, requirement) in [(1, "Scenario expedition"), (2, "Scenario campaign")] {
+        env.state().borrow_mut().character_create_class_requirements.insert((race, 1), vec![requirement.into()]);
+        let text: String = env.eval(&format!(r#"
+            C_CharacterCreation.SetSelectedRace({race})
+            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
+            local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
+            data.enabled = false
+            data.disabledReason = Enum.CreationClassDisabledReason.LockedByAchievement
+            button:SetClass(data, 2)
+            return button.tooltipLines[#button.tooltipLines].text
+        "#)).unwrap();
+        assert!(text.contains(requirement), "{text}");
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_creation_class_tooltip_tracks_supplied_valid_races() {
+    use wow_ui_sim::c_api::c_character_creation::ClassRaceInput;
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for (race, name, faction, excluded) in [(1, "Human", "Alliance", "Orc"), (2, "Orc", "Horde", "Human")] {
+        env.state().borrow_mut().character_create_valid_races.insert(1, vec![ClassRaceInput {
+            race_id: race, name: name.into(), faction: faction.into(), is_allied: false, is_neutral: false,
+        }]);
+        let text: String = env.eval(r#"
+            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
+            local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
+            data.enabled = false
+            data.disabledReason = Enum.CreationClassDisabledReason.InvalidForSelectedRace
+            button:SetClass(data, 2)
+            return button.tooltipLines[#button.tooltipLines].text
+        "#).unwrap();
+        assert!(text.contains(name) && !text.contains(excluded), "{text}");
+    }
 }

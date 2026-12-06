@@ -158,6 +158,11 @@ pub struct GameRulesState {
     pub sd_toggle_usage_location: Option<i32>,
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
     pub event_realm_queues: i32,
+    /// Independent host capability for mainline lobby entry.
+    #[cfg(feature = "client-retail")]
+    pub(crate) mainline_lobby_queue_enabled: bool,
+    #[cfg(feature = "client-retail")]
+    pub(crate) mainline_lobby_queued: bool,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
     pub classic_experience_chosen: Option<bool>,
@@ -182,6 +187,10 @@ impl Default for GameRulesState {
             account_has_sd_enabled: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
+            #[cfg(feature = "client-retail")]
+            mainline_lobby_queue_enabled: false,
+            #[cfg(feature = "client-retail")]
+            mainline_lobby_queued: false,
             experience_preset_changed: false,
             classic_experience_chosen: None,
             #[cfg(feature = "client-wowforever")]
@@ -725,6 +734,8 @@ pub struct TradeState {
     pub target_slots: [u32; 7],
     /// Copper offered by the player.
     pub player_money: u64,
+    /// Part of the offer already removed from the wallet by cursor deposits.
+    pub deposited_money: u64,
     /// Copper offered by the opponent.
     pub target_money: u64,
     /// Whether the player has pressed Accept.
@@ -853,6 +864,10 @@ pub struct BattlefieldQueue {
     pub index: i32,
     pub name: String,
     pub expiration_deadline: Option<std::time::Duration>,
+    pub assigned_spec: Option<i32>,
+    pub queued_at: Option<std::time::Duration>,
+    pub estimated_wait_ms: u32,
+    pub suspended: bool,
 }
 
 /// Battlefield-queue status machine. Mirrors retail's
@@ -911,6 +926,8 @@ pub struct Keybindings {
     /// Keys explicitly unbound by WTF `NONE` rows or `SetBinding(key, nil)`.
     /// These shadow simulator defaults during key dispatch.
     pub unbound: std::collections::HashSet<String>,
+    committed_base: Vec<(String, String)>,
+    committed_unbound: std::collections::HashSet<String>,
     /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
     /// Stored as a flat list so `ClearOverrideBindings` can drop the
     /// whole set.
@@ -918,6 +935,16 @@ pub struct Keybindings {
 }
 
 impl Keybindings {
+    pub(crate) fn commit_working(&mut self) {
+        self.committed_base.clone_from(&self.base);
+        self.committed_unbound.clone_from(&self.unbound);
+    }
+
+    pub(crate) fn restore_committed(&mut self) {
+        self.base.clone_from(&self.committed_base);
+        self.unbound.clone_from(&self.committed_unbound);
+    }
+
     /// Return up to 2 keys currently bound to `action`. Overrides take
     /// precedence over base — an overridden key shadows its base entry.
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {

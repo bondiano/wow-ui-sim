@@ -63,6 +63,8 @@ pub struct PetData {
     pub icon: u32,
     /// Zero-based BattlePetSpecies type enum.
     pub pet_type: i32,
+    /// Supplied one-based journal source index, when known.
+    pub source_index: Option<i32>,
     pub level: i32,
     pub quality: i32,
     pub is_collected: bool,
@@ -730,6 +732,29 @@ pub(crate) struct InboxClaim {
     pub part: InboxClaimPart,
 }
 
+/// An outgoing draft owns the held item until it is sent or picked back up.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
+pub struct MailDraftAttachment {
+    pub item: BagItem,
+    pub origin: super::CursorItemOrigin,
+    pub quality: i32,
+}
+
+impl MailDraftAttachment {
+    pub fn projection(&self) -> MailAttachment {
+        MailAttachment {
+            item_id: self.item.item_id,
+            count: self.item.stack_count,
+            quality: self.quality,
+            hyperlink: self.item.hyperlink.clone(),
+        }
+    }
+}
+
 /// A mail message in the player's inbox.
 #[derive(Debug, Clone)]
 #[cfg_attr(
@@ -806,7 +831,7 @@ pub struct AppliedTransmog {
 }
 
 /// An item in a bag slot.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(
     feature = "client-wowforever",
     derive(serde::Serialize, serde::Deserialize)

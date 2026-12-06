@@ -27,10 +27,12 @@ if rawget(_G, "C_LobbyMatchmakerInfo") == nil then C_LobbyMatchmakerInfo = {} en
 if not modeledQuestSession then
     for _, name in ipairs({"CanStart", "CanStop", "Exists", "HasJoined", "HasPendingCommand"}) do install(C_QuestSession, name, function() return false end) end
     for _, name in ipairs({"GetPendingCommand", "GetAvailableSessionCommand", "GetProposedMaxLevelForSession"}) do install(C_QuestSession, name, function() return 0 end) end
+    install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 end
-install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 install(C_QuestSession, "GetSuperTrackedQuest", function() return nil end)
-install(C_LobbyMatchmakerInfo, "IsInQueue", function() return false end)
+if not modeledLobbyQueue then
+    install(C_LobbyMatchmakerInfo, "IsInQueue", function() return false end)
+end
 "#;
 
 const MODERN_DEFAULTS: &str = r#"
@@ -41,21 +43,17 @@ local function install(namespace, name, fn)
 end
 
 -- These functions/namespaces are declared only in Retail, PTR, and Forever.
-install(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled", function() return false end)
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
+if not modeledCallings then
 install(C_CovenantCallings, "RequestCallings", function()
     -- Complete the documented request with an empty BountyInfo array. FireEvent
     -- uses the existing synchronous dispatcher; this is not a discarded request.
     FireEvent("COVENANT_CALLINGS_UPDATED", {})
 end)
+end
 
--- Consumer-inferred signature in BoostTutorial.lua:224, not API-doc-declared.
--- Missing system: character boost/services popup state. User-approved false
--- policy; retire when that state is modeled. Same consumer in Retail/PTR/Forever.
-if rawget(_G, "C_CharacterServicesPublic") == nil then C_CharacterServicesPublic = {} end
-install(C_CharacterServicesPublic, "ShouldSeeControlPopup", function() return false end)
 "#;
 
 // Forever declares these members, but has no mentor membership/eligibility,
@@ -104,8 +102,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     let modeled = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modeled_lobby = ACTIVE == ClientProfile::Retail;
     lua.exec(&format!(
-        "local modeledQuestSession = {modeled}\n{SESSION_AND_QUEUE_DEFAULTS}"
+        "local modeledQuestSession = {modeled}\nlocal modeledLobbyQueue = {modeled_lobby}\n{SESSION_AND_QUEUE_DEFAULTS}"
     ))?;
     apply_modern_defaults(lua)?;
     if ACTIVE == ClientProfile::WowForever {
@@ -119,11 +118,17 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        lua.exec(MODERN_DEFAULTS)?;
+        let modeled = ACTIVE == ClientProfile::Retail;
+        lua.exec(&format!(
+            "local modeledCallings = {modeled}\n{MODERN_DEFAULTS}"
+        ))?;
     }
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         lua.exec(
             r#"
+            if rawget(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled") == nil then
+                function C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() return false end
+            end
             C_FrameManager = C_FrameManager or {}
             if rawget(C_FrameManager, "GetFrameVisibilityState") == nil then
                 rawset(C_FrameManager, "GetFrameVisibilityState", function(_frameType) return false end)
@@ -132,14 +137,23 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     if ACTIVE == ClientProfile::Ptr {
-        lua.exec(
+        apply_ptr_defaults(lua)?;
+    }
+    Ok(())
+}
+
+fn apply_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(
             r#"
+            C_CharacterServicesPublic = C_CharacterServicesPublic or {}
+            if rawget(C_CharacterServicesPublic, "ShouldSeeControlPopup") == nil then
+                function C_CharacterServicesPublic.ShouldSeeControlPopup() return false end
+            end
             C_ClientScene.IsSceneTypeActive = C_ClientScene.IsSceneTypeActive or function() return false end
             if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
                 function C_CovenantCallings.AreCallingsUnlocked() return false end
             end
         "#,
-        )?;
-    }
+    )?;
     Ok(())
 }

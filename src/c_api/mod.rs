@@ -317,6 +317,8 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
+#[cfg(feature = "client-retail")]
+pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
 pub(crate) mod c_loot;
@@ -544,6 +546,8 @@ pub mod store_glue_model;
 pub mod store_guid;
 pub mod store_vas_model;
 pub(crate) mod target_spell;
+#[cfg(feature = "client-retail")]
+pub(crate) mod trait_currency_reset;
 // The pinned TransmogItemsDocumentation.lua declares this model on Mists, Era,
 // Anniversary and Forever, in addition to the Retail API epochs.
 #[cfg(any(
@@ -579,6 +583,8 @@ mod club_inputs;
 mod club_members;
 pub mod club_model;
 pub mod club_self_invitations;
+mod club_settings;
+mod club_tickets;
 mod club_unread;
 pub(crate) mod crafting_execution;
 pub(crate) mod crafting_input;
@@ -757,11 +763,11 @@ pub(crate) mod c_tts_settings;
 mod helpers;
 mod secure_publication;
 mod secure_publication_data;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) use helpers::bad_argument;
 pub(crate) use helpers::parse_numeric_string;
 #[cfg(feature = "client-ptr")]
 pub(crate) use helpers::read_untainted_signed32_argument;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
 #[cfg(feature = "client-retail")]
 pub(crate) use helpers::{
     read_untainted_signed32_argument, read_untainted_string_argument,
@@ -953,6 +959,8 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_district_utils::register_ptr_game_surface(state)?;
     c_character_creation_naming::register(state)?;
     c_character_creation_trial_boost::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_character_creation::register_creation_restrictions(state)?;
     c_ui::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_client_scene::register(state)?;

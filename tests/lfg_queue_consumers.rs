@@ -199,3 +199,46 @@ fn original_finder_controls_follow_supplied_denials(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_plunderstorm_tutorial_obeys_mainline_queue_capability(env: &WowLuaEnv) {
+    let queues: i32 = env.eval("return Enum.EventRealmQueues.PlunderstormSolo").unwrap();
+    env.state().borrow_mut().game_rules.event_realm_queues = queues;
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
+        PLUNDERSTORM_QUEUE_FROM_MAINLINE_TUTORIAL_STATE = 0
+        A_Admin.SetPlayerNPERestricted(false)
+        local tutorial = assert(PlunderstormQueueTutorialFrame)
+        A_Admin.SetMainlineLobbyQueueEnabled(false)
+        tutorial:Hide(); tutorial:Show(); tutorial:OnShow()
+        assert(not tutorial:IsShown())
+        A_Admin.SetMainlineLobbyQueueEnabled(true)
+        tutorial:Show(); tutorial:OnShow()
+        assert(tutorial:IsShown())
+        A_Admin.SetMainlineLobbyQueueEnabled(false)
+        tutorial:OnShow()
+        assert(not tutorial:IsShown())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_lobby_queue_button_displays_membership(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_PVPUI'))
+        local button = CreateFrame('Button', nil, UIParent)
+        Mixin(button, StartPlunderstormQueueButtonMixin)
+        A_Admin.SetMainlineLobbyQueued(false)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_JOIN_QUEUE)
+        A_Admin.SetMainlineLobbyQueued(true)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_LEAVE_QUEUE)
+        A_Admin.SetMainlineLobbyQueued(false)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_JOIN_QUEUE)
+    "#).unwrap();
+}
+}

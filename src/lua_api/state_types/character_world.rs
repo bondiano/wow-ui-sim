@@ -6,7 +6,7 @@ use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
 use super::collections::{
-    EquippedItem, GreatVaultActivity, HeirloomData, InboxClaim, MailAttachment, MailMessage,
+    EquippedItem, GreatVaultActivity, HeirloomData, InboxClaim, MailDraftAttachment, MailMessage,
     MailStationery, MountData, PetData, PremadeListing, ToyData, TransmogAppearance,
     WarbandSceneData,
 };
@@ -317,7 +317,7 @@ pub struct PlayerState {
     /// Selected zero-based catalog index for this session.
     pub selected_stationery: Option<usize>,
     /// Items attached to outgoing mail (12 slots max).
-    pub send_mail_items: [Option<MailAttachment>; 12],
+    pub send_mail_items: [Option<MailDraftAttachment>; 12],
     /// Money attached to outgoing mail (copper).
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).
@@ -564,9 +564,9 @@ pub struct WorldState {
     pub selected_raid_difficulty: Option<i32>,
     #[cfg(feature = "client-retail")]
     pub selected_legacy_raid_difficulty: Option<i32>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub instance_reset_requests: u64,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
     pub instance_max_players: i32,
     pub in_instance: bool,
@@ -609,6 +609,7 @@ pub struct WorldState {
     /// R88ei: whether the current arena record exists.
     pub current_arena_record_flag: bool,
     pub arena_surrender_allowed: bool,
+    pub arena_surrender_requested: bool,
     /// Numeric active-player guild identity; zero means no guild.
     pub guild_id: u64,
     /// Zero-based active-player rank into the existing guild_ranks rights cache.

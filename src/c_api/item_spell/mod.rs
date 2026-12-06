@@ -2,10 +2,9 @@ mod c_container;
 mod c_currency;
 #[cfg(feature = "merchant-purchases")]
 pub(crate) use c_currency::build_currency_link;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
 mod c_equipment_set;
-#[cfg(feature = "retail-12-0-5")]
 pub(crate) use c_equipment_set::use_equipment_set_by_id;
 mod c_item;
 pub(crate) mod cursor_slot_compatibility;
@@ -47,6 +46,8 @@ pub(crate) use c_container::{
     c_container_get_container_item_cooldown, c_container_get_item_durability,
     c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
 };
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+pub(crate) use c_item::format_spell_link;
 pub(crate) use c_item::location_item;
 pub(crate) use c_item::{
     c_item_get_item_id, c_item_is_consumable_item, c_item_is_equippable_item,

@@ -152,11 +152,13 @@ fn cancel_trade(state: &mut LuaState) -> LuaResult<u32> {
 fn rollback_trade(sim: &mut SimState) -> Option<BTreeSet<i32>> {
     let trade = sim.active_trade.as_ref()?;
     let plan = plan_trade_returns(sim, trade)?;
+    let deposited = trade.deposited_money;
     let mut bags = BTreeSet::new();
     for (destination, item) in plan {
         sim.insert_new_bag_item(destination, item);
         bags.insert(destination.0);
     }
+    refund_trade_money(sim, deposited);
     sim.active_trade = None;
     Some(bags)
 }
@@ -229,19 +231,37 @@ fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     if let Some(trade) = st.active_trade.as_mut() {
         trade.player_money = money;
+        let refund = trade.deposited_money.saturating_sub(money);
+        trade.deposited_money -= refund;
+        refund_trade_money(&mut st, refund);
     }
     Ok(0)
 }
 
-fn c_trade_info_add_trade_money(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    let Some(CursorInfo::Money { copper }) = st.cursor_item.clone() else {
-        return Ok(0);
-    };
-    if let Some(trade) = st.active_trade.as_mut() {
-        trade.player_money += copper;
+fn refund_trade_money(sim: &mut SimState, copper: u64) {
+    if copper != 0 {
+        sim.player.money += copper as i64;
+        sim.events.push(Event {
+            name: "PLAYER_MONEY".to_owned(),
+            args: Vec::new(),
+        });
     }
-    st.cursor_item = None;
+}
+
+fn c_trade_info_add_trade_money(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut st = borrow_state_mut(state)?;
+        let Some(CursorInfo::Money { copper }) = st.cursor_item else {
+            return Ok(0);
+        };
+        let Some(trade) = st.active_trade.as_mut() else {
+            return Ok(0);
+        };
+        trade.player_money += copper;
+        trade.deposited_money += copper;
+    }
+    super::real::cursor_model::clear(state)?;
+    super::state_backed_queries::dispatch_event_now(state, "PLAYER_TRADE_MONEY", &[])?;
     Ok(0)
 }
 
@@ -403,7 +423,29 @@ fn click_trade_button(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_i32(state, 1) else {
         return Ok(0);
     };
-    move_cursor_item_to_trade_slot(state, slot)
+    if borrow_state(state)?.cursor_item.is_some() {
+        return move_cursor_item_to_trade_slot(state, slot);
+    }
+    let Some(index) = slot_index(slot) else {
+        return Ok(0);
+    };
+    let offer = withdraw_trade_offer(&mut *borrow_state_mut(state)?, index);
+    if let Some(offer) = offer {
+        let (bag, bag_slot) = offer.source;
+        super::real::cursor_model::place_bag_item(state, offer.item, bag, bag_slot)?;
+        publish_player_trade_slot(state, slot)?;
+    }
+    Ok(0)
+}
+
+fn withdraw_trade_offer(sim: &mut SimState, index: usize) -> Option<TradeBagOffer> {
+    let trade = sim.active_trade.as_mut()?;
+    if trade.player_accepted || trade.target_accepted {
+        return None;
+    }
+    let offer = trade.bag_offers[index].take()?;
+    trade.player_slots[index] = 0;
+    Some(offer)
 }
 
 fn move_cursor_item_to_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<u32> {
@@ -414,12 +456,16 @@ fn move_cursor_item_to_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<
         return Ok(0);
     }
     super::real::cursor_model::clear(state)?;
+    publish_player_trade_slot(state, slot)?;
+    Ok(0)
+}
+
+fn publish_player_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<()> {
     super::state_backed_queries::dispatch_event_now(
         state,
         "TRADE_PLAYER_ITEM_CHANGED",
         &[Val::Num(slot as f64)],
-    )?;
-    Ok(0)
+    )
 }
 
 pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> bool {

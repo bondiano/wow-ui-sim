@@ -31,6 +31,108 @@ pub struct StartingZoneChoicesInput {
     pub restricted_to_npe: Option<bool>,
 }
 
+/// Host-supplied fields read by the Retail class eligibility tooltip.
+#[derive(Clone, Debug)]
+pub struct ClassRaceInput {
+    pub race_id: i64,
+    pub name: String,
+    pub faction: String,
+    pub is_allied: bool,
+    pub is_neutral: bool,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_CharacterCreation")?;
+    table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetClassAchievementRequirements",
+        get_class_requirements,
+    )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetValidRacesForClass",
+        get_valid_races_for_class,
+    )?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn get_valid_races_for_class(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let class_id = i64::from_stack(state, 1)?;
+    let races = borrow_state(state)?
+        .character_create_valid_races
+        .get(&class_id)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, race) in races.iter().enumerate() {
+        let row = valid_race_row(state, race);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn valid_race_row(state: &mut LuaState, race: &ClassRaceInput) -> Val {
+    let row = create_table(state);
+    table_set_static(state, row, "raceID", Val::Num(race.race_id as f64));
+    let name = create_string(state, &race.name);
+    table_set_static(state, row, "name", name);
+    let faction = create_string(state, &race.faction);
+    table_set_static(state, row, "factionInternalName", faction);
+    table_set_static(state, row, "isAlliedRace", Val::Bool(race.is_allied));
+    table_set_static(state, row, "isNeutralRace", Val::Bool(race.is_neutral));
+    row
+}
+
+#[cfg(feature = "client-retail")]
+fn get_class_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let race_id = i64::from_stack(state, 1)?;
+    let class_id = i64::from_stack(state, 2)?;
+    let requirements = borrow_state(state)?
+        .character_create_class_requirements
+        .get(&(race_id, class_id))
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+
+    let races = borrow_state(state)?.character_create_blocked_races.clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, (id, reason)) in races.iter().enumerate() {
+        let row = create_table(state);
+        table_set_static(state, row, "raceID", Val::Num(*id as f64));
+        let reason = create_string(state, reason);
+        table_set_static(state, row, "blockReason", reason);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
 const SET_IN_CHARACTER_CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.SetInCharacterCreate(inCharacterCreate)";
 const SET_VIEWING_ALTERED_FORM_USAGE: &str =
@@ -91,7 +193,63 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
+}
+
+fn update_creation_policy_registration(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    is_glue: bool,
+) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
+        ("UseBeginnerMode", use_beginner_mode),
+        ("IsUsingCharacterTemplate", is_using_character_template),
+        ("IsForcingCharacterTemplate", is_forcing_character_template),
+        ("IsNewPlayerRestricted", is_new_player_restricted),
+        ("IsTrialAccountRestricted", is_trial_account_restricted),
+    ];
+    for (name, query) in queries {
+        if is_glue {
+            table_set_rust_fn_static(state, namespace, name, query)?;
+        } else {
+            table_set_static(state, Val::Table(namespace), name, Val::Nil);
+        }
+    }
+    Ok(())
+}
+
+fn is_new_player_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_new_player_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn is_trial_account_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_trial_account_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn is_using_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_using_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn is_forcing_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_forcing_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_beginner_mode;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn update_altered_form_model_helper(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {

@@ -151,11 +151,14 @@ pub struct QuestLogState {
     pub abandon_items: HashMap<i32, Vec<u32>>,
     /// Host-supplied quest-group capability; unset remains false (INFERRED, R88g8).
     pub group_creation_by_quest: HashMap<i32, bool>,
+    pub activity_by_quest: HashMap<i32, u32>,
     /// Host-observed calling membership; independent of ordinary world quests.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub calling_quest_ids: HashSet<i32>,
     /// Supplied covenant calling-service availability, independent of quest membership.
     pub callings_unlocked: bool,
+    #[cfg(feature = "client-retail")]
+    pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
@@ -195,6 +198,8 @@ pub struct QuestLogState {
     #[cfg(feature = "client-wrath")]
     pub manual_watch_ids: Vec<i32>,
     pub objective_progress: HashMap<i32, QuestObjectiveProgress>,
+    /// Explicit map pin item-drop tooltip rows, keyed by active quest ID.
+    pub item_drop_tooltips: HashMap<i32, Vec<crate::c_api::quest_objectives::QuestObjective>>,
     /// Explicit turn-in requirements, keyed by active quest ID.
     pub progress_requirements:
         HashMap<i32, crate::c_api::quest_objectives::QuestProgressRequirements>,
@@ -240,6 +245,7 @@ impl QuestLogState {
             return false;
         }
         self.objective_progress.remove(&quest_id);
+        self.item_drop_tooltips.remove(&quest_id);
         self.progress_requirements.remove(&quest_id);
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);
@@ -260,6 +266,7 @@ impl QuestLogState {
         }
         self.entries.retain(|entry| entry.quest_id != quest_id);
         self.objective_progress.remove(&quest_id);
+        self.item_drop_tooltips.remove(&quest_id);
         self.progress_requirements.remove(&quest_id);
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);

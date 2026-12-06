@@ -81,6 +81,43 @@ fn deliveries_and_claims_survive_relogin_without_charging_twice() {
 }
 
 #[test]
+fn legacy_draft_preserves_attachment_link_across_relogin() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    drop(login(root, "Supplier"));
+
+    let path = root.join("forever-mail.json");
+    let mut store: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let key = super::character_key("Supplier", "Home Realm");
+    let link = "|cffffffff|Hitem:2589:0:0:0|h[Linen Cloth]|h|r";
+    store["characters"][key.as_str()]["draft_items"][0] = serde_json::json!({
+        "item_id": 2589,
+        "count": 2,
+        "quality": 1,
+        "hyperlink": link,
+    });
+    std::fs::write(&path, serde_json::to_vec(&store).unwrap()).unwrap();
+
+    let verify_draft = |env: &WowLuaEnv| {
+        assert_eq!(
+            env.eval::<String>("return GetSendMailItemLink(1)").unwrap(),
+            link
+        );
+        assert_eq!(
+            env.eval::<i32>("return select(4, GetSendMailItem(1))")
+                .unwrap(),
+            2
+        );
+    };
+    let sender = login(root, "Supplier");
+    verify_draft(&sender);
+    sender.state().borrow().save_mail_account().unwrap();
+    drop(sender);
+    verify_draft(&login(root, "Supplier"));
+}
+
+#[test]
 fn active_login_and_other_account_cannot_replace_the_store() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

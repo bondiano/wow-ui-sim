@@ -1,8 +1,8 @@
 //! C_ToyBox namespace.
 
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_string_static,
-};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_string, create_string_static};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -116,13 +116,7 @@ fn player_has_toy(state: &mut LuaState) -> LuaResult<u32> {
 
 fn use_toy(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)? as u32;
-    let can_use = {
-        let sim = borrow_state(state)?;
-        sim.world
-            .toys
-            .iter()
-            .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable)
-    };
+    let can_use = owned_toy_is_usable(state, item_id)?;
     #[cfg(feature = "client-retail")]
     {
         if can_use && borrow_state(state)?.player.present {
@@ -134,21 +128,34 @@ fn use_toy(state: &mut LuaState) -> LuaResult<u32> {
     can_use.into_stack(state)
 }
 
-// Both Retail wrappers submit to the same modeled query. No effect or cooldown is inferred.
-#[cfg(feature = "client-retail")]
+fn owned_toy_is_usable(state: &LuaState, item_id: u32) -> LuaResult<bool> {
+    Ok(borrow_state(state)?
+        .world
+        .toys
+        .iter()
+        .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable))
+}
+
+// Shared modeled request; native Forever settlement and cooldown effects are UNKNOWN.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn submit_toy_use(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn use_toy_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let id = resolve_toy_name(state, &name)?;
+    // INFERRED for Forever: the named action uses the existing toy eligibility rule.
+    #[cfg(feature = "client-wowforever")]
+    if !owned_toy_is_usable(state, id)? || !borrow_state(state)?.player.present {
+        return Ok(0);
+    }
     submit_toy_use(state, id)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn resolve_toy_name(state: &LuaState, name: &str) -> LuaResult<u32> {
     use crate::c_api::item_descriptor::parse_bounded_item_link;
     if name.contains("|Hitem:") {
@@ -211,17 +218,7 @@ fn register_toy_favorites(b: TableBuilder) -> LuaResult<TableBuilder> {
         drop(st);
         has.into_stack(state)
     })?
-    .set_function("SetIsFavorite", |state| {
-        let item_id = i32::from_stack(state, 1)?;
-        let is_fav = bool::from_stack(state, 2)?;
-        let mut st = borrow_state_mut(state)?;
-        if is_fav {
-            st.world.favorite_toys.insert(item_id as u32);
-        } else {
-            st.world.favorite_toys.remove(&(item_id as u32));
-        }
-        Ok(0)
-    })
+    .set_function("SetIsFavorite", crate::c_api::c_toy_box_info::set_favorite)
 }
 
 fn register_toy_filters(b: TableBuilder) -> LuaResult<TableBuilder> {
@@ -283,7 +280,8 @@ pub fn register_rilua_toy_box(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_toy_box_info(lua)?;
     LuaApiMut::register_function(lua, "PlayerHasToy", player_has_toy)?;
     LuaApiMut::register_function(lua, "UseToy", use_toy)?;
-    #[cfg(feature = "client-retail")]
+    // Forever Mainline/SlashCommandsOverrides.lua:28–33 calls this legacy global.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "UseToyByName", use_toy_by_name)?;
     Ok(())
 }

@@ -164,6 +164,8 @@ pub struct PetActionSlot {
     pub texture: Option<String>,
     pub is_token: bool,
     pub is_active: bool,
+    /// Host-supplied classification for the attack flash consumer.
+    pub is_attack: bool,
     pub auto_cast_allowed: bool,
     pub auto_cast_enabled: bool,
     pub spell_id: Option<u32>,
@@ -401,6 +403,8 @@ pub struct HousingState {
     pub charter_can_edit: bool,
     /// INFERRED host observation of the current player's neighborhood authority.
     pub neighborhood_manager: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub neighborhood: crate::c_api::c_housing::neighborhood::NeighborhoodState,
     pub initiative: crate::c_api::c_neighborhood_initiative::model::NeighborhoodInitiativeState,
     /// INFERRED: explicit host feature policy for the decor market tab,
     /// disabled until configured like the market shop.

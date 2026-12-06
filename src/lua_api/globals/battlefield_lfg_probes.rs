@@ -47,7 +47,7 @@
 
 mod queue;
 
-use crate::lua_api::methods::{borrow_state, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
 use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -86,27 +86,28 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
 /// zeros.
 fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1);
-    let (status, map_name) = {
+    let (status, map_name, suspended) = {
         let sim = borrow_state(state)?;
         if sim.battlefield_queue.status == BattlefieldStatus::None
             || sim.battlefield_queue.index != index
         {
-            (BattlefieldStatus::None, String::new())
+            (BattlefieldStatus::None, String::new(), false)
         } else {
             (
                 sim.battlefield_queue.status,
                 sim.battlefield_queue.name.clone(),
+                sim.battlefield_queue.suspended,
             )
         }
     };
     let status_val = create_string(state, status.as_wow_str());
-    let map_val = create_string(state, &map_name);
     state.push(status_val); // 1: status
+    let map_val = create_string(state, &map_name);
     state.push(map_val); // 2: mapName
-    state.push(Val::Num(0.0)); // 3: instanceID
-    state.push(Val::Num(0.0)); // 4: levelRangeMin
-    state.push(Val::Num(0.0)); // 5: levelRangeMax
-    state.push(Val::Num(0.0)); // 6: teamSize (0 for BGs)
+    state.push(Val::Num(0.0)); // 3: teamSize (unmodeled)
+    state.push(Val::Bool(false)); // 4: registeredMatch (unmodeled)
+    state.push(Val::Bool(suspended)); // 5: suspend (Mainline QueueStatusFrame)
+    state.push(Val::Num(0.0)); // 6: unmodeled legacy field
     state.push(Val::Bool(false)); // 7: registeredMatch
     state.push(Val::Bool(true)); // 8: eligibleInQueue (matches retail default)
     state.push(Val::Bool(false)); // 9: waitingOnOtherActivity
@@ -414,15 +415,123 @@ fn get_lfd_lock_player_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetLFDChoiceCollapseState(t?)` → table mapping header dungeonID → bool
-/// for whether that header is collapsed in the LFD list. The sim has no
-/// persisted UI state, so a fresh empty table is always returned (the
-/// caller's optional argument is ignored — Lua-side `t = f(t)` simply
-/// rebinds to the new table). Empty means all headers default to expanded.
+/// INFERRED: project supplied header state onto header and child IDs.
 fn get_lfd_choice_collapse_state(state: &mut LuaState) -> LuaResult<u32> {
+    let entries = {
+        let sim = borrow_state(state)?;
+        sim.lfd_dungeons
+            .iter()
+            .filter_map(|d| {
+                let header = if d.dungeon_id < 0 {
+                    d.dungeon_id
+                } else {
+                    d.group_id
+                };
+                sim.lfd_collapsed_headers
+                    .get(&header)
+                    .map(|value| (d.dungeon_id, *value))
+            })
+            .collect::<Vec<_>>()
+    };
     let result = create_table(state);
+    if let Val::Table(table_ref) = result {
+        for (id, collapsed) in entries {
+            table_set_num(state, table_ref, f64::from(id), Val::Bool(collapsed));
+        }
+    }
     state.push(result);
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_lfg_header_collapsed(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let collapsed = bool::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if id < 0 && sim.lfd_dungeons.iter().any(|row| row.dungeon_id == id) {
+        sim.lfd_collapsed_headers.insert(id, collapsed);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_num_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let count = borrow_state(state)?
+        .lfd_random_members
+        .get(&id)
+        .map_or(0, Vec::len);
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let index = u32::from_stack(state, 2)?;
+    let member = index.checked_sub(1).and_then(|i| {
+        borrow_state(state)
+            .ok()?
+            .lfd_random_members
+            .get(&id)?
+            .get(i as usize)
+            .copied()
+    });
+    state.push(member.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn set_lfd_dungeon_header(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let header = i32::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if header >= 0 || !sim.lfd_dungeons.iter().any(|row| row.dungeon_id == header) {
+        return Err(rilua::runtime_error("unknown LFD header"));
+    }
+    let row = sim
+        .lfd_dungeons
+        .iter_mut()
+        .find(|row| row.dungeon_id == id && id > 0)
+        .ok_or_else(|| rilua::runtime_error("unknown LFD dungeon"))?;
+    row.group_id = header;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn set_lfd_random_members(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let mut members = Vec::new();
+    for arg in 2..=state.top as i32 - state.base as i32 {
+        members.push(i32::from_stack(state, arg)?);
+    }
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if !sim
+        .lfd_dungeons
+        .iter()
+        .any(|row| row.dungeon_id == id && row.is_random)
+        || members.iter().any(|id| {
+            !sim.lfd_dungeons
+                .iter()
+                .any(|row| row.dungeon_id == *id && *id > 0 && !row.is_random)
+        })
+    {
+        return Err(rilua::runtime_error("unknown LFD random slot or member"));
+    }
+    sim.lfd_random_members.insert(id, members);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_lfd_header_members(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "SetLFGHeaderCollapsed", set_lfg_header_collapsed)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetNumDungeonForRandomSlot",
+        get_num_dungeon_for_random_slot,
+    )?;
+    LuaApiMut::register_function(lua, "GetDungeonForRandomSlot", get_dungeon_for_random_slot)?;
+    Ok(())
 }
 
 /// `GetLFDChoiceEnabledState(t?)` → table mapping dungeonID → checkbox
@@ -744,6 +853,38 @@ fn register_lfg_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+fn get_battlefield_time_waited(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let waited = {
+        let sim = borrow_state(state)?;
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status == BattlefieldStatus::Queued {
+            queue.queued_at.map_or(0, |start| {
+                sim.clock_elapsed().saturating_sub(start).as_millis()
+            })
+        } else {
+            0
+        }
+    };
+    state.push(Val::Num(waited as f64));
+    Ok(1)
+}
+
+fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let wait = {
+        let sim = borrow_state(state)?;
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status == BattlefieldStatus::Queued {
+            queue.estimated_wait_ms
+        } else {
+            0
+        }
+    };
+    state.push(Val::Num(wait.into()));
+    Ok(1)
+}
+
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         crate::client_profile::ACTIVE,
@@ -760,6 +901,7 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         )?;
     }
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
+    register_battlefield_observation_globals(lua)?;
     LuaApiMut::register_function(
         lua,
         "GetBattlefieldInstanceRunTime",
@@ -774,6 +916,21 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     Ok(())
 }
 
+fn register_battlefield_observation_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetNumBattlefieldFlagPositions",
+        crate::c_api::c_pvp::match_observations::flag_count,
+    )?;
+    LuaApiMut::register_function(lua, "GetBattlefieldTimeWaited", get_battlefield_time_waited)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldEstimatedWaitTime",
+        get_battlefield_estimated_wait_time,
+    )?;
+    Ok(())
+}
+
 // INFERRED: undeclared in the pinned generated documentation; both original
 // Mainline/BattlegroundChatFilters.lua:173 consumers distinguish nil from a winner.
 fn get_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
@@ -785,6 +942,8 @@ fn get_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
 fn register_lfd_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfd_dungeon_info_globals(lua)?;
     register_lfd_choice_globals(lua)?;
+    #[cfg(feature = "client-retail")]
+    register_lfd_header_members(lua)?;
     register_lfg_reward_globals(lua)?;
     LuaApiMut::register_function(lua, "IsLFGDungeonJoinable", is_lfg_dungeon_joinable)?;
     Ok(())

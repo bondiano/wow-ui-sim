@@ -277,3 +277,200 @@ fn last_covering_texture(batch: &wow_ui_sim::render::QuadBatch, (x,y): (f32,f32)
         x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
     }).map(|r| r.vertex_start).max().unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
 }
+
+#[test]
+fn original_reset_instances_confirmation_records_only_acceptance() {
+    let env = startup();
+    for (confirm, expected) in [(false, 0), (true, 1)] {
+        env.exec(&format!("local confirm={}\n{}{}", confirm,
+            include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+            include_str!("fixtures/forever_visible_ui_20/reset.lua"))).unwrap();
+        assert_eq!(env.state().borrow().world.instance_reset_requests, expected);
+    }
+}
+
+#[test]
+fn original_toy_favorite_menu_refreshes_both_star_states() {
+    startup().exec(concat!(
+        include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+        include_str!("fixtures/forever_visible_ui_20/toy.lua"),
+    )).unwrap();
+}
+
+#[test]
+fn original_mount_modified_click_inserts_two_distinct_links() {
+    startup().exec(include_str!("fixtures/forever_visible_ui_20/mount.lua")).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn companion_fixture(route: &str) {
+    startup().exec(&format!("{}\n{}", include_str!("fixtures/forever_visible_ui_21/common.lua"), route)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_named_companion_slash_summons_two_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/named.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_companion_row_and_icon_insert_distinct_links() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/link.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_random_companion_slash_selects_owned_and_favorite_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/random.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_targetraid_cycles_two_members() {
+    startup().exec(concat!(
+        include_str!("fixtures/forever_visible_ui_22/chat.lua"),
+        include_str!("fixtures/forever_visible_ui_22/raid.lua"),
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_usetoy_submits_two_owned_names() {
+    let env = startup();
+    env.exec(concat!(
+        include_str!("fixtures/forever_visible_ui_22/chat.lua"),
+        include_str!("fixtures/forever_visible_ui_22/toy.lua"),
+    )).unwrap();
+    for id in [166779, 13379] {
+        env.exec(&format!("AuditUseToy({id})")).unwrap();
+        assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
+    }
+    env.state().borrow_mut().world.toys.iter_mut()
+        .find(|toy| toy.item_id == 166779).unwrap().is_usable = false;
+    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_equipment_click_opens_two_socketed_items() {
+    startup().exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_trade_cancel_restores_cursor_money() {
+    startup().exec(TRADE_MONEY_CANCEL).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const TRADE_MONEY_CANCEL: &str = r#"
+for _, amount in ipairs({12345, 23456}) do
+    A_Admin.SetMoney(100000)
+    A_Admin.RequestTrade('Audit Partner')
+    assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
+    A_Admin.AdvanceTime(.6)
+    assert(TradeFrame:IsVisible() and TradeFrameCancelButton:IsVisible())
+    PickupPlayerMoney(amount)
+    assert(GetCursorMoney()==amount and GetMoney()==100000-amount)
+    TradeFrame:GetScript('OnMouseUp')(TradeFrame,'LeftButton')
+    A_Admin.AdvanceTime(.6)
+    assert(GetCursorMoney()==0 and GetPlayerTradeMoney()==amount)
+    assert(GetMoney()==100000-amount, 'deposit must remain in trade custody')
+    local input = MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame)
+    TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
+    assert(not TradeFrame:IsVisible() and GetPlayerTradeMoney()==0)
+    assert(GetMoney()==100000, 'cancel must return deposited copper: '..GetMoney())
+    assert(input==amount, 'original money input must reflect deposit: '..input)
+    A_Admin.RequestTrade('Audit Partner')
+    assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
+    A_Admin.AdvanceTime(.6)
+    MoneyInputFrame_SetCopper(TradePlayerInputMoneyFrame, amount)
+    A_Admin.AdvanceTime(.6)
+    assert(GetPlayerTradeMoney()==amount and GetMoney()==100000, 'typed offer must not debit the wallet')
+    TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
+    assert(not TradeFrame:IsVisible() and GetMoney()==100000)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_learned_recipe_rows_insert_distinct_chat_links() {
+    startup().exec(RECIPE_CHAT_LINKS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const RECIPE_CHAT_LINKS: &str = r#"
+A_Admin.AddBagItem(0,5,2840,20)
+A_Admin.LearnRecipe(2662)
+A_Admin.LearnRecipe(2660)
+OpenProfessionUIToSkillLine(164); A_Admin.AdvanceTime(.6)
+local page=ProfessionsFrame.CraftingPage
+assert(page:IsVisible())
+SetModifiedClick('CHATLINK','SHIFT'); SetModifiedClick('EXPANDITEM','ALT')
+for _, recipe in ipairs({{2662,'Copper Chain Pants'}, {2660,'Rough Sharpening Stone'}}) do
+    local row
+    for _, frame in ipairs(page.RecipeList.ScrollBox:GetFrames()) do
+        if frame:IsVisible() and frame.Label and frame.Label:GetText()==recipe[2] then
+            row=frame; break
+        end
+    end
+    assert(row, 'original visible recipe row '..recipe[2])
+    row:Click('LeftButton'); A_Admin.AdvanceTime(.4)
+    local selected=page.SchematicForm:GetRecipeInfo()
+    assert(selected.recipeID==recipe[1] and selected.learned)
+    ChatFrameUtil.OpenChat('',ChatFrame1); A_Admin.AdvanceTime(.4)
+    local edit=assert(ChatFrameUtil.GetActiveWindow()); edit:SetText('')
+    assert(edit:IsVisible())
+    A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('CHATLINK'))
+    row:Click('LeftButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
+    local expected=('|Henchant:%d|h[%s]|h'):format(recipe[1],recipe[2])
+    assert(edit:GetText():find(expected,1,true), 'original chat link: '..edit:GetText())
+end
+"#;
+
+#[test]
+fn original_compact_raid_hover_displays_distinct_member_tooltips() {
+    startup()
+        .exec(include_str!("fixtures/retail_visible_ui_25/raid_tooltip.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_world_map_hover_displays_distinct_quest_tooltips() {
+    let env = startup();
+    let (ids, map, ordinary) = if cfg!(feature = "client-retail") {
+        ([90101, 80000], 2248, "Ironforge Relics collected: 3/5")
+    } else {
+        ([12, 9], 1436, "Harvest Watchers slain: 3/20")
+    };
+    supply_map_hover_rows(&env, ids, map);
+    env.exec(&format!(
+        "auditMap={map}; auditQuestIDs={{ {}, {} }}; auditQuestText={{ 'Audit relics: 2/4', '{ordinary}' }}",
+        ids[0], ids[1]
+    )).unwrap();
+    env.exec(include_str!("fixtures/retail_visible_ui_25/quest_tooltip.lua")).unwrap();
+}
+
+fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
+    let mut state = env.state().borrow_mut();
+    for (id, x) in ids.into_iter().zip([0.25, 0.65]) {
+        let row = state.quest_log_entries.entries.iter_mut()
+            .find(|row| row.quest_id == id).unwrap();
+        row.map_id = Some(map);
+        row.waypoint = Some((x, 0.4));
+    }
+    let drops = [("Audit relics: 2/4", 2, 4), ("Audit shards: 1/5", 1, 5)]
+        .into_iter()
+        .map(|(text, fulfilled, required)| wow_ui_sim::c_api::quest_objectives::QuestObjective {
+            text: text.into(),
+            objective_type: "item".into(),
+            finished: false,
+            num_fulfilled: fulfilled,
+            num_required: required,
+            criteria_id: None,
+        })
+        .collect();
+    state.quest_log_entries.item_drop_tooltips.insert(ids[0], drops);
+}

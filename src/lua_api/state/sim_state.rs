@@ -235,6 +235,9 @@ pub struct SimState {
     /// INFERRED host censorship observations keyed by the original chat line ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
+    /// Host-observed chat language eligibility keyed by language ID.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) chat_language_eligibility: HashMap<i32, bool>,
     pub(crate) chat_channel_observations:
         crate::c_api::chat_channel_observations::ChannelObservations,
     pub(crate) retained_chat_lines: HashMap<i64, Option<String>>,
@@ -865,6 +868,7 @@ pub struct SimState {
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
     pub(crate) previous_hostile_guid: Option<String>,
+    pub(crate) previous_friendly_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
     /// Explicit host NPC-follower identities for player-style display.
     /// INFERRED: no followers until host input; does not change human identity.
@@ -1191,6 +1195,7 @@ pub struct SimState {
     pub lfg_activities: Vec<LfgActivityInfo>,
     pub lfg_search_text_filter: Option<crate::c_api::c_lfg_list_search::SearchTextFilter>,
     pub lfg_search_result_ids: Vec<u32>,
+    pub lfg_advertisement_reports: Vec<u32>,
     pub lfg_search_timer_ids: Vec<u64>,
     pub lfg_applications: Vec<LfgApplication>,
     pub lfg_next_application_id: u64,
@@ -1222,6 +1227,8 @@ pub struct SimState {
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    pub lfd_collapsed_headers: HashMap<i32, bool>,
+    pub lfd_random_members: HashMap<i32, Vec<i32>>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1550,6 +1557,21 @@ pub struct SimState {
         crate::c_api::c_character_creation::StartingZoneChoicesInput,
     /// Current character-create model facing in normalized radians.
     pub character_create_facing_radians: f32,
+    /// Supplied beginner-mode decision for Glue character creation.
+    pub character_create_beginner_mode: bool,
+    /// Supplied character-creation race blocks, keyed by race ID.
+    pub character_create_blocked_races: std::collections::BTreeMap<i64, String>,
+    /// Supplied achievement requirement text, keyed by (race ID, class ID).
+    pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
+    /// Supplied eligible race records, keyed by class ID.
+    pub character_create_valid_races:
+        HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
+    /// Host-supplied current and mandatory template selections in Glue.
+    pub character_create_using_template: bool,
+    pub character_create_forcing_template: bool,
+    /// Independent host-supplied creation restrictions for Glue service eligibility.
+    pub character_create_new_player_restricted: bool,
+    pub character_create_trial_account_restricted: bool,
     /// Host-supplied race IDs with an altered character-create model.
     pub character_create_altered_form_races: HashSet<i64>,
     /// Stored Glue character-create altered-form choice.
@@ -1596,6 +1618,7 @@ pub struct SimState {
         i32,
         Vec<crate::c_api::c_pvp::battlefield_vehicles::BattlefieldVehicle>,
     >,
+    pub pvp_match_observations: crate::c_api::c_pvp::match_observations::MatchObservations,
     /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,
@@ -1662,7 +1685,7 @@ pub struct SimState {
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
     /// INFERRED Forever raid assignments keyed by roster name and assignment token.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) raid_assignments: std::collections::HashSet<(String, String)>,
     pub party_leader_index: Option<usize>,
     pub player_raid_subgroup: Option<u8>,

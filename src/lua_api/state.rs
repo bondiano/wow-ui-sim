@@ -323,6 +323,8 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            chat_language_eligibility: HashMap::new(),
             chat_channel_observations: Default::default(),
             retained_chat_lines: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -731,6 +733,7 @@ macro_rules! build_empty_sim_state {
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
             previous_hostile_guid: None,
+            previous_friendly_guid: None,
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
@@ -978,6 +981,7 @@ macro_rules! build_empty_sim_state {
             lfg_activities: default_lfg_activities(),
             lfg_search_text_filter: None,
             lfg_search_result_ids: Vec::new(),
+            lfg_advertisement_reports: Vec::new(),
             lfg_search_timer_ids: Vec::new(),
             lfg_applications: Vec::new(),
             lfg_next_application_id: 1,
@@ -1006,6 +1010,8 @@ macro_rules! build_empty_sim_state {
             lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
+            lfd_collapsed_headers: Default::default(),
+            lfd_random_members: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             active_client_scenes: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1267,6 +1273,14 @@ macro_rules! build_empty_sim_state {
             ptr_character_creation: Default::default(),
             character_create_starting_zone_choices: Default::default(),
             character_create_facing_radians: 0.0,
+            character_create_beginner_mode: false,
+            character_create_blocked_races: Default::default(),
+            character_create_class_requirements: Default::default(),
+            character_create_valid_races: Default::default(),
+            character_create_using_template: false,
+            character_create_forcing_template: false,
+            character_create_new_player_restricted: false,
+            character_create_trial_account_restricted: false,
             character_create_altered_form_races: ::std::collections::HashSet::new(),
             character_create_viewing_altered_form: false,
             character_create_blur_enabled: false,
@@ -1320,6 +1334,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-mists")]
             last_watched_reputation_slot_request: None,
             battlefield_vehicles: ::std::collections::HashMap::new(),
+            pvp_match_observations: Default::default(),
             max_battlefield_id: 3,
             battlefield_queue: BattlefieldQueue::default(),
             battlefield_minimap_visible: false,
@@ -1371,7 +1386,7 @@ macro_rules! build_empty_sim_state {
             solo_group_last: None,
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             raid_assignments: Default::default(),
             party_leader_index: None,
             player_raid_subgroup: None,

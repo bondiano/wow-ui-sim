@@ -48,6 +48,8 @@ pub(crate) mod c_tooltip_info_loot;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_tooltip_info_pet_action;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
@@ -242,8 +244,8 @@ pub mod c_content_tracking;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_contribution_collector;
 pub mod c_cooldown_viewer;
-#[cfg(feature = "retail-12-0-0")]
-mod c_crafting_orders;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+pub(crate) mod c_crafting_orders;
 pub(crate) mod c_creature_info;
 pub mod c_cursor;
 pub mod c_curve_util;
@@ -299,7 +301,7 @@ pub mod c_input_interface_style;
 pub mod c_instance_encounter;
 pub(crate) mod c_instance_leaver;
 pub mod c_intl;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_islands_queue;
 pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -591,6 +593,8 @@ pub(crate) mod crafting_input;
 pub(crate) mod crafting_plan;
 pub mod crafting_reagents;
 pub(crate) mod crafting_tables;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub use crafting_tables::trade_skill_submissions::{CraftTarget, RespecDecision};
 pub(crate) mod cvar_combat_policy;
 pub(crate) mod encoding_util;
 #[cfg(feature = "retail-12-0-5")]

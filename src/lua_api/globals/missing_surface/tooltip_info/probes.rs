@@ -2,14 +2,16 @@ use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
     TOOLTIP_TYPE_UNIT_AURA,
 };
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+use super::builders::pet_action_spell_id;
 use super::builders::{
-    RetailSellPriceRequest, empty_tooltip, pet_action_spell_id, push_plain_line, push_tooltip_line,
-    stamp_data_instance, tooltip_for_item_id, tooltip_for_item_id_with_request,
+    RetailSellPriceRequest, empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance,
+    tooltip_for_item_id, tooltip_for_item_id_with_request,
 };
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
     send_mail_attachment_item_id, tooltip_for_bag_item, tooltip_for_currency,
-    tooltip_for_inventory_slot, tooltip_for_item_source, trade_skill_item_id, trade_slot_item_id,
+    tooltip_for_item_source, trade_skill_item_id, trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
 use super::spell::lookup_player_aura_by_instance_id;
@@ -29,22 +31,48 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let tooltip = tooltip_for_spell_id(state, 19750);
+    let entry_id = u32::from_stack(state, 1)?;
+    let spell_id = crate::c_api::talent_spell::spell_id_for_entry(entry_id);
+    let tooltip = spell_id.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id));
     state.push(tooltip);
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
+    use crate::lua_api::state_types::CollectionAction;
     let slot = u32::from_stack(state, 1)?;
-    let spell_id = borrow_state(state)?.action_bars.get(&slot).copied();
-    match spell_id {
-        Some(spell_id) => {
-            let tooltip = tooltip_for_spell_id(state, spell_id);
-            state.push(tooltip);
-        }
-        None => state.push(Val::Nil),
+    let (collection, action_spell) = {
+        let sim = borrow_state(state)?;
+        (
+            sim.action_collections.get(&slot).cloned(),
+            sim.action_bars.get(&slot).copied(),
+        )
+    };
+    if let Some(CollectionAction::EquipmentSet(id)) = collection
+        && equipment_set_action_tooltip_enabled()
+    {
+        return push_equipment_set_tooltip(state, id);
     }
+    let tooltip = if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
+        super::spell::tooltip_for_mount_spell_id(state, spell_id)
+    } else if let Some(id) = action_spell {
+        tooltip_for_spell_id(state, id)
+    } else if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        tooltip_for_forever_nonspell_action(state, slot)?
+    } else {
+        Val::Nil
+    };
+    state.push(tooltip);
     Ok(1)
+}
+
+fn equipment_set_action_tooltip_enabled() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
 }
 
 pub(super) fn c_tooltip_get_bag_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -81,18 +109,40 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {
-    use super::super::TOOLTIP_TYPE_CURRENCY;
-    let token_index = i32::from_stack(state, 1)?;
-    let tooltip = currency_data::backpack_currencies()
-        .nth((token_index - 1).max(0) as usize)
-        .map(|currency| tooltip_for_currency(state, currency, None))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY));
-    state.push(tooltip);
-    Ok(1)
+    let index = i32::from_stack(state, 1)?;
+    let entry = crate::c_api::item_spell::read_currency_list_entry(state, index)?;
+    push_currency_entry_tooltip(state, entry.as_ref().filter(|row| !row.is_header))
 }
 
 pub(super) fn c_tooltip_get_backpack_token(state: &mut LuaState) -> LuaResult<u32> {
-    c_tooltip_get_currency_token(state)
+    let index = i32::from_stack(state, 1)?;
+    let entry = crate::c_api::item_spell::read_backpack_currency_entry(state, index)?;
+    push_currency_entry_tooltip(state, entry)
+}
+
+fn push_currency_entry_tooltip(
+    state: &mut LuaState,
+    entry: Option<&currency_data::CurrencyEntry>,
+) -> LuaResult<u32> {
+    use super::super::TOOLTIP_TYPE_CURRENCY;
+    let tooltip = match entry {
+        Some(entry) if cfg!(feature = "client-retail") => {
+            let amount = borrow_state(state)?
+                .currency_info
+                .get(&entry.currency_id)
+                .map(|info| info.quantity);
+            crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
+                state,
+                entry.currency_id,
+                amount,
+            )?
+            .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY))
+        }
+        Some(entry) => tooltip_for_currency(state, entry, None),
+        None => empty_tooltip(state, TOOLTIP_TYPE_CURRENCY),
+    };
+    state.push(tooltip);
+    Ok(1)
 }
 
 pub(super) fn c_tooltip_get_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -350,9 +400,16 @@ pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
+    let unit = String::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    let tooltip = tooltip_for_inventory_slot(state, slot);
+    // Use the same unit/slot lookup as GetInventoryItemID. A missing item
+    // leaves the original consumer responsible for the empty-slot tooltip.
+    let Some(item_id) =
+        crate::lua_api::globals::inventory_probes::player_equipped_item_id(state, &unit, slot)
+    else {
+        return Ok(0);
+    };
+    let tooltip = tooltip_for_item_id(state, item_id);
     state.push(tooltip);
     Ok(1)
 }
@@ -572,6 +629,12 @@ pub(super) fn c_tooltip_get_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_tooltip_info_pet_action::get_pet_action(state)
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     match pet_action_spell_id(state, slot) {
@@ -659,4 +722,49 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, tooltip, "id", Val::Num(form.spell_id as f64));
     }
     Ok(1)
+}
+
+fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
+    use crate::lua_api::state_types::CollectionAction;
+    let (collection, macro_entry) = {
+        let sim = borrow_state(state)?;
+        let entry = sim
+            .action_macros
+            .get(&slot)
+            .and_then(|id| id.checked_sub(1))
+            .and_then(|index| sim.macros.get(index as usize))
+            .map(|entry| (entry.name.clone(), entry.body.clone()));
+        (sim.action_collections.get(&slot).cloned(), entry)
+    };
+    Ok(match (collection, macro_entry) {
+        (Some(CollectionAction::BattlePet(id)), _) => {
+            tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
+        }
+        (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
+        (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
+        _ => Val::Nil,
+    })
+}
+
+fn tooltip_for_macro(state: &mut LuaState, name: &str, body: &str) -> Val {
+    if let Some(id) = macro_tooltip_spell(state, body) {
+        return tooltip_for_spell_id(state, id);
+    }
+    // Forever TooltipInfoSharedDocumentation.lua:121 identifies Macro as 25.
+    let saved_top = state.top;
+    let tooltip = empty_tooltip(state, 25.0);
+    state.push(tooltip);
+    stamp_data_instance(state, tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    push_plain_line(state, lines, 1, name);
+    state.top = saved_top;
+    tooltip
+}
+
+fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
+    let name = body.lines().find_map(|line| {
+        let rest = line.trim_start().strip_prefix("#showtooltip")?;
+        rest.starts_with([' ', '\t']).then_some(rest.trim())
+    })?;
+    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }

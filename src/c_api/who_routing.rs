@@ -12,6 +12,8 @@ pub struct WhoRouting {
     pub pending: Vec<String>,
     pub ui_results: Vec<String>,
     pub ui_query: Option<String>,
+    pub excluded_classes: Vec<i32>,
+    pub excluded_races: Vec<i32>,
     /// Last `C_FriendList.SortWho` order; `None` keeps the response order.
     pub sort: Option<WhoSort>,
 }
@@ -76,6 +78,9 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
     }
     if !friend_list_available(state)? {
         return Ok(0);
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        read_who_exclusions(state)?;
     }
     if route_who_response(state, retail_origin_destination(state))? {
         notify_who_update(state)?;
@@ -145,14 +150,35 @@ pub(crate) fn matches_local_row(name: &str, area: &str, level: i32, query: &str)
     name.to_lowercase().contains(name_filter)
 }
 
+/// INFERRED: Retail WHO_TAG_CLASS, WHO_TAG_RACE and standalone level ranges
+/// select the corresponding local roster fields. Other queries retain the
+/// original name and zone matching; Forever keeps its structured exclusions.
+pub(crate) fn matches_retail_typed_filter(
+    class: &str,
+    race: &str,
+    level: i32,
+    query: &str,
+) -> Option<bool> {
+    if let Some(class_filter) = query.strip_prefix("c-") {
+        return Some(
+            class
+                .to_lowercase()
+                .contains(class_filter.trim_matches('"')),
+        );
+    }
+    if let Some(race_filter) = query.strip_prefix("r-") {
+        return Some(race.to_lowercase().contains(race_filter.trim_matches('"')));
+    }
+    parse_level_range(query).map(|range| range.contains(&level))
+}
+
 fn level_matches(level: i32, levels: &str) -> bool {
-    let Some((low, high)) = levels.split_once('-') else {
-        return false;
-    };
-    let (Ok(low), Ok(high)) = (low.parse::<i32>(), high.parse::<i32>()) else {
-        return false;
-    };
-    (low..=high).contains(&level)
+    parse_level_range(levels).is_some_and(|range| range.contains(&level))
+}
+
+fn parse_level_range(levels: &str) -> Option<std::ops::RangeInclusive<i32>> {
+    let (low, high) = levels.split_once('-')?;
+    Some(low.parse::<i32>().ok()?..=high.parse::<i32>().ok()?)
 }
 
 /// `C_FriendList.SortWho(sorting, ascending?)` reorders the current results
@@ -187,4 +213,43 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
         sim.events.push_simple("WHO_LIST_UPDATE");
     }
     Ok(0)
+}
+
+/// INFERRED: Forever WhoList.lua:301–315 builds exclusion arrays.
+fn read_who_exclusions(state: &mut LuaState) -> LuaResult<()> {
+    let filters = stack_val(state, 3);
+    let classes = read_filter_ids(state, filters, "classIDs")?;
+    let races = read_filter_ids(state, filters, "raceIDs")?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.who_routing.excluded_classes = classes;
+    sim.who_routing.excluded_races = races;
+    Ok(())
+}
+
+fn read_filter_ids(state: &mut LuaState, filters: Val, key: &str) -> LuaResult<Vec<i32>> {
+    if filters == Val::Nil {
+        return Ok(Vec::new());
+    }
+    let value = crate::lua_api::methods::table_get(state, filters, key);
+    if value == Val::Nil {
+        return Ok(Vec::new());
+    }
+    let Val::Table(reference) = value else {
+        return Err(runtime_error(
+            "C_FriendList.SendWho: filter IDs must be an array",
+        ));
+    };
+    let table = state
+        .gc
+        .tables
+        .get(reference)
+        .ok_or_else(|| runtime_error("Who filter array collected"))?;
+    (1..=table.len(&state.gc.string_arena))
+        .map(|index| match table.get_int(index as i64) {
+            Val::Num(id) if id.fract() == 0.0 => Ok(id as i32),
+            _ => Err(runtime_error(
+                "C_FriendList.SendWho: filter ID must be an integer",
+            )),
+        })
+        .collect()
 }

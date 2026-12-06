@@ -498,7 +498,7 @@ macro_rules! build_empty_sim_state {
             perks_activities: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             perks_program: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             islands_queue: Default::default(),
             faction_paragon: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -607,6 +607,8 @@ macro_rules! build_empty_sim_state {
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            spell_presentation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_override_observations: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -956,6 +958,7 @@ macro_rules! build_empty_sim_state {
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,
+            commentator_match: Default::default(),
             scenario_finder_availability: None,
             mists_party_min_level: None,
             lfg_category_info: default_lfg_category_info(),
@@ -1276,7 +1279,13 @@ macro_rules! build_empty_sim_state {
             character_create_beginner_mode: false,
             character_create_blocked_races: Default::default(),
             character_create_class_requirements: Default::default(),
+            character_create_allied_race_requirements: Default::default(),
+            character_create_selected_sex: 0,
+            character_create_type: 0,
+            character_create_timerunning_season: None,
             character_create_valid_races: Default::default(),
+            character_create_background_model: 0,
+            character_create_templates: Vec::new(),
             character_create_using_template: false,
             character_create_forcing_template: false,
             character_create_new_player_restricted: false,
@@ -1288,6 +1297,10 @@ macro_rules! build_empty_sim_state {
             character_create_camera_zoom: 0,
             character_create_camera_zoom_is_custom: false,
             character_create_default_facing_by_race_sex: ::std::collections::HashMap::new(),
+            #[cfg(feature = "client-wowforever")]
+            login_subregions: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            available_super_district_ids: Vec::new(),
             super_district_info_by_id: ::std::collections::HashMap::new(),
             selected_super_district_id: 0,
             character_services: CharacterServicesState::default(),
@@ -1443,6 +1456,9 @@ macro_rules! build_empty_sim_state {
             item_use_eligibility: HashMap::new(),
             item_use_power_bar_id: None,
             pending_item_use: None,
+            item_confirmations: Default::default(),
+            limited_currency_items: Default::default(),
+            item_reward_classifications: Default::default(),
             equippable_items: ::std::collections::HashSet::new(),
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
@@ -1512,17 +1528,17 @@ pub use super::state_types::{
     AzeriteEssenceMilestoneInfo, AzeriteEssenceState, BagItem, BarberShopAlternateFormRace,
     BarberShopCategory, BarberShopCharacterData, BarberShopOption, BarberShopState, BidAuction,
     BnetBlockedEntry, BnetFriend, BnetFriendInvite, BnetGameAccount, BrowseQuery,
-    CharacterNameSeparator, ChatBubble, CommodityPurchaseQuote, CommoditySearchResultInfo,
-    CommoditySearchResults, CraftingState, CurrencyInfo, CursorInfo, CursorItemOrigin,
-    DeathRecapEntry, DeathRecapEventInfo, EquipmentManagerState, EquipmentSet, EquippedItem,
-    GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember, GroupMemberCountsState,
-    GuildBankRankPermissions, GuildBankTab, GuildMember, GuildRank, ItemSearchKey,
-    ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo, LfdDungeonInfo, LfgActivityGroupInfo,
-    LfgActivityInfo, LfgAdvancedFilter, LfgApplication, LfgCategoryInfo, LfgRoleSelection,
-    LfgTooltipReward, LfgTooltipRewardGroup, LoadDiagnosticAttribution, LoadDiagnostics,
-    LootHistoryState, LootRollInfo, LootSlot, LuaErrorRecord, MacroInfo, MapChildRect, MapData,
-    MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind, MovementState,
-    MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
+    CharacterNameSeparator, ChatBubble, CollectionAction, CommodityPurchaseQuote,
+    CommoditySearchResultInfo, CommoditySearchResults, CraftingState, CurrencyInfo, CursorInfo,
+    CursorItemOrigin, DeathRecapEntry, DeathRecapEventInfo, EquipmentManagerState, EquipmentSet,
+    EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
+    GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildRank,
+    ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo, LfdDungeonInfo,
+    LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication, LfgCategoryInfo,
+    LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup, LoadDiagnosticAttribution,
+    LoadDiagnostics, LootHistoryState, LootRollInfo, LootSlot, LuaErrorRecord, MacroInfo,
+    MapChildRect, MapData, MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind,
+    MovementState, MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
     MythicPlusRatingSummary, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, NilSymbolAccess,
     NilSymbolEnvironment, NilSymbolObservation, NilSymbolObservationKind, OwnedAuction,
     OwnedKeystone, PendingTimer, PlayerChoiceInfo, PlayerChoiceOptionButtonInfo,

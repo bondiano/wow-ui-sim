@@ -558,3 +558,127 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
     }
 }
 }
+
+
+prefork_full_ui_case! {
+fn original_room_theme_menu_tracks_supplied_names(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+        Mixin(control, HousingRoomComponentThemeMixin)
+        local info = {type=Enum.HousingRoomComponentType.Wall, availableThemeSets={31}, currentThemeSet=31}
+        for _, name in ipairs({'Oak beams', 'Stone arches'}) do
+            A_Admin.SetHousingThemeNames(('{"31":"%s"}'):format(name))
+            control:SetRoomComponentInfo(info)
+            control.Dropdown:GenerateMenu()
+            local found = false
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == name then
+                    found = row:GetData().id == 31 and row:IsSelected()
+                end
+            end
+            assert(found, 'original theme menu did not display supplied theme')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_wallpaper_menu_tracks_supplied_catalog(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+        Mixin(control, HousingRoomComponentWallpaperMixin)
+        local kind = Enum.HousingRoomComponentType.Wall
+        for _, id in ipairs({41, 52}) do
+            local name = 'Wallpaper '..id
+            A_Admin.SetHousingRoomWallpapers(kind, ('[{"roomComponentTextureRecID":%d,"name":"%s"}]'):format(id,name))
+            control:SetRoomComponentInfo({type=kind, currentRoomComponentTextureRecID=id})
+            assert(control:IsShown())
+            control.Dropdown:GenerateMenu()
+            local found = false
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == name then
+                    found = row:GetData().roomComponentTextureRecID == id and row:IsSelected()
+                end
+            end
+            assert(found, 'original wallpaper menu did not display supplied wallpaper')
+        end
+        A_Admin.SetHousingRoomWallpapers(kind, '[]')
+        control:SetRoomComponentInfo({type=kind})
+        assert(not control:IsShown())
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_ceiling_option_tracks_supplied_variant_support(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFromMixins(HousingRoomComponentCeilingTypeMixin)
+        local kind = Enum.HousingRoomComponentType.Ceiling
+        local variant = Enum.HousingRoomComponentCeilingType.Vaulted
+        for _, id in ipairs({31, 47}) do
+            local other = id == 31 and 47 or 31
+            A_Admin.SetHousingRoomVariantSupport(id, variant, true)
+            assert(control:GetSupportsComponent({type=kind, componentID=id}), 'original ceiling option did not honor supported variant')
+            assert(not control:GetSupportsComponent({type=kind, componentID=other}))
+            A_Admin.SetHousingRoomVariantSupport(id, variant, false)
+            assert(not control:GetSupportsComponent({type=kind, componentID=id}))
+        end
+    "#).unwrap();
+}
+}
+
+
+prefork_full_ui_case! {
+fn original_editor_button_tracks_preview_mode_restriction(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local mode = Enum.HouseEditorMode.BasicDecor
+        local button = CreateFrame('Button', nil, UIParent)
+        Mixin(button, HouseEditorModeButtonMixin)
+        button.editorMode = mode
+        button.modeName = 'Basic'
+        A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
+        A_Admin.SetHousingPreviewModeDisabled(mode, true)
+        local enabled, reason = button:CheckEnabled()
+        assert(not enabled and reason == HOUSING_PREVIEW_DECOR_UNSUPPORTED_MODE, 'original button did not reject preview mode')
+        A_Admin.SetHousingPreviewModeDisabled(mode, false)
+        assert(button:CheckEnabled(), 'original button did not allow cleared mode')
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_dye_pane_tracks_supplied_removal_count(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local pane = CreateFrame('Frame', nil, UIParent, 'HousingDyePaneTemplate')
+        local decor = {decorGUID='Decor-Selection-1001', dyeSlots={}}
+        for _, count in ipairs({2, 5, 0}) do
+            A_Admin.SetHousingDyeRemovalCount(count)
+            pane:SetDecorInfo(decor)
+            local expected = count == 0 and '' or HOUSING_DECOR_CUSTOMIZATION_REMOVE_DYE_WARNING:format(count)
+            assert(pane.DyeRemoveWarning:GetText() == expected, 'original dye removal warning did not match supplied count')
+            assert(pane:HasAnyChanges() == (count > 0))
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_basic_mode_escape_tracks_exterior_selection(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local mode = CreateFromMixins(HouseEditorBasicDecorModeMixin)
+        C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
+        C_HousingBasicMode.CancelActiveEditing()
+        assert(not C_HousingBasicMode.IsDecorSelected() and not C_HousingBasicMode.IsPlacingNewDecor())
+        A_Admin.SetHousingBasicExteriorSelected(true)
+        assert(mode:TryHandleEscape(), 'original escape did not handle exterior selection')
+        A_Admin.SetHousingBasicExteriorSelected(false)
+        assert(not mode:TryHandleEscape(), 'original escape consumed without selection')
+    "#).unwrap();
+}
+}

@@ -1,7 +1,7 @@
 use super::super::{LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_CURRENCY, TOOLTIP_TYPE_ITEM};
 use super::builders::{
     RetailSellPriceRequest, empty_tooltip, item_quality_color, push_tooltip_line,
-    stamp_data_instance, tooltip_for_item_id, tooltip_for_item_id_with_request,
+    stamp_data_instance, tooltip_for_bag_item_id, tooltip_for_item_id,
     tooltip_for_item_info_with_request,
 };
 use crate::lua_api::globals::missing_surface::item_spell::parse_prefixed_id;
@@ -70,7 +70,8 @@ fn item_link_player_level(state: &mut LuaState) -> LuaResult<i32> {
 
 fn tooltip_for_item_location(state: &mut LuaState, location: Val) -> Val {
     if let Some(slot) = table_i32_field(state, location, "equipmentSlotIndex") {
-        return tooltip_for_inventory_slot(state, slot);
+        let item_id = inventory_slot_item_id(state, slot);
+        return tooltip_for_optional_item_id(state, item_id);
     }
 
     let bag = table_i32_field(state, location, "bagID");
@@ -187,22 +188,25 @@ fn compose_bag_item_with_request(
     slot: i32,
     request: Option<RetailSellPriceRequest>,
 ) -> Val {
-    let item_id = borrow_state(state)
-        .ok()
-        .and_then(|st| st.get_bag_item(bag, slot).map(|(item_id, _)| item_id))
-        .unwrap_or(0);
-    match request {
-        Some(request) => tooltip_for_item_id_with_request(state, item_id, request),
-        None => tooltip_for_item_id(state, item_id),
-    }
+    let instance = borrow_state(state).ok().and_then(|sim| {
+        let (item_id, _) = sim.get_bag_item(bag, slot)?;
+        let projection = sim
+            .item_tooltip_socket_projections
+            .get(&(bag, slot))
+            .cloned()
+            .unwrap_or_default();
+        Some((item_id, projection))
+    });
+    let Some((item_id, projection)) = instance else {
+        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
+    };
+    tooltip_for_bag_item_id(state, item_id, request, &projection)
 }
 
-pub(super) fn tooltip_for_inventory_slot(state: &mut LuaState, slot: i32) -> Val {
-    let item_id = borrow_state(state)
+pub(super) fn inventory_slot_item_id(state: &LuaState, slot: i32) -> Option<u32> {
+    borrow_state(state)
         .ok()
         .and_then(|st| st.player.equipped_items.get(&slot).map(|item| item.item_id))
-        .unwrap_or(0);
-    tooltip_for_item_id(state, item_id)
 }
 
 pub(crate) fn tooltip_for_currency(

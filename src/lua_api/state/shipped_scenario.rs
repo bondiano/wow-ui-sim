@@ -278,7 +278,8 @@ impl SimState {
     fn seed_scenario_bags(&mut self) {
         const NETHERWEAVE_BAG: u32 = 21841;
         for id in 1..=4 {
-            let inventory_slot = 20 + id;
+            let inventory_slot = crate::c_api::bag_info::carried_bag_inventory_slot(id)
+                .expect("carried bag has inventory slot");
             let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
             bag.item_id = Some(NETHERWEAVE_BAG);
             self.bag_info.insert(id, bag);
@@ -391,7 +392,38 @@ impl SimState {
                 },
             )
             .collect();
+        self.seed_scenario_world_vault();
         self.vault_season.seed_dungeon_tiers();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_world_vault(&mut self) {
+        use crate::c_api::c_weekly_rewards::ActivityTierProgress;
+        // Authored scenario completion records (not a native player snapshot).
+        // Tier ID 0 remains unsupplied, as for the existing World threshold rows.
+        let completed = ActivityTierProgress {
+            activity_tier_id: 0,
+            difficulty: 8,
+            num_points: 3,
+        };
+        for (id, index, threshold) in [(207, 1, 2), (208, 2, 4), (209, 3, 8)] {
+            self.world.great_vault_activities.push(GreatVaultActivity {
+                id,
+                activity_type: 6,
+                index,
+                threshold,
+                progress: completed.num_points as i32,
+                level: if threshold <= completed.num_points as i32 {
+                    completed.difficulty as i32
+                } else {
+                    0
+                },
+                activity_tier_id: completed.activity_tier_id,
+                raid_string: None,
+                rewards: Vec::new(),
+            });
+        }
+        self.weekly_reward_progress.insert(6, vec![completed]);
     }
 
     #[cfg(feature = "client-retail")]
@@ -449,16 +481,13 @@ impl SimState {
 const SCENARIO_RAID_CAPTION: &str = "Defeat %d Midnight Season 2 |4Boss:Bosses";
 
 #[cfg(feature = "client-retail")]
-const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 9] = [
+const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 6] = [
     (213, 1, 1, 1, 4, 8, 256),
     (214, 1, 2, 4, 4, 6, 256),
     (215, 1, 3, 8, 4, 0, 256),
     (210, 3, 1, 2, 3, 15, 0),
     (211, 3, 2, 4, 3, 0, 0),
     (212, 3, 3, 6, 3, 0, 0),
-    (207, 6, 1, 2, 3, 8, 0),
-    (208, 6, 2, 4, 3, 0, 0),
-    (209, 6, 3, 8, 3, 0, 0),
 ];
 
 // INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json.

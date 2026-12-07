@@ -1,7 +1,7 @@
 //! Recipe-list filters over the simulator's recipe catalogue: name search,
-//! learned/unlearned, makeable, category, inventory slot, and item level.
-//! Skill-up, first-craft, and source-type filters are stored without filtering
-//! the catalogue. See
+//! learned/unlearned, makeable, first-craft, category, inventory slot, and item
+//! level. Skill-up and source-type filters are stored without filtering the
+//! catalogue. See
 //! `docs/specs/trade-skill-recipe-filters.md`.
 
 use std::collections::BTreeSet;
@@ -12,7 +12,7 @@ use super::item_spell::helpers::inv_type_to_equip_loc;
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
-use crate::lua_api::state_types::crafting::RecipeListFilters;
+use crate::lua_api::state_types::crafting::{CraftingState, RecipeListFilters};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -40,13 +40,16 @@ fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry, learned: bool) -> bool {
+fn filters_show(crafting: &CraftingState, recipe: &RecipeEntry, learned: bool) -> bool {
+    let filters = &crafting.recipe_filters;
     let learned_visible = if learned {
         filters.show_learned
     } else {
         filters.show_unlearned
     };
     learned_visible
+        && (!filters.only_first_craft
+            || super::c_trade_skill_first_craft::is_first_craft(crafting, recipe.recipe_id))
         && (!filters.only_available_for_orders
             || super::c_trade_skill_favorites::is_order_eligible(recipe.recipe_id))
         && !filters.filtered_category_ids.contains(&recipe.category_id)
@@ -182,7 +185,7 @@ fn fixture_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<Vec<i32>> {
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
     for recipe in profession_data::BLACKSMITHING_RECIPES {
-        if !filters_show(filters, recipe, recipe.learned)
+        if !filters_show(&sim.crafting, recipe, recipe.learned)
             || !recipe.name.to_lowercase().contains(&needle)
         {
             continue;
@@ -214,7 +217,7 @@ fn session_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<Option<Vec<i32
                 let record = profession_data::forever_recipe(id)
                     .expect("selected recipe is in the Forever catalog");
                 filters_show(
-                    filters,
+                    &sim.crafting,
                     &record.recipe,
                     sim.crafting.known_recipe_ids.contains(&id),
                 ) && record.recipe.name.to_lowercase().contains(&needle)

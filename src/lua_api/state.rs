@@ -245,6 +245,7 @@ macro_rules! build_empty_sim_state {
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
             tutorial_requests: ::std::vec::Vec::new(),
+            anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
             timers: $collections.timers,
@@ -324,6 +325,8 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            cautionary_chat_messages: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             chat_language_eligibility: HashMap::new(),
             chat_channel_observations: Default::default(),
@@ -711,6 +714,8 @@ macro_rules! build_empty_sim_state {
             party_group_active: $runtime.party_group_active,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             party_policy_flags: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            raid_list_status: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             instance_abandon_vote: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -765,6 +770,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             game_message_info: Default::default(),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
+            item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
             #[cfg(feature = "client-wrath")]
@@ -835,6 +841,8 @@ macro_rules! build_empty_sim_state {
             spell_cooldowns: $collections.spell_cooldowns,
             spell_charges: ::std::collections::HashMap::new(),
             ranged_auto_attack_spell_id: 0,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            deadly_debuff_info: HashMap::new(),
             spell_cast_context_is_null: None,
             #[cfg(feature = "retail-12-1-5")]
             spell_identifier_metadata_source: None,
@@ -948,6 +956,8 @@ macro_rules! build_empty_sim_state {
             credits: Default::default(),
             discord: DiscordState::default(),
             forever_startup: crate::c_api::forever_startup::StartupInputs::stock(),
+            #[cfg(feature = "client-wowforever")]
+            tutorial_start_choices: Vec::new(),
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),
             housing_service_enabled: true,
@@ -967,6 +977,8 @@ macro_rules! build_empty_sim_state {
             lfr_availability: crate::c_api::stock_lfr_availability(),
             lfr_access: (true, String::new()),
             click_binding_tutorial_shown: true,
+            visible_inventory_slots: HashMap::new(),
+            secondary_transmog_inventory_slots: HashSet::new(),
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,
@@ -982,6 +994,7 @@ macro_rules! build_empty_sim_state {
             dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
+            lfg_suspended_players: Default::default(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1024,6 +1037,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            lfg_completion: None,
+            #[cfg(feature = "client-retail")]
+            lfg_boot_proposal: None,
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
             lfd_collapsed_headers: Default::default(),
             lfd_random_members: Default::default(),
@@ -1129,6 +1146,7 @@ macro_rules! build_empty_sim_state {
             refer_a_friend_linked_guids: HashSet::new(),
             summon_friend_cooldown: Default::default(),
             raf_versions: Vec::new(),
+            raf_service: Default::default(),
             raf_linked_guids: Default::default(),
             raf_system_enabled: false,
             raf_system_supported: false,
@@ -1325,6 +1343,7 @@ macro_rules! build_empty_sim_state {
             trial_boost_level:
                 crate::c_api::c_character_creation_trial_boost::TrialBoostLevelState::default(),
             scenario: ScenarioState::default(),
+            scenario_presentation: Default::default(),
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
             resurrection_blocked: false,
@@ -1393,6 +1412,8 @@ macro_rules! build_empty_sim_state {
             is_party_lfg: false,
             party_lfg_slot: None,
             #[cfg(feature = "client-retail")]
+            lfg_backfill_dungeon_rows: Default::default(),
+            #[cfg(feature = "client-retail")]
             party_lfg_observations: Default::default(),
             everyone_assistant: false,
             #[cfg(feature = "retail-12-0-7")]
@@ -1439,6 +1460,8 @@ macro_rules! build_empty_sim_state {
             bnet_presence: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             voice_chat_speak_requests: Vec::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            tts_language_proficiency: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             combat_audio_speak_requests: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1548,17 +1571,18 @@ pub use super::state_types::{
     EquippedItem, GreatVaultActivity, GreatVaultActivityReward, GroupMemberCountsMember,
     GroupMemberCountsState, GuildBankRankPermissions, GuildBankTab, GuildMember, GuildRank,
     ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, KillingBlowInfo, LfdDungeonInfo,
-    LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication, LfgCategoryInfo,
-    LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup, LoadDiagnosticAttribution,
-    LoadDiagnostics, LootHistoryState, LootRollInfo, LootSlot, LuaErrorRecord, MacroInfo,
-    MapChildRect, MapData, MapRect, MirrorTimer, MissingRequirement, MissingRequirementKind,
-    MovementState, MythicPlusAffix, MythicPlusLastWeeklyChest, MythicPlusRatingMapSummary,
-    MythicPlusRatingSummary, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, NilSymbolAccess,
-    NilSymbolEnvironment, NilSymbolObservation, NilSymbolObservationKind, OwnedAuction,
-    OwnedKeystone, PendingTimer, PlayerChoiceInfo, PlayerChoiceOptionButtonInfo,
-    PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo, PlayerChoiceRewardCurrencyInfo,
-    PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo, PlayerChoiceState, PlayerState,
-    PlayerXpState, PvpHonorState, SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME,
+    LfgActivityGroupInfo, LfgActivityInfo, LfgAdvancedFilter, LfgApplication, LfgBootProposal,
+    LfgCategoryInfo, LfgRoleSelection, LfgTooltipReward, LfgTooltipRewardGroup,
+    LoadDiagnosticAttribution, LoadDiagnostics, LootHistoryState, LootRollInfo, LootSlot,
+    LuaErrorRecord, MacroInfo, MapChildRect, MapData, MapRect, MirrorTimer, MissingRequirement,
+    MissingRequirementKind, MovementState, MythicPlusAffix, MythicPlusLastWeeklyChest,
+    MythicPlusRatingMapSummary, MythicPlusRatingSummary, MythicPlusRun, MythicPlusState,
+    MythicPlusWeeklyBest, NilSymbolAccess, NilSymbolEnvironment, NilSymbolObservation,
+    NilSymbolObservationKind, OwnedAuction, OwnedKeystone, PendingTimer, PlayerChoiceInfo,
+    PlayerChoiceOptionButtonInfo, PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo,
+    PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
+    PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
+    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, ScenarioMapIcon, ScenarioMapPois,
     ScenarioState, ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState,
     SummonRequestState, TokenAuctionInfo, WorldState, WowTokenState,
 };
@@ -1597,8 +1621,8 @@ pub use super::sim_substates::{
     BattlefieldQueue, BattlefieldStatus, ChatChannel, ChatWindow, ColorRgb, FactionEntry,
     GameClock, GameRuleKey, GameRuleValue, GameRulesState, GardenwealdState, GossipOption,
     GossipQuestRow, GossipState, Keybindings, LfgListCounts, LootMethodState, MessageLogEntry,
-    MetaPowerEntry, ModifierKeys, MouseButtons, NetStats, PetBattlePet, PetBattleState, PetState,
-    QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
+    MetaPowerEntry, ModifierKeys, MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder,
+    PetState, QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
     QuestRewardSpell, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
     ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
     WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,

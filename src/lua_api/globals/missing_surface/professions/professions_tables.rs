@@ -129,12 +129,7 @@ pub(super) fn recipe_info_table(
     let table = create_table_with_capacity(state, RECIPE_INFO_HASH_FIELDS);
     match recipe {
         Some(recipe) => {
-            let favorite = borrow_state(state)
-                .expect("crafting state installed")
-                .crafting
-                .recipe_favorites
-                .contains(recipe.recipe_id);
-            populate_recipe_info_table(state, table, recipe, favorite);
+            populate_recipe_info_table(state, table, recipe);
         }
         None => populate_missing_recipe_info_table(state, table),
     }
@@ -251,13 +246,21 @@ fn populate_recipe_info_table(
     state: &mut LuaState,
     table: Val,
     recipe: &profession_data::RecipeEntry,
-    favorite: bool,
 ) {
+    let (favorite, first_craft) = {
+        let sim = borrow_state(state).expect("crafting state installed");
+        let crafting = &sim.crafting;
+        (
+            crafting.recipe_favorites.contains(recipe.recipe_id),
+            crate::c_api::c_trade_skill_first_craft::is_first_craft(crafting, recipe.recipe_id),
+        )
+    };
     set_number_field(state, table, "recipeID", recipe.recipe_id as f64);
     set_string_field(state, table, "name", recipe.name);
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
     set_bool_field(state, table, "favorite", favorite);
+    set_bool_field(state, table, "firstCraft", first_craft);
     if cfg!(any(
         feature = "retail-12-1-5",
         feature = "client-wowforever"
@@ -274,8 +277,6 @@ fn populate_recipe_info_table(
     set_bool_field(state, table, "craftable", recipe.craftable);
     set_number_field(state, table, "difficulty", recipe.difficulty as f64);
     set_number_field(state, table, "maxTrivialLevel", recipe.difficulty as f64);
-    let first_craft = crate::c_api::c_trade_skill_first_craft::is_first_craft(recipe.recipe_id);
-    set_bool_field(state, table, "firstCraft", first_craft);
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -323,7 +324,6 @@ fn populate_forever_recipe_info(
         "canSkillUp",
         record.skill_ups > 0 && rank < record.gray && rank < max_rank,
     );
-    set_bool_field(state, table, "firstCraft", false);
     set_bool_field(state, table, "supportsQualities", false);
     set_bool_field(state, table, "supportsCraftingStats", false);
     set_bool_field(state, table, "hasSingleItemOutput", true);

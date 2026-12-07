@@ -51,7 +51,6 @@ C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workar
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_ChallengeMode.GetMapScoreInfo # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
@@ -83,10 +82,7 @@ C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
 C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
 C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
@@ -217,7 +213,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -529,15 +524,12 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
-C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
-C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
@@ -545,9 +537,6 @@ C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetOwnedBattlePetString # not-yet
-C_PetJournal.GetPetTeamAverageLevel # not-yet
-C_PetJournal.GetSearchFilter # not-yet
 C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
@@ -574,7 +563,6 @@ C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, n
 C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
@@ -594,10 +582,7 @@ C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
-C_RecruitAFriend.GenerateRecruitmentLink # not-yet
-C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
@@ -612,10 +597,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_Scenario.GetProvingGroundsInfo # not-yet
-C_Scenario.GetSupersededObjectives # not-yet
-C_Scenario.TreatScenarioAsDungeon # not-yet
-C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet
@@ -633,7 +614,6 @@ C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
@@ -641,7 +621,6 @@ C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -695,8 +674,6 @@ C_StoreSecure.SetDisconnectOnLogout # not-yet
 C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
-C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
-C_TTSSettings.ShouldOverrideMessage # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -723,7 +700,6 @@ C_Traits.GetConfigsByType # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
@@ -807,7 +783,6 @@ ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
-ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
@@ -910,18 +885,8 @@ GetGuildTradeSkillInfo # not-yet
 GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
-GetLFGBootProposal # not-yet
-GetLFGCompletionReward # not-yet
-GetLFGCompletionRewardItem # not-yet
-GetLFGCompletionRewardItemLink # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
-GetLFGDungeonRewardLink # not-yet
-GetLFGDungeonShortageRewardInfo # not-yet
-GetLFGDungeonShortageRewardLink # not-yet
-GetLFGInviteRoleRestrictions # not-yet
-GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
-GetLFGSuspendedPlayers # not-yet
 GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
 GetLatestUpdatedComparisonStats # not-yet
@@ -954,7 +919,6 @@ GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
-GetPartyLFGBackfillInfo # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -1055,7 +1019,6 @@ IsPetActive # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
-IsQuestLogSpecialItemInRange # not-yet
 IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
@@ -1095,20 +1058,7 @@ OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PartyLFGStartBackfill # not-yet
-PetAggressiveMode # not-yet
-PetAttack # not-yet
-PetCanBeAbandoned # not-yet
-PetCanBeDismissed # not-yet
-PetDefensiveAssistMode # not-yet
-PetDefensiveMode # not-yet
-PetDismiss # not-yet
-PetFollow # not-yet
-PetHasSpellbook # not-yet
-PetMoveTo # not-yet
-PetPassiveMode # not-yet
 PetStopAttack # not-yet
-PetWait # not-yet
 PickupCompanion # not-yet
 PickupPetSpell # not-yet
 PitchDownStart # intentionally-unsupported: 3D camera/model
@@ -1165,20 +1115,15 @@ SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
-SetCursorHoveredItem # not-yet: temporary Lua workaround
-SetCursorHoveredItemTradeItem # not-yet: temporary Lua workaround
 SetCursorVirtualItem # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
-SetGuildBankTabItemWithdraw # not-yet
-SetGuildBankTabPermissions # not-yet
 SetGuildMemberRank # not-yet
 SetGuildRosterSelection # not-yet
 SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
-SetLFGBootVote # not-yet
 SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet

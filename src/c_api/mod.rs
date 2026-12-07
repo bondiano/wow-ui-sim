@@ -109,6 +109,7 @@ pub(crate) mod journal_collected;
 pub mod mount_filters;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mount_pickup;
+pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
@@ -379,6 +380,7 @@ pub(crate) mod c_player_info_name_policy;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
+mod c_player_inventory_visibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_mentorship;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -496,6 +498,8 @@ pub mod c_spell_book;
 pub mod c_spell_classification;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_spell_counts;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_spell_deadly_debuff;
 pub mod c_spell_diminish;
 pub mod c_stable_info;
 pub mod c_store_glue;
@@ -761,6 +765,8 @@ pub(crate) mod c_gamepad_ui;
 pub(crate) mod forever_edit_mode_enums;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_finite_constants;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_tutorial_and_names;
 #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 mod gamepad_action_bar_constants;
 mod voice_provider_enum;

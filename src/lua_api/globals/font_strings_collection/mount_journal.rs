@@ -409,9 +409,10 @@ fn register_mount_favorite_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     })?;
     tb.set_function("GetIsFavorite", mount_get_is_favorite)?
         .set_function("SetIsFavorite", mount_set_is_favorite)?
-        .set_function("GetMountUsabilityByID", |state| {
-            (false, false, false).into_stack(state)
-        })
+        .set_function(
+            "GetMountUsabilityByID",
+            crate::c_api::mount_usability::get_mount_usability_by_id,
+        )
 }
 
 fn register_mount_action_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
@@ -550,6 +551,8 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
+    #[cfg(feature = "client-retail")]
+    let tb = crate::c_api::journal_collected::register_dragonriding_mounts(tb)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::mount_pickup::register(tb)?;
     let t = tb.build();

@@ -35,12 +35,19 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
-    super::forever_finite_constants::register(state);
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        super::reincarnation::register(state)?;
-    }
+    register_forever_profile_tables(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    super::forever_finite_constants::register(state);
+    super::forever_tutorial_and_names::register(state)?;
+    super::reincarnation::register(state)
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
@@ -65,6 +72,8 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     #[cfg(feature = "client-wowforever")]
     super::c_flyout::register(state)?;
     c_spell::register_c_spell_surface(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::c_spell_deadly_debuff::register(state)?;
     super::target_spell::register(state)?;
     // INFERRED: R88ah's 70631 behavior applies to the 70268 declarations and enum.
     #[cfg(feature = "client-mists")]
@@ -125,6 +134,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_prof_specs_path_queries::register(state)?;
     super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
+    super::c_player_inventory_visibility::register(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
     c_major_factions::register_c_major_factions_surface(state)?;

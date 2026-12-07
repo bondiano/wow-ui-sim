@@ -368,6 +368,7 @@ impl InventorySettlement {
                 .expect("craft currencies were checked before the inventory commit")
                 .quantity -= quantity;
         }
+        sim.crafting.completed_recipe_ids.insert(plan.recipe_id);
         Completion::Committed {
             affected_bags: self.affected_bags,
             output_guid: item_guid_for_bag_slot(first_bag, first_slot, plan.output_item_id),

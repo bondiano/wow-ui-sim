@@ -72,10 +72,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
-C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
@@ -196,7 +192,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -413,15 +408,12 @@ C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
-C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
-C_PartyInfo.IsRaidListEnabled # not-yet
-C_PartyInfo.IsRaidListSupported # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -455,7 +447,6 @@ C_PingSecure.SetHitTestPingTarget # intentionally-unsupported: SecureOnly, nativ
 C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly, native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
@@ -477,10 +468,7 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
-C_RecruitAFriend.GenerateRecruitmentLink # not-yet
-C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
@@ -492,7 +480,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
@@ -535,14 +522,12 @@ C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
@@ -551,8 +536,6 @@ C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
-C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
-C_TTSSettings.ShouldOverrideMessage # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -571,7 +554,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
@@ -579,7 +561,6 @@ C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet
@@ -608,7 +589,6 @@ CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
-ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
@@ -674,8 +654,6 @@ SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
-SetCursorHoveredItem # not-yet: temporary Lua workaround
-SetCursorHoveredItemTradeItem # not-yet: temporary Lua workaround
 SetCursorVirtualItem # not-yet
 SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround

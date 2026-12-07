@@ -10,7 +10,7 @@ use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
-use crate::lua_api::state_types::{AuctionMailInvoiceKind, MailAttachment};
+use crate::lua_api::state_types::{AuctionMailInvoiceKind, MailAttachment, MailMessage};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -191,11 +191,30 @@ fn get_inbox_num_items(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+const MAINLINE_INBOX_HEADER: bool =
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+
 fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
     let Some(mail) = inbox_entry(state, raw_index) else {
         return Ok(0);
     };
+    push_inbox_header(state, &mail);
+    if !MAINLINE_INBOX_HEADER {
+        return Ok(13);
+    }
+    push_inbox_attachment_preview(state, mail.items.first());
+    Ok(15)
+}
+
+fn push_inbox_attachment_preview(state: &mut LuaState, first: Option<&MailAttachment>) {
+    let quantity = first.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
+    state.push(quantity);
+    let link = first.and_then(attachment_link);
+    push_optional_string(state, link.as_deref());
+}
+
+fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     let package_icon = mail
         .items
         .first()
@@ -210,7 +229,13 @@ fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(mail.money as f64));
     state.push(Val::Num(mail.cod_amount as f64));
     state.push(Val::Num(mail.days_left as f64));
-    state.push(Val::Num(mail.items.len() as f64));
+    // R88h198: native empty mail has an explicit nil count at position 8.
+    let item_count = if MAINLINE_INBOX_HEADER && mail.items.is_empty() {
+        Val::Nil
+    } else {
+        Val::Num(mail.items.len() as f64)
+    };
+    state.push(item_count);
     state.push(Val::Bool(mail.was_read));
     state.push(Val::Bool(mail.was_returned));
     state.push(Val::Bool(
@@ -218,15 +243,6 @@ fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
     ));
     state.push(Val::Bool(mail.can_reply));
     state.push(Val::Bool(mail.is_gm));
-    if ACTIVE == ClientProfile::WowForever {
-        let attachment = mail.items.first();
-        let count = attachment.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
-        state.push(count);
-        let link = attachment.and_then(attachment_link);
-        push_optional_string(state, link.as_deref());
-        return Ok(15);
-    }
-    Ok(13)
 }
 
 fn get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {

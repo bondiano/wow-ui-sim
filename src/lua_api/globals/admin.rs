@@ -163,6 +163,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_housing::editor::register_admin(builder)?;
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
+    let builder = crate::c_api::c_recruit_a_friend::register_activity_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -347,6 +348,8 @@ fn register_admin_combat(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_targeting_party(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::combat_log_history::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_spell_deadly_debuff::register_admin(builder)?;
     Ok(builder)
 }
 
@@ -910,8 +913,16 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
 fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_housing_and_pet_battles(b)?;
     let b = register_lfg_services(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::c_tts_settings::register_admin(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::forever_tutorial_and_names::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = super::real::lfd_role_shortage::register_admin(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1538,6 +1549,11 @@ fn set_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         let start = sim.clock_elapsed().as_secs_f64();
         sim.item_cooldowns
             .insert(item_id, SpellCooldownState { start, duration });
+    }
+    drop(sim);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        super::state_backed_queries::dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
     }
     Ok(0)
 }

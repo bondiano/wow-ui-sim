@@ -83,6 +83,8 @@ pub struct MythicPlusLastWeeklyChest {
 /// Backing state for `C_MythicPlus.*` probes.
 #[derive(Debug, Clone)]
 pub struct MythicPlusState {
+    #[cfg(feature = "client-retail")]
+    pub(crate) score_links: crate::c_api::c_mythic_plus::score_links::ScoreLinks,
     /// INFERRED pending R88cc: cached last-weekly-chest map and level.
     pub last_weekly_chest: Option<MythicPlusLastWeeklyChest>,
     pub leaver_warning_deadline: u32,
@@ -119,9 +121,19 @@ pub struct MythicPlusState {
     pub is_weekly_reward_available: bool,
 }
 
+fn default_display_season() -> i32 {
+    if crate::client_profile::ACTIVE.uses_tracked_season_maps() {
+        sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
+    } else {
+        0
+    }
+}
+
 impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "client-retail")]
+            score_links: Default::default(),
             display_season_expansion: None,
             last_weekly_chest: None,
             leaver_warning_deadline: 0,
@@ -130,11 +142,7 @@ impl Default for MythicPlusState {
                 season_id: 14,
             }],
             current_season: 14,
-            display_season_id: if crate::client_profile::ACTIVE.uses_tracked_season_maps() {
-                sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
-            } else {
-                0
-            },
+            display_season_id: default_display_season(),
             // INFERRED: Midnight Season 1 in Retail; no supplied Forever title season.
             ui_season_number: cfg!(feature = "client-retail").then_some(1),
             milestone_season_id: 0,
@@ -211,6 +219,38 @@ pub struct ScenarioState {
     pub steps: Vec<ScenarioStep>,
     /// Supplied per-token Enemy Forces credit; absent rows have no result.
     pub unit_criteria: HashMap<String, crate::c_api::c_scenario_info::UnitCriteriaProgress>,
+}
+
+/// Host-supplied presentation for the current scenario.
+#[derive(Debug, Clone, Default)]
+pub struct ScenarioPresentation {
+    pub proving_grounds: Option<ProvingGroundsWave>,
+    /// Pairs of (replacement step, superseded step).
+    pub superseded_objectives: Vec<(i32, i32)>,
+    pub treat_as_dungeon: bool,
+    pub map_pois: std::collections::BTreeMap<i32, ScenarioMapPois>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ScenarioMapPois {
+    pub icons: Vec<ScenarioMapIcon>,
+    pub polygons: Vec<Vec<(f32, f32)>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScenarioMapIcon {
+    pub x: f64,
+    pub y: f64,
+    pub atlas: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ProvingGroundsWave {
+    pub medal_index: i32,
+    pub current_wave: i32,
+    pub max_wave: i32,
+    pub duration_seconds: f64,
 }
 
 impl Default for ScenarioState {

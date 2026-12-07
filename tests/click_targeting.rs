@@ -19,7 +19,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Lightweight env — no Blizzard addons, just the Lua API.
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("create env")
+    let env = WowLuaEnv::new().expect("create env");
+    env.state().borrow_mut().party_group_active = true;
+    env
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -30,7 +32,11 @@ fn original_click_binding_tutorial_tracks_dismissal() {
     let toc_path = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_ClickBindingUI")).unwrap();
     let toc = wow_ui_sim::toc::TocFile::from_file(&toc_path).unwrap();
     assert!(toc.allows_screen(wow_ui_sim::screen::ScreenKind::Game));
-    assert!(toc.files.iter().any(|file| file.ends_with("Blizzard_ClickBindingUI.xml")));
+    assert!(
+        toc.files
+            .iter()
+            .any(|file| file.ends_with("Blizzard_ClickBindingUI.xml"))
+    );
     with_blizzard_addon_smoke_shape(&["Blizzard_ClickBindingUI"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_ClickBindingUI"));
         env.state().borrow_mut().click_binding_tutorial_shown = false;
@@ -703,6 +709,7 @@ fn blizzard_secure_action_button_macrotext_targets_unit(env: &WowLuaEnv) {
 
         install_test_error_handler(&env);
         env.exec("ClearTarget()").expect("clear target");
+        env.state().borrow_mut().party_group_active = true;
 
         env.exec(r#"
             local btn = CreateFrame("Button", "TestMacroTextBtn", UIParent, "SecureActionButtonTemplate")
@@ -779,34 +786,27 @@ fn blizzard_secure_unit_button_focus_action_sets_focus_unit() {
 
 prefork_full_ui_case! {
 fn blizzard_secure_unit_button_assist_action_targets_assisted_unit_target(env: &WowLuaEnv) {
-
         install_test_error_handler(&env);
-        env.exec("ClearTarget()").expect("clear target");
-        env.state().borrow_mut().party_group_active = true;
-
+        env.exec("ClearTarget(); A_Admin.SetPartySize(2)").unwrap();
+        let guid: String = env.eval("return UnitGUID('party2')").unwrap();
+        env.state().borrow_mut().unit_target_guids.insert("party1".into(), guid);
         env.exec(r#"
             local btn = CreateFrame("Button", "TestAssistUnitBtn", UIParent, "SecureUnitButtonTemplate")
             SecureUnitButton_OnLoad(btn, "party1")
             btn:SetAttribute("*type1", "assist")
             btn:SetSize(40, 40)
-            local handler = btn:GetScript("OnClick")
-            if handler then
-                handler(btn, "LeftButton", false)
-                if UnitName("target") ~= "Hogger" then
-                    handler(btn, "LeftButton", true)
-                end
+            local handler = assert(btn:GetScript("OnClick"))
+            handler(btn, "LeftButton", false)
+            if not UnitIsUnit("target", "party2") then
+                handler(btn, "LeftButton", true)
             end
+            assert(UnitGUID('target') == UnitGUID('party2'), 'assist selects supplied party1 target')
         "#).expect("click assist unit button");
-
         let fatal: Vec<String> = drain_test_errors(&env)
             .into_iter()
             .filter(|e| !e.contains("C_PingSecure") && !e.contains("ClassResourceBar"))
             .collect();
         assert!(fatal.is_empty(), "assist click errors:\n{}", fatal.join("\n"));
-
-        let target_name: String = env.eval("return UnitName('target') or ''").unwrap();
-        assert_eq!(target_name, "Hogger", "assist action should target party1's simulated target");
-
 }
 }
 

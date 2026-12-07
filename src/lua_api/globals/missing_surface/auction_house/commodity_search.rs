@@ -51,7 +51,7 @@ fn c_auction_house_get_max_commodity_search_result_price(state: &mut LuaState) -
 fn c_auction_house_refresh_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = i32::from_stack(state, 1)?;
     #[cfg(feature = "client-wowforever")]
-    if queue_forever_search(state, (item_id, 0, 0, 0), 2)? {
+    if queue_forever_search(state, (item_id, 0, 0, 0), ForeverSearch::Refresh)? {
         return Ok(0);
     }
     crate::c_api::auction_commodity::queue_results_received(state, item_id)?;
@@ -181,17 +181,14 @@ fn c_auction_house_send_sell_search_query(state: &mut LuaState) -> LuaResult<u32
     dispatch_search_query_event(state, item_key_arg, SearchSide::Seller)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
 fn c_auction_house_search_for_favorites(state: &mut LuaState) -> LuaResult<u32> {
-    if dispatch_throttle_if_pending(state)? {
+    if !supports_browse_projection() {
+        if dispatch_throttle_if_pending(state)? {
+            return Ok(0);
+        }
+        dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
         return Ok(0);
     }
-    dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn c_auction_house_search_for_favorites(state: &mut LuaState) -> LuaResult<u32> {
     let keys = intern_browse_query_keys(state);
     let sorts = match Val::from_stack(state, 1)? {
         Val::Table(array) => read_sort_array(state, array, &keys),
@@ -221,7 +218,7 @@ fn dispatch_search_query_event(
 ) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     if let Some(key) = extract_item_search_key(state, item_key_arg)
-        && queue_forever_search(state, key, 4)?
+        && queue_forever_search(state, key, ForeverSearch::Query(side))?
     {
         return Ok(0);
     }
@@ -241,8 +238,8 @@ fn dispatch_search_query_event(
         crate::c_api::auction_commodity::queue_results_received(state, key.0)?;
         return Ok(0);
     }
-    let has_bucket = bucket_exists(state, side, &key)?;
-    if has_bucket {
+    if bucket_exists(state, side, &key)? {
+        sort_buyer_item_results(state, side, &key)?;
         let item_key = push_item_key_table_from_search_key(state, key);
         dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
     } else {
@@ -252,26 +249,86 @@ fn dispatch_search_query_event(
 }
 
 #[cfg(feature = "client-wowforever")]
+enum ForeverSearch {
+    Query(SearchSide),
+    Refresh,
+}
+
+#[cfg(feature = "client-wowforever")]
 fn queue_forever_search(
     state: &mut LuaState,
     item: ItemSearchKey,
-    levels_slot: i32,
+    source: ForeverSearch,
 ) -> LuaResult<bool> {
     if !borrow_state(state)?.forever_auction.is_open() || item.0 <= 0 {
         return Ok(false);
     }
+    let (levels_slot, buyout_order) = match source {
+        ForeverSearch::Query(side) => (
+            4,
+            buyer_item_buyout_sort(state, side)?.map(|sort| {
+                if sort.reverse_sort {
+                    search::BuyoutOrder::Descending
+                } else {
+                    search::BuyoutOrder::Ascending
+                }
+            }),
+        ),
+        ForeverSearch::Refresh => (2, None),
+    };
     let minimum_level = Option::<u32>::from_stack(state, levels_slot)?.filter(|&level| level > 0);
     let maximum_level =
         Option::<u32>::from_stack(state, levels_slot + 1)?.filter(|&level| level > 0);
-    search::enqueue(
-        state,
-        SearchRequest::Start(SearchQuery {
-            item,
-            minimum_level,
-            maximum_level,
-        }),
-    )?;
+    let query = SearchQuery {
+        item,
+        minimum_level,
+        maximum_level,
+        buyout_order,
+    };
+    let request = match source {
+        ForeverSearch::Query(_) => SearchRequest::Start(query),
+        ForeverSearch::Refresh => SearchRequest::Refresh(query),
+    };
+    search::enqueue(state, request)?;
     Ok(true)
+}
+
+// Retail/Forever AuctionHouseEnumsDocumentation.lua:133: Buyout = 4.
+fn buyer_item_buyout_sort(
+    state: &mut LuaState,
+    side: SearchSide,
+) -> LuaResult<Option<AuctionSortSpec>> {
+    if !matches!(side, SearchSide::Buyer) || !supports_browse_projection() {
+        return Ok(None);
+    }
+    let Val::Table(array) = Val::from_stack(state, 2)? else {
+        return Ok(None);
+    };
+    let keys = intern_browse_query_keys(state);
+    Ok(read_sort_array(state, array, &keys)
+        .into_iter()
+        .find(|sort| sort.sort_order == 4))
+}
+
+fn sort_buyer_item_results(
+    state: &mut LuaState,
+    side: SearchSide,
+    key: &ItemSearchKey,
+) -> LuaResult<()> {
+    let Some(sort) = buyer_item_buyout_sort(state, side)? else {
+        return Ok(());
+    };
+    if let Some(bucket) = borrow_state_mut(state)?.auction_item_searches.get_mut(key) {
+        bucket.entries.sort_by(|left, right| {
+            let order = left.buyout_amount.cmp(&right.buyout_amount);
+            if sort.reverse_sort {
+                order.reverse()
+            } else {
+                order
+            }
+        });
+    }
+    Ok(())
 }
 
 fn has_buyer_commodity_bucket(
@@ -356,7 +413,6 @@ fn parse_browse_query(state: &mut LuaState, arg: Val) -> BrowseQuery {
         return BrowseQuery::default();
     };
     BrowseQuery {
-        #[cfg(feature = "client-wowforever")]
         favorites_only: false,
         search_string: fields.search_string,
         sorts: fields

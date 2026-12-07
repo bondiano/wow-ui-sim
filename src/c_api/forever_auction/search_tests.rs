@@ -105,6 +105,64 @@ fn item_buyout_reapplies_the_original_variant_filter_and_page_limit() {
 }
 
 #[test]
+fn item_buyout_sort_aligns_lot_keys_through_pagination_refresh_and_purchase() {
+    let env = WowLuaEnv::new().expect("Forever Lua environment");
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(0)
+        A_Admin.SetMoney(200)
+        A_Admin.SetAuctionMarket(1, [[
+            [
+                {"auctionId":1,"itemId":954,"name":"Scroll of Strength","itemSuffix":-10,
+                 "itemLink":"item:954:0:0:0:0:0:-10",
+                 "quantity":1,"quality":1,
+                 "price":{"kind":"item","minBid":40}},
+                {"auctionId":2,"itemId":954,"name":"Scroll of Strength","itemSuffix":-20,
+                 "itemLink":"item:954:0:0:0:0:0:-20",
+                 "quantity":1,"quality":1,
+                 "price":{"kind":"item","minBid":1,"buyout":25}},
+                {"auctionId":3,"itemId":954,"name":"Scroll of Strength","itemSuffix":-30,
+                 "itemLink":"item:954:0:0:0:0:0:-30",
+                 "quantity":1,"quality":1,
+                 "price":{"kind":"item","minBid":1,"buyout":60}}
+            ]
+        ]], 1)
+        A_Admin.OpenAuctionHouse(8670, 1)
+        local api = C_AuctionHouse
+        local key = api.MakeItemKey(954)
+        local function check(index, id)
+            local row = api.GetItemSearchResultInfo(key, index)
+            assert(row and row.auctionID == id and row.itemKey.itemSuffix == -10 * id,
+                   'expected listing and lot key for auction '..id..' at index '..index)
+        end
+        api.SendSearchQuery(key, {}, true)
+        A_Admin.AdvanceTime(0)
+        check(1, 2)
+        api.SendSearchQuery(key, {{sortOrder=4,reverseSort=false}}, true)
+        A_Admin.AdvanceTime(0)
+        check(1, 1)
+        api.SendSearchQuery(key, {{sortOrder=4,reverseSort=true}}, true)
+        A_Admin.AdvanceTime(0)
+        check(1, 3)
+        assert(api.GetNumItemSearchResults(key) == 1 and not api.HasFullItemSearchResults(key))
+        api.RefreshItemSearchResults(key)
+        A_Admin.AdvanceTime(0)
+        check(1, 3)
+        api.RequestMoreItemSearchResults(key)
+        A_Admin.AdvanceTime(0)
+        check(1, 3)
+        check(2, 2)
+        api.PlaceBid(3, 60)
+        A_Admin.AdvanceTime(0)
+        check(1, 2)
+        check(2, 1)
+        assert(api.HasFullItemSearchResults(key) and GetMoney() == 140)
+    "#,
+    )
+    .expect("sorted listing rows, associated lot keys, and committed purchase");
+}
+
+#[test]
 fn commodity_ready_handler_cannot_publish_update_into_replacement_session() {
     let env = WowLuaEnv::new().expect("Forever Lua environment");
     env.exec(

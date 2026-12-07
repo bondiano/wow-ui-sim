@@ -29,11 +29,19 @@ pub(crate) struct SearchQuery {
     pub item: ItemSearchKey,
     pub minimum_level: Option<u32>,
     pub maximum_level: Option<u32>,
+    pub buyout_order: Option<BuyoutOrder>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum BuyoutOrder {
+    Ascending,
+    Descending,
 }
 
 #[derive(Debug)]
 pub(crate) enum SearchRequest {
     Start(SearchQuery),
+    Refresh(SearchQuery),
     More(SearchKey),
 }
 
@@ -74,9 +82,13 @@ impl Searches {
         request: SearchRequest,
         page_size: usize,
     ) -> Option<SearchUpdate> {
+        let refresh = matches!(&request, SearchRequest::Refresh(_));
         match request {
-            SearchRequest::Start(query) => {
+            SearchRequest::Start(mut query) | SearchRequest::Refresh(mut query) => {
                 let key = query.key(offers);
+                if refresh {
+                    query.buyout_order = self.page(key).and_then(|page| page.query.buyout_order);
+                }
                 self.results.insert(
                     key,
                     SearchPage {
@@ -151,7 +163,21 @@ impl SearchQuery {
             .filter(|offer| self.includes(offer, key))
             .cloned()
             .collect();
-        selected.sort_by_key(|offer| (offer.price.sort_key(), offer.auction_id));
+        match (key, self.buyout_order) {
+            (SearchKey::Item(_), Some(BuyoutOrder::Ascending)) => {
+                selected
+                    .sort_by_key(|offer| (offer.buyout().unwrap_or_default(), offer.auction_id));
+            }
+            (SearchKey::Item(_), Some(BuyoutOrder::Descending)) => {
+                selected.sort_by_key(|offer| {
+                    (
+                        std::cmp::Reverse(offer.buyout().unwrap_or_default()),
+                        offer.auction_id,
+                    )
+                });
+            }
+            _ => selected.sort_by_key(|offer| (offer.price.sort_key(), offer.auction_id)),
+        }
         selected
     }
 }

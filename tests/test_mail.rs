@@ -508,19 +508,21 @@ fn auto_loot_clears_all() {
     )
     .unwrap();
     env.process_timers().unwrap();
-    let result: String = env
+    let (money, item_count, wallet, item_id): (i32, Option<i32>, i32, Option<i32>) = env
         .eval(
             r#"
             local _, _, _, _, money, _, _, itemCount = GetInboxHeaderInfo(1)
-            if money ~= 0 then return "money=" .. tostring(money) end
-            if itemCount ~= 0 then return "items=" .. tostring(itemCount) end
-            if GetMoney() ~= 4500 then return "wrong_wallet" end
-            if C_Container.GetContainerItemID(0, 1) ~= 6948 then return "item_not_received" end
-            return "ok"
+            return money, itemCount, GetMoney(), C_Container.GetContainerItemID(0, 1)
             "#,
         )
         .unwrap();
-    assert_eq!(result, "ok", "AutoLootMailItem: {result}");
+    let legacy_header = !cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    assert_eq!((money, item_count), (0, legacy_header.then_some(0)));
+    assert_eq!(wallet, 4500);
+    assert_eq!(item_id, Some(6948));
 }
 
 #[cfg(feature = "client-wowforever")]

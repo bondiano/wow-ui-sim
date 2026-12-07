@@ -350,13 +350,17 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
         .filter(|row| term.is_empty() || browse_item_matches(row, &term))
         .cloned()
         .collect();
-    #[cfg(feature = "client-wowforever")]
-    return apply_browse_selection(sim, rows, sim.auction_last_browse_query.as_ref());
-    #[cfg(not(feature = "client-wowforever"))]
+    if supports_browse_projection() {
+        return apply_browse_selection(sim, rows, sim.auction_last_browse_query.as_ref());
+    }
     rows
 }
 
-#[cfg(feature = "client-wowforever")]
+fn supports_browse_projection() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 fn apply_browse_selection(
     sim: &crate::lua_api::SimState,
     mut rows: Vec<AuctionBrowseResult>,
@@ -375,13 +379,47 @@ fn apply_browse_selection(
             ))
         });
     }
+    rows.retain(|row| matches_browse_level(row, query) && matches_browse_class(row, query));
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
     rows
 }
 
-// Forever 70707 AuctionHouseEnumsDocumentation.lua:122–135. For browse
-// records, only Price, Name and Level have values. Equal keys retain input order.
-#[cfg(feature = "client-wowforever")]
+// R88h194: INFERRED catalog matcher. OR across records, AND within a record.
+fn matches_browse_class(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    if query.item_class_filters.is_empty() {
+        return true;
+    }
+    let Some(item) = items::get_item(row.item_id as u32) else {
+        return false;
+    };
+    query.item_class_filters.iter().any(|filter| {
+        let class_matches = item.item_class.map(i32::from) == Some(filter.class_id);
+        let subclass_matches = filter
+            .sub_class_id
+            .is_none_or(|id| item.item_subclass.map(i32::from) == Some(id));
+        let inventory_matches = filter
+            .inventory_type
+            .is_none_or(|id| i32::from(item.inventory_type) == id);
+        class_matches && subclass_matches && inventory_matches
+    })
+}
+
+// Zero is the empty edit-box value in the original LevelRangeFrame.
+// INFERRED: filter the catalog's required character level, not equipment item level.
+fn matches_browse_level(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    let min = query.min_level.filter(|level| *level > 0);
+    let max = query.max_level.filter(|level| *level > 0);
+    if min.is_none() && max.is_none() {
+        return true;
+    }
+    items::get_item(row.item_id as u32).is_some_and(|item| {
+        let level = i32::from(item.required_level);
+        min.is_none_or(|min| level >= min) && max.is_none_or(|max| level <= max)
+    })
+}
+
+// Retail and Forever AuctionHouseEnumsDocumentation.lua:122–135.
+// Browse records have Price, Name and Level values. Equal keys retain input order.
 fn compare_browse_rows(
     left: &AuctionBrowseResult,
     right: &AuctionBrowseResult,
@@ -418,10 +456,7 @@ fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
     let has_favorites = !borrow_state(state)?.auction_favorites.is_empty();
-    #[cfg(not(feature = "client-wowforever"))]
-    let has_favorites = false;
     state.push(Val::Bool(has_favorites));
     Ok(1)
 }
@@ -492,28 +527,22 @@ fn c_auction_house_has_max_favorites(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_is_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
-    let favorite = {
-        let key = extract_item_search_key(state, Val::from_stack(state, 1)?);
-        key.is_some_and(|key| {
-            borrow_state(state).is_ok_and(|sim| sim.auction_favorites.contains(&key))
-        })
+    let key = extract_item_search_key(state, Val::from_stack(state, 1)?);
+    let favorite = if let Some(key) = key {
+        borrow_state(state)?.auction_favorites.contains(&key)
+    } else {
+        false
     };
-    #[cfg(not(feature = "client-wowforever"))]
-    let favorite = false;
     state.push(Val::Bool(favorite));
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
-fn c_auction_house_set_favorite_item(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-// Forever 70707 AuctionHouseDocumentation.lua:1169–1174 (R88h132).
+// Retail AuctionHouseDocumentation.lua:1043; Forever :1059.
 // INFERRED: membership persists in the simulation session; native cap unknown.
-#[cfg(feature = "client-wowforever")]
 fn c_auction_house_set_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
+    if !supports_browse_projection() {
+        return Ok(0);
+    }
     let Some(key) = extract_item_search_key(state, Val::from_stack(state, 1)?) else {
         return Ok(0);
     };

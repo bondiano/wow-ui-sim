@@ -359,7 +359,7 @@ fn c_auction_house_refresh_item_search_results(state: &mut LuaState) -> LuaResul
         return Ok(0);
     };
     #[cfg(feature = "client-wowforever")]
-    if queue_forever_search(state, key, 2)? {
+    if queue_forever_search(state, key, ForeverSearch::Refresh)? {
         return Ok(0);
     }
     let item_key = push_item_key_table_from_search_key(state, key);

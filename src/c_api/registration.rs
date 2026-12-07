@@ -123,9 +123,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_prof_specs_get_children_for_path::register(state)?;
     #[cfg(feature = "profession-spec-paths")]
     super::c_prof_specs_path_queries::register(state)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-        super::c_player_info_name_policy::register(state)?;
-    }
+    super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
@@ -153,6 +151,7 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
     super::c_store_glue::register(state)?;
     super::store_public_eligibility::register(state)?;
     super::c_shared_character_services::register(state)?;
+    super::c_trophy::register(state)?;
     super::c_voice_chat_login::register(state)?;
     super::c_voice_chat_activity::register(state)?;
     super::c_voice_chat_settings::register(state)?;
@@ -226,7 +225,7 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::c_prey::register(state)?;
     super::c_weekly_rewards::register(state)?;
     // Forever 70707 KeyBindingsDocumentation.lua declares the same context API.
@@ -298,6 +297,7 @@ fn register_interaction_appearance(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::c_mac_options::register(state)?;
     }
+    super::generic_widget_display::register(state)?;
     c_player_interaction_manager::register_c_player_interaction_manager_surface(state)
 }
 

@@ -1,12 +1,13 @@
 //! Recipe-list filters over the simulator's recipe catalogue: name search,
-//! learned/unlearned, makeable, category and item level filters. Skill-up and
-//! first-craft flags are stored only: the catalogue has no relative difficulty
-//! or first-craft state. Source-type and inventory-slot filters are stored,
-//! but the catalogue carries no source or slot data, so they never exclude a
-//! recipe. See
+//! learned/unlearned, makeable, category, inventory slot, and item level.
+//! Skill-up, first-craft, and source-type filters are stored without filtering
+//! the catalogue. See
 //! `docs/specs/trade-skill-recipe-filters.md`.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
+
+use super::item_spell::helpers::inv_type_to_equip_loc;
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry};
@@ -49,6 +50,8 @@ fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry, learned: bool
         && (!filters.only_available_for_orders
             || super::c_trade_skill_favorites::is_order_eligible(recipe.recipe_id))
         && !filters.filtered_category_ids.contains(&recipe.category_id)
+        && recipe_slot_index(recipe)
+            .is_none_or(|index| !filters.filtered_inventory_slots.contains(&index))
         && filters
             .item_level_range
             .is_none_or(|(min, max)| (min..=max).contains(&recipe.item_level))
@@ -164,19 +167,35 @@ fn get_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn fixture_filtered_recipe_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
+fn fixture_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<Vec<i32>> {
+    #[cfg(feature = "client-wowforever")]
+    let from_bank = read_filters(state, |filters| filters.only_makeable)?
+        && crate::lua_api::globals::real::bank_reagents::allowed(state)?;
     let sim = borrow_state(state)?;
+    #[cfg(feature = "client-wowforever")]
+    let includes_slot = |slot| {
+        super::crafting_execution::forever::reagent_slot_is_accessible(&sim, slot, from_bank)
+    };
+    #[cfg(not(feature = "client-wowforever"))]
+    let includes_slot = |_| true;
     let filters = &sim.crafting.recipe_filters;
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
-    Ok(profession_data::BLACKSMITHING_RECIPES
-        .iter()
-        .filter(|recipe| {
-            filters_show(filters, recipe, recipe.learned)
-                && (!filters.only_makeable || recipe.craftable)
-                && recipe.name.to_lowercase().contains(&needle)
-        })
-        .map(|recipe| recipe.recipe_id)
-        .collect())
+    let mut ids = Vec::new();
+    for recipe in profession_data::BLACKSMITHING_RECIPES {
+        if !filters_show(filters, recipe, recipe.learned)
+            || !recipe.name.to_lowercase().contains(&needle)
+        {
+            continue;
+        }
+        if filters.only_makeable
+            && super::crafting_plan::listed_craft_count(&sim, recipe.recipe_id, &includes_slot)?
+                == 0
+        {
+            continue;
+        }
+        ids.push(recipe.recipe_id);
+    }
+    Ok(ids)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -330,17 +349,48 @@ fn set_source_type_mask(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-/// The catalogue maps no recipe output to an inventory slot.
+/// INFERRED from the selected original Slots submenu: compact one-based
+/// indices over distinct equip locations, stable across other recipe filters.
+static FILTERABLE_INVENTORY_TYPES: LazyLock<Vec<u8>> = LazyLock::new(|| {
+    profession_data::recipe_catalog()
+        .filter_map(recipe_inventory_type)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
+});
+
+fn recipe_inventory_type(recipe: &RecipeEntry) -> Option<u8> {
+    let inventory_type = crate::items::get_item(recipe.output_item_id)?.inventory_type;
+    (!inv_type_to_equip_loc(inventory_type).is_empty()).then_some(inventory_type)
+}
+
+fn recipe_slot_index(recipe: &RecipeEntry) -> Option<i32> {
+    let inventory_type = recipe_inventory_type(recipe)?;
+    let offset = FILTERABLE_INVENTORY_TYPES
+        .binary_search(&inventory_type)
+        .ok()?;
+    Some(offset as i32 + 1)
+}
+
 fn filterable_inventory_slot_count(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    state.push(Val::Num(FILTERABLE_INVENTORY_TYPES.len() as f64));
     Ok(1)
 }
 
 fn filterable_inventory_slot_name(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    Err(runtime_error(format!(
-        "inventory slot filter index {index} out of range (0 filterable slots)"
-    )))
+    let inventory_type = index
+        .checked_sub(1)
+        .and_then(|offset| FILTERABLE_INVENTORY_TYPES.get(offset as usize))
+        .ok_or_else(|| {
+            runtime_error(format!(
+                "inventory slot filter index {index} out of range ({} filterable slots)",
+                FILTERABLE_INVENTORY_TYPES.len()
+            ))
+        })?;
+    let name = super::helpers::global_val(state, inv_type_to_equip_loc(*inventory_type));
+    state.push(name);
+    Ok(1)
 }
 
 fn is_inventory_slot_filtered(state: &mut LuaState) -> LuaResult<u32> {
@@ -357,7 +407,9 @@ fn set_inventory_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     let exclusive = arg_truthy(state, 3);
     update_filters(state, |f| {
         if exclusive {
-            f.filtered_inventory_slots.clear();
+            f.filtered_inventory_slots = (1..=FILTERABLE_INVENTORY_TYPES.len() as i32)
+                .filter(|index| *index != slot)
+                .collect();
         }
         toggle(&mut f.filtered_inventory_slots, slot, !shown);
     })

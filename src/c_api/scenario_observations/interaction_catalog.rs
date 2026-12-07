@@ -18,6 +18,11 @@ pub(super) struct InteractionCatalog {
     allowed_class_ids: BTreeSet<u32>,
     current_companion_scene: u32,
     companion_scenes: BTreeMap<u32, u32>,
+    companion_locked_text: BTreeMap<u32, String>,
+    current_companion_locked_text: String,
+    companion_trait_trees: BTreeSet<u32>,
+    current_companion_id: Option<u32>,
+    companion_factions: BTreeMap<u32, u32>,
     profession_root_paths: BTreeMap<u32, u32>,
 }
 
@@ -78,11 +83,17 @@ fn register_capabilities(state: &mut LuaState) -> LuaResult<()> {
         "C_GameRules",
         &[("IsClassAllowedForGameMode", allowed_class)],
     )?;
-    // Retail and Forever DelvesUIDocumentation.lua:244.
+    // Retail and Forever DelvesUIDocumentation.lua:21,184,244.
     register_methods(
         state,
         "C_DelvesUI",
-        &[("GetModelSceneForCompanion", companion_scene)],
+        &[
+            ("GetModelSceneForCompanion", companion_scene),
+            ("GetCompanionInfoForActivePlayer", current_companion),
+            ("GetFactionForCompanion", companion_faction),
+            ("GetLockedTextForCompanion", companion_locked_text),
+            ("IsTraitTreeForCompanion", companion_trait_tree),
+        ],
     )?;
     // Retail and Forever ProfessionSpecUIDocumentation.lua:166.
     register_methods(state, "C_ProfSpecs", &[("GetRootPathForTab", root_path)])
@@ -246,4 +257,52 @@ fn game_mode_companion_and_profession_catalogs_replace_inputs() {
         assert(C_DelvesUI.GetModelSceneForCompanion() == 200 and C_DelvesUI.GetModelSceneForCompanion(1) == 201 and C_DelvesUI.GetModelSceneForCompanion(2) == 0)
         assert(C_ProfSpecs.GetRootPathForTab(10) == 500 and C_ProfSpecs.GetRootPathForTab(20) == nil)
     "#).unwrap();
+}
+
+fn companion_locked_text(state: &mut LuaState) -> LuaResult<u32> {
+    let companion = Option::<u32>::from_stack(state, 1)?;
+    let text = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.scenario_observations.interaction_catalog;
+        match companion {
+            Some(id) => catalog
+                .companion_locked_text
+                .get(&id)
+                .cloned()
+                .unwrap_or_default(),
+            None => catalog.current_companion_locked_text.clone(),
+        }
+    };
+    let value = create_string(state, &text);
+    state.push(value);
+    Ok(1)
+}
+fn companion_trait_tree(state: &mut LuaState) -> LuaResult<u32> {
+    let tree = u32::from_stack(state, 1)?;
+    project(state, |o| {
+        Val::Bool(o.interaction_catalog.companion_trait_trees.contains(&tree))
+    })
+}
+
+fn current_companion(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Num(f64::from(
+            o.interaction_catalog
+                .current_companion_id
+                .unwrap_or_default(),
+        ))
+    })
+}
+
+fn companion_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let companion = Option::<u32>::from_stack(state, 1)?;
+    project(state, |o| {
+        let catalog = &o.interaction_catalog;
+        let faction = companion
+            .or(catalog.current_companion_id)
+            .and_then(|id| catalog.companion_factions.get(&id))
+            .copied()
+            .unwrap_or_default();
+        Val::Num(f64::from(faction))
+    })
 }

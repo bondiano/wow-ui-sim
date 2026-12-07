@@ -17,7 +17,11 @@ Retail, PTR and Forever. Other profiles keep only the name search
   pass every active filter:
   - name search (case-insensitive substring);
   - `GetShowLearned` / `GetShowUnlearned` by the recipe's learned state;
-  - `GetOnlyShowMakeableRecipes` keeps craftable recipes only;
+  - **INFERRED (Retail and Forever audits 33):** when `GetOnlyShowMakeableRecipes`
+    is true, keep only recipes whose current `GetCraftableCount` is positive.
+    Use the same default required allocations and bag/currency availability as
+    [recipe list craftable count](recipe-list-craftable-count.md). A static
+    catalog craftable flag does not establish current material availability;
   - `SetRecipeCategoryFilter(categoryID, filtered)` hides that category;
   - `SetRecipeItemLevelFilter(min, max)` keeps recipes whose item level is in
     the inclusive range; `(0, 0)` clears the range.
@@ -34,10 +38,14 @@ Retail, PTR and Forever. Other profiles keep only the name search
   `IsRecipeSourceTypeFiltered(index)` track filtered source indices.
   `GetSourceTypeFilter` / `SetSourceTypeFilter` expose them as a bitmask where
   bit `index - 1` means filtered.
-- `SetInventorySlotFilter(index, shown, exclusive)` records the slot as
-  filtered when `shown` is false; `exclusive` clears other slots first.
-  `GetAllFilterableInventorySlotsCount` returns 0, and
-  `GetFilterableInventorySlotName` raises an out-of-range error.
+- **INFERRED (Forever audit 34):** slot indices are compact, one-based and
+  ordered by inventory type from the modeled recipe output items. The list is
+  independent of search and other filters. Names use the existing localized
+  equip-location strings. A filtered slot excludes matching recipes; outputs
+  without a supported equip location remain visible. `exclusive` shows only
+  the specified equipment slot when `shown` is true. Out-of-range name
+  lookups raise an error. **UNKNOWN:** native grouping, ordering and handling
+  of non-equippable outputs.
 - `AreAnyInventorySlotsFiltered` and `AnyRecipeCategoriesFiltered` report
   whether any slot or category filter is set.
 
@@ -47,9 +55,26 @@ Before the UI applies `Professions.SetDefaultFilters`: learned shown,
 unlearned hidden, all other filters off. This keeps the pre-existing
 learned-only list; native startup defaults are UNKNOWN (INFERRED).
 
+## Tests asserting this spec
+
+- `tests/recipe_craftable_bag_refresh.rs`: original Have Materials menu clicks
+  with empty bags, 28 Copper Bars and 20 Rough Stones. Check filtered IDs,
+  visible recipe rows and the original search control on Retail and Forever.
+- **VERIFIED (selected source):** Retail `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua:840,1279–1281`
+  consumes the filter; Forever uses `:847,1250–1252` through the Camelot override
+  `Camelot/Blizzard_Professions.lua:9,16–20`, selected by the template TOC.
+  **UNKNOWN:** native inclusion of recipes with no mandatory reagents,
+  alternative quality allocations, bank inventory and special reagents.
+
+- `tests/recipe_craftable_bag_refresh.rs`: original Slots submenu choices and
+  recipe rows for Copper Chain Pants and Fel Iron Plate Gloves; search and
+  non-equippable output controls, Check All and Uncheck All.
+- **VERIFIED:** selected Forever `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua:1275–1292`
+  and Retail `:1235–1239,1294–1304` consume these slot APIs. The pinned
+  `TradeSkillUIDocumentation.lua` files do not declare the slot APIs.
+
 ## Known gaps
 
 - Skill-up and first-craft flags are stored only: the catalogue has no
   relative difficulty or first-craft state.
-- Source-type and inventory-slot filters never exclude a recipe: the catalogue
-  has no recipe source or output-slot data.
+- Source-type filters never exclude a recipe: the catalogue has no recipe source data.

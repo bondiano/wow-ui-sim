@@ -34,8 +34,6 @@ pub struct InstanceLock {
 pub struct SessionTimers {
     pub instance_boot_at: Option<f64>,
     pub instance_lock: Option<InstanceLock>,
-    #[cfg(feature = "client-wowforever")]
-    pub(crate) shard_transfer_at: Option<f64>,
     /// INFERRED local response; server settlement remains separate.
     pub instance_lock_response: Option<bool>,
 }
@@ -77,44 +75,6 @@ fn set_instance_boot(state: &mut LuaState) -> LuaResult<u32> {
     };
     fire(state, event, Vec::new())?;
     Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn set_shard_transfer(state: &mut LuaState) -> LuaResult<u32> {
-    let seconds = read_seconds(state, 1, "Usage: A_Admin.SetShardTransfer(seconds|nil)")?;
-    let event = if let Some(seconds) = seconds {
-        let at = now(state)? + seconds;
-        borrow_state_mut(state)?
-            .interaction_dialogs
-            .timers
-            .shard_transfer_at = Some(at);
-        "SHARD_TRANSFER_IMMINENT"
-    } else {
-        let pending = borrow_state_mut(state)?
-            .interaction_dialogs
-            .timers
-            .shard_transfer_at
-            .take();
-        if pending.is_none() {
-            return Ok(0);
-        }
-        "SHARD_TRANSFER_CANCELLED"
-    };
-    fire(state, event, Vec::new())?;
-    Ok(0)
-}
-
-// Blizzard_SocialToast reads this at load and on SHARD_TRANSFER_IMMINENT.
-// The alert can remain active at zero until transfer or cancellation.
-#[cfg(feature = "client-wowforever")]
-fn get_eviction_time_remaining(state: &mut LuaState) -> LuaResult<u32> {
-    let at = borrow_state(state)?
-        .interaction_dialogs
-        .timers
-        .shard_transfer_at;
-    let left = remaining(state, at)?;
-    state.push(Val::Num(left));
-    Ok(1)
 }
 
 fn read_string_field(state: &mut LuaState, row: Val, key: &str) -> Option<String> {
@@ -260,8 +220,6 @@ type Global = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let functions: &[Global] = &[
-        #[cfg(feature = "client-wowforever")]
-        ("GetEvictionTimeRemaining", get_eviction_time_remaining),
         (
             "GetInstanceBootTimeRemaining",
             get_instance_boot_time_remaining,
@@ -289,8 +247,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wowforever")]
-    let b = b.set_function("SetShardTransfer", set_shard_transfer)?;
     b.set_function("SetInstanceBoot", set_instance_boot)?
         .set_function("SetInstanceLock", set_instance_lock)
 }

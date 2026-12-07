@@ -50,3 +50,98 @@ const CRAFTING: &str = r#"
         assertCount(sample[2])
     end
 "#;
+
+fn have_materials_filter(item_id: i32, count: i32, pants: i32, stone: i32) {
+    let env = game_env();
+    env.exec(&format!("auditItem = {item_id}; auditCount = {count}; auditPants = {pants}; auditStone = {stone}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_50_have_materials.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_have_materials_filter_empty_bags() {
+    have_materials_filter(0, 0, 0, 0);
+}
+
+#[test]
+fn original_have_materials_filter_copper_bars() {
+    have_materials_filter(2840, 28, 7, 0);
+}
+
+#[test]
+fn original_have_materials_filter_rough_stones() {
+    have_materials_filter(2835, 20, 0, 20);
+}
+
+fn open_blacksmithing() -> WowLuaEnv {
+    let env = game_env();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(0, 4, 2840, 28)").unwrap();
+    if cfg!(feature = "client-retail") {
+        env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
+    } else {
+        env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
+    }
+    env.exec(include_str!("fixtures/forever_fix_37_professions.lua")).unwrap();
+    env
+}
+
+#[test]
+fn original_favorite_button_refreshes_recipe_list() {
+    let env = if cfg!(feature = "client-retail") {
+        open_blacksmithing()
+    } else {
+        let env = game_env();
+        env.exec(
+            r#"
+            A_Admin.SetManualClock(100)
+            A_Admin.LearnRecipe(2662); A_Admin.LearnRecipe(2660)
+            A_Admin.SetCraftingFacility({1}, {162})
+            A_Admin.SetCraftingSkill(2938, 40, 75)
+            OpenProfessionUIToSkillLine(164)
+            auditFavoriteRecipes = {{2662, 'Copper Chain Pants'}, {2660, 'Rough Sharpening Stone'}}
+            "#,
+        )
+        .unwrap();
+        env.exec(include_str!("fixtures/forever_fix_37_professions.lua"))
+            .unwrap();
+        env
+    };
+    env.exec(include_str!("fixtures/forever_fix_37_favorites.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_slot_menu_filters_recipe_outputs() {
+    if cfg!(feature = "client-retail") {
+        open_blacksmithing()
+            .exec(include_str!("fixtures/forever_fix_37_slots.lua"))
+            .unwrap();
+        return;
+    }
+    for setup in [
+        r#"
+        A_Admin.LearnRecipe(2662); A_Admin.LearnRecipe(2660)
+        A_Admin.SetCraftingFacility({1}, {162})
+        A_Admin.SetCraftingSkill(2938, 40, 75)
+        OpenProfessionUIToSkillLine(164)
+        auditSlotSamples = {{2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'}}
+        auditSlotNeutral = {2660, 'Rough Sharpening Stone'}
+        auditOtherSlot = 'INVTYPE_CHEST'
+        "#,
+        r#"
+        A_Admin.LearnRecipe(2385); A_Admin.LearnRecipe(2963)
+        OpenProfessionUIToSkillLine(197)
+        auditSlotSamples = {{2385, 'Brown Linen Vest', 2568, 'INVTYPE_CHEST'}}
+        auditSlotNeutral = {2963, 'Bolt of Linen Cloth'}
+        auditOtherSlot = 'INVTYPE_LEGS'
+        "#,
+    ] {
+        let env = game_env();
+        env.exec("A_Admin.SetManualClock(100)").unwrap();
+        env.exec(setup).unwrap();
+        env.exec(include_str!("fixtures/forever_fix_37_professions.lua"))
+            .unwrap();
+        env.exec(include_str!("fixtures/forever_fix_37_slots.lua"))
+            .unwrap();
+    }
+}

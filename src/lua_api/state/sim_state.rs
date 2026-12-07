@@ -211,6 +211,7 @@ pub struct SimState {
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
     pub garrison_talents: GarrisonTalentState,
+    pub monument: crate::c_api::c_trophy::MonumentState,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub garrison_mission_lists: crate::c_api::c_garrison_mission_lists::GarrisonMissionLists,
     #[cfg(feature = "garrison-host-inputs")]
@@ -378,6 +379,8 @@ pub struct SimState {
     /// Scenario-supplied reporting eligibility; no target or account policy inference.
     pub report_player_eligible: bool,
     pub report_major_categories: HashMap<u32, Vec<u32>>,
+    pub(crate) report_minor_categories:
+        HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -441,7 +444,7 @@ pub struct SimState {
     pub crafted_item_quality:
         HashMap<u32, crate::c_api::c_trade_skill_quality::CraftingQualityInfo>,
     pub pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog,
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub prey_inputs: crate::c_api::c_prey::PreyInputs,
     /// Explicit supplied ButtonHeader records; no generated catalog/default DTOs.
     pub button_header_inputs: crate::c_api::ui_widget_manager::ButtonHeaderInputs,
@@ -456,7 +459,10 @@ pub struct SimState {
     /// INFERRED empty host range inputs and tier-completion snapshots.
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub spell_range_checks:
+        std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
     /// INFERRED connected-realm inputs for Retail and Forever autocomplete (R88ci).
@@ -500,6 +506,7 @@ pub struct SimState {
     pub temp_shapeshift_bar_index: i32,
     pub has_bonus_action_bar: bool,
     pub bonus_bar_index: i32,
+    pub gamepad_stance_slots: HashMap<i32, i32>,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,
@@ -512,6 +519,10 @@ pub struct SimState {
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
     pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
+    pub last_confirmed_interaction: Option<i32>,
+    #[cfg(feature = "client-wowforever")]
+    pub shard_transfer: crate::c_api::c_player_interaction_manager::shard_transfer::ShardTransfer,
+    pub generic_widget_display: crate::c_api::generic_widget_display::GenericWidgetDisplay,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
     pub should_use_hybrid_minimap: Option<bool>,
@@ -716,6 +727,8 @@ pub struct SimState {
     pub spell_cooldown_categories: HashMap<u32, i32>,
     /// Supplied autocast flags, keyed by spellbook slot and bank.
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
+    #[cfg(feature = "client-wowforever")]
+    pub pending_spell_intros: HashSet<u32>,
     /// Supplied low-rank spell IDs for the current scenario.
     pub spellbook_low_rank: HashSet<u32>,
     /// Class talent spell IDs supplied by the current talent catalog.
@@ -741,7 +754,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub delve_entrance_background_widget_set_id: u32,
     /// INFERRED most recent numeric game-account request, not service success.
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub last_bnet_invite_game_account_id: Option<i32>,
     /// Explicit host entrance PDEID; INFERRED zero default, not a native sentinel.
     pub tiered_entrance_pde_id: u32,
@@ -1310,6 +1323,7 @@ pub struct SimState {
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,
     pub loot_frame_open: bool,
+    pub legacy_loot_mode: bool,
     pub guild_registrar_open: bool,
     pub pet_stables_open: bool,
     /// Supplied modern observations; None does not invent native initial membership.
@@ -1401,6 +1415,7 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub map_area_names: HashMap<i32, String>,
     pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
+    pub(crate) map_highlight_pulses: HashMap<i32, crate::c_api::c_map::highlights::Pulse>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,
@@ -1729,7 +1744,7 @@ pub struct SimState {
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub arena_crowd_control_spells: HashMap<String, i32>,
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
     #[cfg(feature = "bnet-presence")]
     pub bnet_presence: crate::c_api::c_battle_net::Presence,
@@ -1785,6 +1800,7 @@ pub struct SimState {
         HashMap<u32, crate::c_api::item_spell::limited_currency::LimitedCurrencyItem>,
     pub(crate) item_reward_classifications: HashMap<u32, (bool, bool)>,
     pub scrapping_machine_name: String,
+    pub(crate) scrapping_selection: crate::c_api::c_scrapping_machine::ScrappingSelection,
     pub owned_item_context:
         HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,

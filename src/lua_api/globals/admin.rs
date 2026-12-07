@@ -276,7 +276,10 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_map_bounties::register_admin(builder)?;
     let builder = crate::c_api::c_player_info_guid::register_admin(builder)?;
     let builder = crate::c_api::c_merchant_frame::register_currency_admin(builder)?;
-    super::real::performance_inputs::register_admin(builder)
+    let builder = super::real::performance_inputs::register_admin(builder)?;
+    let builder =
+        crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
+    crate::c_api::c_spell_book::intro::register_admin(builder)
 }
 
 fn register_calendar_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -362,6 +365,10 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
     let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;
+    register_admin_world_observations(builder)
+}
+
+fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
@@ -370,8 +377,13 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
+    let builder = crate::c_api::c_loot::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_gamepad_ui::register_admin(builder)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_prey::register_admin(builder)?;
     let builder = crate::c_api::c_auto_complete::register_admin(builder)?;
-    Ok(builder)
+    crate::c_api::generic_widget_display::register_admin(builder)
 }
 
 fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {

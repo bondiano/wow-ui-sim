@@ -119,7 +119,8 @@ fn subtract_resource_returns(
     Ok(returns)
 }
 /// INFERRED (R88h141): the list uses the model's default required allocations.
-fn listed_craft_count(
+/// The caller determines which inventory slots are accessible.
+pub(crate) fn listed_craft_count(
     sim: &SimState,
     recipe_id: i32,
     includes_slot: impl Fn((i32, i32)) -> bool,

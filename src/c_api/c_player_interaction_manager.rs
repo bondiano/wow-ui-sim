@@ -29,11 +29,12 @@ pub(crate) const MERCHANT_INTERACTION: i32 = 5;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod shard_transfer;
+
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
     table_set_rust_fn_static(state, ns, "ClearInteraction", clear_interaction)?;
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(state, ns, "ShardTransferConfirm", shard_transfer_confirm)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
@@ -54,20 +55,46 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         )?;
         table_set_rust_fn_static(state, ns, "IsReplacingUnit", is_replacing_unit)?;
     }
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        register_confirmation(state, ns)?;
+    }
+    #[cfg(feature = "client-wowforever")]
+    shard_transfer::register(state, ns)?;
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
-fn shard_transfer_confirm(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+fn register_confirmation(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsValidNPCInteraction",
+        is_interacting_with_npc_of_type,
+    )?;
+    table_set_rust_fn_static(state, ns, "ConfirmationInteraction", confirm_interaction)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let covenant = ensure_namespace(state, "C_CovenantPreview")?;
+        table_set_rust_fn_static(state, covenant, "CloseFromUI", close_covenant_preview)?;
+    }
+    Ok(())
+}
 
-    let pending = borrow_state_mut(state)?
-        .interaction_dialogs
-        .timers
-        .shard_transfer_at
-        .take();
-    if pending.is_some() {
-        dispatch_event_now(state, "SHARD_TRANSFER", &[])?;
+// INFERRED: record a confirmation request only for a currently active interaction.
+fn confirm_interaction(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = Option::<i32>::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let interaction = requested.or_else(|| {
+        (sim.active_player_interactions.len() == 1)
+            .then(|| sim.active_player_interactions.iter().copied().next())
+            .flatten()
+    });
+    if let Some(kind) = interaction.filter(|kind| sim.active_player_interactions.contains(kind)) {
+        sim.last_confirmed_interaction = Some(kind);
     }
     Ok(0)
 }
@@ -168,4 +195,12 @@ mod tests {
             .expect("AlliedRaceDetailsGiver must be registered in PLAYER_INTERACTION_TYPE");
         assert_eq!(position as i32, ALLIED_RACE_DETAILS_GIVER);
     }
+}
+
+// CovenantPreviewDocumentation.lua:11 and PlayerInteractionManagerConstantsDocumentation.lua:59.
+const COVENANT_PREVIEW_INTERACTION: i32 = 46;
+
+fn close_covenant_preview(state: &mut LuaState) -> LuaResult<u32> {
+    clear_interaction_type(state, COVENANT_PREVIEW_INTERACTION)?;
+    Ok(0)
 }

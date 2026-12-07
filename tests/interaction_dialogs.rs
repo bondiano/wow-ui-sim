@@ -202,3 +202,43 @@ fn forever_shard_transfer_deadline_and_events() {
         end
     "##).expect("Forever shard transfer state and synchronous events");
 }
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_named_shard_offer_replaces_existing_countdown() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
+        local transfers = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("SHARD_TRANSFER")
+        listener:SetScript("OnEvent", function()
+            assert(GetEvictionTimeRemaining() == 0)
+            transfers = transfers + 1
+        end)
+
+        A_Admin.SetShardTransfer(30)
+        A_Admin.SetShardTransferOffer("Cancelled destination", 12)
+        assert(GetEvictionTimeRemaining() == 12)
+        A_Admin.SetShardTransfer(nil)
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        assert(transfers == 0)
+
+        A_Admin.SetShardTransfer(60)
+        A_Admin.SetShardTransferOffer("New destination", 8)
+        A_Admin.SetInCombat(true)
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        assert(transfers == 0 and GetEvictionTimeRemaining() == 8)
+        A_Admin.SetInCombat(false)
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        C_PlayerInteractionManager.ShardTransferConfirm()
+        assert(transfers == 1)
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().shard_transfer.confirmed.as_deref(),
+        Some("New destination")
+    );
+}

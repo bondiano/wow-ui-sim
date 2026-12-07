@@ -370,7 +370,7 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
         return no_values();
     }
     let Some((quest_id, is_not_ready)) = quest_cache_lookup_for_index(state, quest_index) else {
-        return no_values();
+        return publish_supplied_quest_special_item(state, quest_index);
     };
     if is_not_ready {
         borrow_state_mut(state)?
@@ -383,10 +383,61 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     publish_ready_quest_special_item(state, quest_id)
 }
 
+fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -> LuaResult<u32> {
+    use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
+    let item = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        if !matches!(
+            classify_quest_log_index(log, quest_index),
+            Some(QuestLogIndexKind::Quest(_))
+        ) {
+            return no_values();
+        }
+        let Some(&id) = log
+            .quest_special_item_inputs
+            .special_item_ids_by_log_index
+            .get(&quest_index)
+        else {
+            return no_values();
+        };
+        find_unique_owned_quest_item(&sim, id)
+    };
+    let Some(item) = item else {
+        return no_values();
+    };
+    publish_owned_quest_item(state, item)
+}
+
+fn find_unique_owned_quest_item(
+    sim: &crate::lua_api::state::SimState,
+    id: u32,
+) -> Option<crate::c_api::quest_special_item::QuestSpecialItemObject> {
+    // R88h183 (70688/70707): no ordinary result from catalog-only data.
+    // The legacy host supplies only an ID; multiple copies require explicit selection.
+    let mut matches = sim.bag_items.iter().filter(|(_, item)| item.item_id == id);
+    let (&(bag, slot), _) = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(crate::c_api::quest_special_item::QuestSpecialItemObject {
+        item_id: id,
+        bag,
+        slot,
+    })
+}
+
 fn publish_ready_quest_special_item(state: &mut LuaState, quest_id: i32) -> LuaResult<u32> {
     let Some(selected_object) = find_quest_special_item_object(state, quest_id) else {
         return no_values();
     };
+    publish_owned_quest_item(state, selected_object)
+}
+
+fn publish_owned_quest_item(
+    state: &mut LuaState,
+    selected_object: crate::c_api::quest_special_item::QuestSpecialItemObject,
+) -> LuaResult<u32> {
     let guid = item_guid_for_bag_slot(
         selected_object.bag,
         selected_object.slot,
@@ -549,19 +600,44 @@ fn append_selected_keystone_rows(
     item: &ItemInfo,
     input: Option<SlottedKeystoneTooltipInput>,
 ) -> LuaResult<()> {
-    let Some(input) = input else {
-        return Ok(());
-    };
     if !slotted_keystone_item_matches(item) {
         return Ok(());
     }
     let modifiers = selected_keystone_modifiers(state, item_id)?;
+    let Some(input) = selected_keystone_tooltip_input(state, input, &modifiers)? else {
+        return Ok(());
+    };
     let saved_top = state.top;
     state.push(tooltip);
     // INFERRED (R88z): append after common item rows; only keystone-row order is proved.
     let result = append_slotted_keystone_rows(state, tooltip, item.quality, &input, &modifiers);
     state.top = saved_top;
     result
+}
+
+// INFERRED: the selected challenge ID is also the key of supplied map UI info.
+// Explicit tooltip observations retain their native missing-record semantics.
+fn selected_keystone_tooltip_input(
+    state: &LuaState,
+    input: Option<SlottedKeystoneTooltipInput>,
+    modifiers: &[(u32, u32)],
+) -> LuaResult<Option<SlottedKeystoneTooltipInput>> {
+    if input.is_some() {
+        return Ok(input);
+    }
+    let Some(map_id) = first_item_modifier(modifiers, KEYSTONE_MAP_MODIFIER_TYPE) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    let Some(name) = i32::try_from(map_id)
+        .ok()
+        .and_then(|id| sim.challenge_run.maps.get(&id))
+    else {
+        return Ok(None);
+    };
+    let mut input = SlottedKeystoneTooltipInput::default();
+    input.map_names.insert(map_id, Some(name.name.clone()));
+    Ok(Some(input))
 }
 
 fn selected_keystone_modifiers(state: &LuaState, item_id: u32) -> LuaResult<Vec<(u32, u32)>> {

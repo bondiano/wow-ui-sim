@@ -13,6 +13,20 @@ INFERRED: The offline Retail house editor exposes host-provided theme names, wal
 
 VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_HouseEditorCustomizationRoomTemplates.lua:65–132,138–203,209–218`. `HousingCustomizeModeUIDocumentation.lua:215–245,297–312,472–479` declares the query signatures and record fields. The Forever copy is restricted by the standard game-type TOC; its prior compatibility implementation remains.
 
+- [ ] INFERRED: `A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace independent room-component observations (`HousingRoomComponentInstanceInfo`), or clear them with JSON `null`. The respective info query returns the supplied record or nil; the corresponding presence query follows the record's presence.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:114–123,205–214,277–295,449–465` declares the info/presence queries and record structure. `Blizzard_HouseEditor.toc:8–9,15–20` selects the original hover and selection consumers. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:311–333` defines the component label table; the tooltip distinguishes the supplied selected identity from other components.
+
+- [ ] INFERRED: `ClearTargetRoomComponent()` clears only the selected room-component observation, leaving the hovered observation intact. The original room pane calls this when hidden.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:89–92` documents deselection. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:306–309` calls the API from the original pane's hide handler.
+
+- [ ] INFERRED: `ApplyThemeToSelectedRoomComponent(id)` changes the selected customizable component's current theme only when the supplied available-theme list contains the ID.
+- [ ] INFERRED: `ApplyWallpaperToSelectedRoomComponent(textureID)` changes the selected customizable component's current texture only for an entry in its supplied wallpaper catalog. The separate wallpaper ID remains a host observation.
+- [ ] INFERRED: `SetRoomComponentCeilingType(roomGUID, componentID, ceilingType)` changes the matching selected customizable ceiling to Flat or a supplied supported Vaulted variant. Changes publish `HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED` with the selected identity; absent, unchanged or unsupported observations are not changed.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:46–77,332–342,419–426` declares the actions and synchronous change event. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:112–117,183–188,226–235` supplies the original menu callbacks; `Blizzard_HouseEditorCustomizeMode.lua:140–146` refreshes the matching pane on the change event.
+
 ## How it works
 
 - [C API architecture](../wiki/systems/lua-api.md)
@@ -25,8 +39,8 @@ VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_Hous
 
 ## Tests asserting this spec
 
-- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`.
+- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`, `original_room_hover_projects_component_tooltip`, `original_room_selection_projects_component_pane`, `original_room_pane_hide_clears_selection`, `original_room_tooltip_tracks_supplied_selection`, `original_room_theme_menu_applies_selected_theme`, `original_room_wallpaper_menu_applies_selected_texture`, `original_room_ceiling_menu_applies_selected_variant`.
 
 ## Out of scope
 
-UNKNOWN: Native theme and wallpaper catalogs, service refresh and variant acquisition, default data, and malformed selector behavior. Mutating selected room geometry and native placement are out of scope.
+UNKNOWN: Native theme and wallpaper catalogs, service refresh and variant acquisition, default data, and malformed selector behavior. Mutating 3D room geometry and native placement are out of scope. UNKNOWN: native invalid-change failure results, timing and changes to the independent hover snapshot. UNKNOWN: Native room targeting, selection-change events and interactions with the existing decor selection workaround.

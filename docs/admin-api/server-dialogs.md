@@ -75,3 +75,8 @@ the deadline so the Blizzard toast can show that transfer may occur at any time.
 `C_PlayerInteractionManager.ShardTransferConfirm()` to complete a pending
 transfer and fire `SHARD_TRANSFER`. Listeners for all three events receive
 no arguments and can query the updated countdown during dispatch.
+
+`A_Admin.SetShardTransferOffer(destination, seconds)` supplies a named offer
+with the same countdown. It replaces any pending transfer. A named offer
+remains pending during combat. Confirming it afterward records the destination
+and fires `SHARD_TRANSFER`.

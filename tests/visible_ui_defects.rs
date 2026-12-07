@@ -1616,8 +1616,11 @@ fn original_commentator_scoreboard_and_nameplate() {
     let env = retail_visible_ui_env(true);
     #[cfg(feature = "client-wowforever")]
     let env = crate::common::forever_game_env();
-    env.exec(include_str!("fixtures/commentator_scoreboard_and_nameplate.lua"))
-        .unwrap();
+    env.exec(&format!(
+        "local forever = {}\n{}",
+        cfg!(feature = "client-wowforever"),
+        include_str!("fixtures/commentator_scoreboard_and_nameplate.lua")
+    )).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -1742,10 +1745,51 @@ fn backpack_hover_displays_selected_socket_rows() {
     env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
 }
 
+#[cfg(all(feature = "client-wowforever", feature = "gui"))]
+#[test]
+fn forever_backpack_hover_renders_socket_texture_rows() {
+    let env = item_consumer_env();
+    for (index, colors) in [(1, vec!["Blue", "Red"]), (2, vec!["Yellow"])] {
+        for inventory in [true, false] {
+            let initialize_clock = index == 1 && inventory;
+            let input = format!("local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}", !initialize_clock);
+            env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+            assert_eq!(rendered_socket_colors(&env), colors);
+            env.exec("GameTooltip:Hide()").unwrap();
+            assert!(rendered_socket_colors(&env).is_empty());
+        }
+    }
+}
+
+#[cfg(all(feature = "client-wowforever", feature = "gui"))]
+fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
+    use iced::{Point, Rectangle, Size};
+    use wow_ui_sim::iced_app::tooltip::{self, TooltipRender};
+    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    let mut fonts = WowFontSystem::new();
+    let mut glyphs = GlyphAtlas::new();
+    let mut sim = env.state().borrow_mut();
+    tooltip::prepare_tooltip_layout(&mut sim, &mut fonts);
+    let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+    let frame = sim.widgets.get(id).unwrap();
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(frame.width, frame.height));
+    let data = tooltip::collect_tooltip_data(&sim);
+    let mut batch = QuadBatch::new();
+    tooltip::build_tooltip_quads(TooltipRender {
+        batch: &mut batch, bounds, tooltip_data: Some(&data), id,
+        eff_alpha: frame.alpha, eff_scale: frame.effective_scale, draw_background: false,
+    }, &mut Some((&mut fonts, &mut glyphs)));
+    let mut colors: Vec<_> = batch.texture_requests.iter().filter_map(|request| {
+        request.path.strip_prefix("Interface\\ItemSocketingFrame\\UI-EmptySocket-").map(str::to_owned)
+    }).collect();
+    colors.sort();
+    colors
+}
+
 const BACKPACK_SOCKET_HOVER: &str = r#"
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
-    A_Admin.SetManualClock(100)
+    if not keepClock then A_Admin.SetManualClock(100) end
     A_Admin.ClearBags()
     A_Admin.AddBagItem(0,5,items[1],1)
     A_Admin.AddBagItem(0,6,items[2],1)
@@ -1772,35 +1816,44 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         end
         assert(table.concat(rows, ',') == table.concat(colors, ','), 'socket rows missing or wrong for slot '..slot)
     end
-    local function checkRetailTextures(colors)
+    local function checkSocketTextures(colors)
         local textures = {}
+        local prefix = 'Interface\\ItemSocketingFrame\\UI-EmptySocket-'
         for _, region in ipairs({GameTooltip:GetRegions()}) do
             if region:IsObjectType('Texture') and region:IsShown() then
                 local path = region:GetTextureFilePath()
-                if path then textures[path] = true end
+                if path and path:sub(1,#prefix) == prefix then
+                    assert(region:GetWidth()>0 and region:GetHeight()>0, 'empty texture geometry')
+                    textures[path:sub(#prefix+1)] = true
+                end
             end
         end
         for _, color in ipairs(colors) do
-            assert(textures['Interface\\ItemSocketingFrame\\UI-EmptySocket-'..color], 'missing '..color..' texture')
+            assert(textures[color], 'missing '..color..' texture')
+            textures[color] = nil
         end
+        assert(next(textures) == nil, 'stale socket texture')
     end
     for index, colors in ipairs({{'Red','Blue'}, {'Yellow'}}) do
+        if not selected or index == selected then
         local slot, id = index+4, items[index]
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetInventoryItemByID(id)
+        assert(GameTooltip:IsVisible(), 'inventory socket tooltip hidden')
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
         checkTooltip(slot, id, colors)
-        -- Retail's native attachment path exposes named texture regions.
-        -- Forever's legacy AddTexture rejects path strings before creating a row.
-        if retail then checkRetailTextures(colors) end
+        if retail then checkSocketTextures(colors) end
+        if inventoryOnly then return end
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
         button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetBagItem')
         checkTooltip(slot, id, colors)
-        if retail then checkRetailTextures(colors) end
+        if retail then checkSocketTextures(colors) end
+        if selected then return end
         GameTooltip:Hide()
+        if retail then checkSocketTextures({}) end
         if retail then
             A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
             button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
@@ -1812,6 +1865,7 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
             assert(shown == #colors)
             for i, color in ipairs(colors) do assert(C_ItemSocketInfo.GetSocketTypes(i) == color) end
             HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
+        end
         end
     end
 "#;
@@ -1955,4 +2009,69 @@ fn original_pet_roar_of_sacrifice_hover() {
 #[test]
 fn original_pet_kill_command_hover() {
     assert_pet_action_hover(2);
+}
+
+fn outfit_action_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_outfit_action.lua")).unwrap();
+}
+
+#[test]
+fn original_outfit_action_first_hover() {
+    outfit_action_hover(1);
+}
+
+#[test]
+fn original_outfit_action_second_hover() {
+    outfit_action_hover(2);
+}
+
+#[cfg(feature = "client-retail")]
+fn slotted_keystone_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}")).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_keystone.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_slotted_keystone_first_hover() {
+    slotted_keystone_hover(1);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_slotted_keystone_second_hover() {
+    slotted_keystone_hover(2);
+}
+
+fn merchant_currency_cost_hover(id: i32, name: &str) {
+    let env = item_consumer_env();
+    env.exec(&format!(
+        "auditCurrencyID = {id}; auditCurrencyName = {name:?}"
+    ))
+    .unwrap();
+    env.exec(include_str!("fixtures/ui_fix_50_merchant_cost.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_merchant_cost_valorstones_hover() {
+    merchant_currency_cost_hover(3008, "Valorstones");
+}
+
+#[test]
+fn original_merchant_cost_darkmoon_hover() {
+    merchant_currency_cost_hover(515, "Darkmoon Prize Ticket");
+}
+
+#[test]
+fn original_merchant_cost_honor_hover() {
+    let name = if cfg!(feature = "client-wowforever") {
+        "Honor Points"
+    } else {
+        "Honor"
+    };
+    merchant_currency_cost_hover(1792, name);
 }

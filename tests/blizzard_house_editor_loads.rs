@@ -559,7 +559,6 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_room_theme_menu_tracks_supplied_names(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -630,7 +629,6 @@ fn original_ceiling_option_tracks_supplied_variant_support(env: &WowLuaEnv) {
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_editor_button_tracks_preview_mode_restriction(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -680,5 +678,416 @@ fn original_basic_mode_escape_tracks_exterior_selection(env: &WowLuaEnv) {
         A_Admin.SetHousingBasicExteriorSelected(false)
         assert(not mode:TryHandleEscape(), 'original escape consumed without selection')
     "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_lane_dyes(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_dye_color::DyeColorRecord;
+    let mut sim = env.state().borrow_mut();
+    sim.dye_colors.categories.insert(17, "Warm".into());
+    for (id, item) in [(51, 600001), (52, 600002)] {
+        sim.dye_colors.colors.insert(
+            id,
+            DyeColorRecord {
+                category_id: 17,
+                name: format!("Dye {id}"),
+                sort_order: id,
+                swatch_start: [0.2, 0.4, 0.6],
+                swatch_end: [0.8, 0.6, 0.4],
+                item_id: Some(item),
+            },
+        );
+    }
+}
+
+prefork_full_ui_case! {
+fn original_dye_pane_tracks_supplied_preview_dyes(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_lane_dyes(env);
+    env.exec(r#"
+        local pane = CreateFrame('Frame', nil, UIParent, 'HousingDyePaneTemplate')
+        for _, pair in ipairs({{51,600001},{52,600002}}) do
+            A_Admin.SetHousingPreviewDyes(('[{"dyeSlotID":1,"dyeColorID":%d}]'):format(pair[1]))
+            local info = pane:GetPreviewDyeInfos()
+            assert(#info == 1 and info[1].itemID == pair[2], 'original pane did not project preview dye item')
+        end
+        A_Admin.SetHousingPreviewDyes('[]')
+        assert(#pane:GetPreviewDyeInfos() == 0)
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_dye_popout_tracks_supplied_recent_dyes(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_lane_dyes(env);
+    env.exec(r#"
+        local popout = CreateFrame('Frame', nil, UIParent, 'HousingDecorDyeSlotPopoutTemplate')
+        for _, id in ipairs({51,52}) do
+            A_Admin.SetHousingRecentDyes(('['..id..']'))
+            popout:SetDyeSlotInfo({dyeColorID=id})
+            local found = false
+            for swatch in popout.recentSwatchPool:EnumerateActive() do
+                found = swatch.dyeColorInfo.ID == id and swatch.isSelected and swatch:IsShown()
+            end
+            assert(found and popout.DyeSlotScrollBox.Contents.RecentlyUsedFrame:IsShown(), 'original recent dye swatch did not match supplied ID')
+        end
+        A_Admin.SetHousingRecentDyes('[]')
+        popout:SetDyeSlotInfo({dyeColorID=51})
+        assert(not popout.DyeSlotScrollBox.Contents.RecentlyUsedFrame:IsShown())
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_door_choice_tracks_supplied_attachment(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_door_choice(env);
+    env.exec(r#"
+        local choice = CreateFromMixins(HouseExteriorOptionElementMixin)
+        choice.choiceData = {fixtureID=302, typeID=Enum.HousingFixtureType.Door}
+        A_Admin.SetHousingDoorHasAttachedDecor(true)
+        choice:OnClick()
+        assert(StaticPopup_FindVisible('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM'), 'original choice did not request attachment confirmation')
+        StaticPopup_Hide('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM')
+        A_Admin.SetHousingDoorHasAttachedDecor(false)
+        choice:OnClick()
+        assert(not StaticPopup_FindVisible('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM'), 'original choice showed unnecessary confirmation')
+        assert(C_HouseExterior.GetSelectedFixturePointInfo().selectedFixtureID == 302)
+    "#).unwrap();
+}
+}
+
+fn seed_door_choice(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_housing::exterior::{ExteriorFixtureOption, ExteriorFixturePoint};
+    let mut sim = env.state().borrow_mut();
+    sim.housing.inside_owned_plot = true;
+    sim.housing.active_house_editor_mode = 6;
+    sim.housing.exterior.selected_fixture_point = Some(ExteriorFixturePoint {
+        owner_hash: 11,
+        selected_fixture_id: Some(301),
+        can_remove: true,
+        options: vec![ExteriorFixtureOption {
+            id: 302,
+            name: "Door".into(),
+            type_id: 11,
+            type_name: "Door".into(),
+            is_locked: false,
+            is_invalid: false,
+            reason: String::new(),
+            color_id: 0,
+        }],
+    });
+}
+
+prefork_full_ui_case! {
+fn original_decor_budget_count_tracks_owned_location(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (inside, spent, max) in [(true, 37, 119), (false, 83, 201)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.housing.inside_owned_house = inside;
+            sim.housing.inside_owned_plot = !inside;
+            sim.housing.spent_pet_placement_budget = Some(1);
+            sim.housing.max_pet_placement_budget = Some(3);
+        }
+        env.exec(&format!(r#"
+            A_Admin.SetHousingDecorPlacementBudgets(119, 37, 201, 83)
+            local count = HouseEditorFrame.CustomizeModeFrame.DecorCount
+            count:UpdateCount()
+            assert(count.Text:GetText() == HOUSING_DECOR_PLACED_COUNT_FMT:format({spent}, {max}), 'original decor count did not reflect owned location budget')
+            assert(C_HousingDecor.HasMaxPlacementBudget())
+        "#)).unwrap();
+    }
+    env.state().borrow_mut().housing.inside_owned_plot = false;
+    env.exec(r#"
+        local absent = GetCVarBool('loadDeprecationFallbacks') and 0 or nil
+        assert(C_HousingDecor.GetMaxPlacementBudget() == absent)
+        assert(C_HousingDecor.GetSpentPlacementBudget() == absent)
+        assert(not C_HousingDecor.HasMaxPlacementBudget())
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_customize_mode_shows_exterior_hover(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for hovered in [false, true] {
+        env.exec(&format!(r#"
+            A_Admin.SetHousingExteriorHovered({hovered})
+            local mode = HouseEditorFrame.CustomizeModeFrame
+            GameTooltip:Hide()
+            mode:BaseOnShow()
+            assert((GameTooltip:IsShown() and GameTooltip:GetOwner() == mode) == {hovered}, 'original customize mode did not reflect exterior hover')
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_exterior_mode_shows_fixture_hover(env: &WowLuaEnv) {
+    load_addon(&env.loader_env(), &blizzard_ui_dir().join("Blizzard_CustomizationUI/Blizzard_CustomizationUI.toc")).unwrap();
+    load_house_editor(env);
+    for hovered in [false, true] {
+        env.exec(&format!(r#"
+            A_Admin.SetHousingFixtureHovered({hovered})
+            local mode = HouseEditorFrame.ExteriorCustomizationModeFrame
+            GameTooltip:Hide()
+            mode:OnShow()
+            assert((GameTooltip:IsShown() and GameTooltip:GetOwner() == mode) == {hovered}, 'original exterior mode did not reflect fixture hover')
+            mode:OnHide()
+        "#)).unwrap();
+    }
+}
+}
+
+fn room_component_json(kind: i32, component_id: i32, door: i32, ceiling: i32) -> String {
+    format!(
+        r#"{{"roomGUID":"Room-{component_id}","type":{kind},"componentID":{component_id},"canBeCustomized":true,"availableThemeSets":[],"ceilingType":{ceiling},"doorType":{door}}}"#
+    )
+}
+
+fn room_component_fixture(env: &WowLuaEnv, kind: &str, id: i32) -> String {
+    let (kind, door, ceiling): (i32, i32, i32) = env.eval(&format!("return Enum.HousingRoomComponentType.{kind}, Enum.HousingRoomComponentDoorType.None, Enum.HousingRoomComponentCeilingType.Flat")).unwrap();
+    room_component_json(kind, id, door, ceiling)
+}
+
+prefork_full_ui_case! {
+fn original_room_hover_projects_component_tooltip(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (kind, id, label) in [("Wall", 31, "HOUSING_DECOR_CUSTOMIZATION_LABEL_WALL"), ("Floor", 47, "HOUSING_DECOR_CUSTOMIZATION_LABEL_FLOOR")] {
+        let json = room_component_fixture(env, kind, id);
+        env.exec(&format!(r#"
+            A_Admin.SetHousingHoveredRoomComponent([=[{json}]=])
+            local mode = HouseEditorFrame.CustomizeModeFrame
+            GameTooltip:Hide()
+            mode:BaseOnShow()
+            assert(GameTooltip:IsShown() and GameTooltip:GetOwner() == mode, 'original hover did not show tooltip')
+            assert(GameTooltipTextLeft1:GetText() == {label}, 'original hover displayed wrong component label')
+            A_Admin.SetHousingHoveredRoomComponent('null')
+            GameTooltip:Hide()
+            mode:BaseOnShow()
+            assert(not GameTooltip:IsShown())
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_selection_projects_component_pane(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (kind, id, label) in [("Wall",31,"HOUSING_DECOR_CUSTOMIZATION_OPTIONS_LABEL_WALL"), ("Floor",47,"HOUSING_DECOR_CUSTOMIZATION_OPTIONS_LABEL_FLOOR")] {
+        let json = room_component_fixture(env, kind, id);
+        env.exec(&format!(r#"
+            A_Admin.SetHousingSelectedRoomComponent([=[{json}]=])
+            local mode = HouseEditorFrame.CustomizeModeFrame
+            mode:ShowSelectedRoomComponentInfo()
+            local pane = mode.RoomComponentCustomizationsPane
+            assert(pane:IsShown() and pane.HeaderLabel:GetText() == {label}, 'original pane did not reflect selected room')
+            assert(pane.componentID == {id} and C_HousingCustomizeMode.IsRoomComponentSelected())
+            A_Admin.SetHousingSelectedRoomComponent('null')
+            mode:ShowSelectedRoomComponentInfo()
+            assert(not pane:IsShown() and not C_HousingCustomizeMode.IsRoomComponentSelected())
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_pane_hide_clears_selection(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (kind, id) in [("Wall", 31), ("Floor", 47)] {
+        let json = room_component_fixture(env, kind, id);
+        env.exec(&format!(r#"
+            A_Admin.SetHousingSelectedRoomComponent([=[{json}]=])
+            A_Admin.SetHousingHoveredRoomComponent([=[{json}]=])
+            local pane = HouseEditorFrame.CustomizeModeFrame.RoomComponentCustomizationsPane
+            pane:Show()
+            assert(C_HousingCustomizeMode.IsRoomComponentSelected(), 'selection must exist before hiding')
+            pane:OnHide()
+            assert(not C_HousingCustomizeMode.IsRoomComponentSelected(), 'original hide did not clear selection')
+            assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo() == nil)
+            assert(C_HousingCustomizeMode.GetHoveredRoomComponentInfo().componentID == {id})
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_tooltip_tracks_supplied_selection(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (id, other) in [(41, 62), (62, 41)] {
+        let json = room_component_fixture(env, "Wall", id);
+        env.exec(&format!(r#"
+            A_Admin.SetHousingSelectedRoomComponent([=[{json}]=])
+            local mode = HouseEditorFrame.CustomizeModeFrame
+            local kind = Enum.HousingRoomComponentType.Wall
+            local room = 'Room-{id}'
+            mode:ShowRoomComponentTooltip({{type=kind,componentID={id},roomGUID=room,canBeCustomized=true}})
+            assert(GameTooltipTextLeft2:GetText() == HOUSING_CUSTOMIZE_DECOR_SELECTED_TOOLTIP, 'original room tooltip did not reflect supplied selection')
+            mode:ShowRoomComponentTooltip({{type=kind,componentID={other},roomGUID=room,canBeCustomized=true}})
+            assert(GameTooltipTextLeft2:GetText() == HOUSING_CUSTOMIZE_DECOR_HOVER_TOOLTIP)
+            assert(C_HousingCustomizeMode.IsRoomComponentSelected())
+        "#)).unwrap();
+    }
+    env.exec(r#"
+        C_HousingCustomizeMode.ClearTargetRoomComponent()
+        assert(not C_HousingCustomizeMode.IsRoomComponentSelected())
+        assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo() == nil)
+    "#).unwrap();
+}
+}
+
+fn setup_room_menu(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        function LaneRoomMenu(mixin, kind, fields)
+            local json = ('{"roomGUID":"Room-50","type":%d,"componentID":50,"canBeCustomized":true,"ceilingType":0,"doorType":0,%s}'):format(kind,fields)
+            A_Admin.SetHousingSelectedRoomComponent(json)
+            local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+            Mixin(control, mixin)
+            control:SetRoomComponentInfo(C_HousingCustomizeMode.GetSelectedRoomComponentInfo())
+            assert(control:IsShown())
+            control.Dropdown:GenerateMenu()
+            return control
+        end
+        function LanePickRoomOption(control, value, key)
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                local data = row:GetData()
+                if (key and type(data)=='table' and data[key] == value) or (not key and data == value) then
+                    assert(not row:IsSelected(), 'option should not already be selected')
+                    row:Pick(MenuInputContext.MouseButton, 'LeftButton')
+                    return
+                end
+            end
+            error('original menu option not found')
+        end
+    "#).unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_room_theme_menu_applies_selected_theme(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        A_Admin.SetHousingThemeNames('{"31":"Oak","47":"Stone"}')
+        local kind = Enum.HousingRoomComponentType.Wall
+        for _, pair in ipairs({{31,47},{47,31}}) do
+            local control = LaneRoomMenu(HousingRoomComponentThemeMixin, kind,
+                ('"availableThemeSets":[31,47],"currentThemeSet":%d'):format(pair[1]))
+            LanePickRoomOption(control,pair[2],'id')
+            assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo().currentThemeSet == pair[2],
+                'original theme choice did not change selected room theme')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_wallpaper_menu_applies_selected_texture(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        local kind = Enum.HousingRoomComponentType.Wall
+        A_Admin.SetHousingRoomWallpapers(kind,'[{"roomComponentTextureRecID":31,"name":"Oak"},{"roomComponentTextureRecID":47,"name":"Stone"}]')
+        for _, pair in ipairs({{31,47},{47,31}}) do
+            local control = LaneRoomMenu(HousingRoomComponentWallpaperMixin, kind,
+                ('"availableThemeSets":[],"currentRoomComponentTextureRecID":%d'):format(pair[1]))
+            LanePickRoomOption(control,pair[2],'roomComponentTextureRecID')
+            assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo().currentRoomComponentTextureRecID == pair[2],
+                'original wallpaper choice did not change selected room texture')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_ceiling_menu_applies_selected_variant(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        local kind = Enum.HousingRoomComponentType.Ceiling
+        local types = Enum.HousingRoomComponentCeilingType
+        A_Admin.SetHousingRoomVariantSupport(50,types.Vaulted,true)
+        local control = LaneRoomMenu(HousingRoomComponentCeilingTypeMixin,kind,'"availableThemeSets":[]')
+        for _, target in ipairs({types.Vaulted,types.Flat}) do
+            LanePickRoomOption(control,target)
+            local info = C_HousingCustomizeMode.GetSelectedRoomComponentInfo()
+            assert(info.ceilingType == target,'original ceiling choice did not change selected room ceiling')
+            control:SetRoomComponentInfo(info)
+            control.Dropdown:GenerateMenu()
+        end
+    "#).unwrap();
+}
+}
+
+const PLACED_DECOR_LIST_FIXTURE: &str = r#"
+    C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
+    local list = CreateFrame('Frame', nil, UIParent, 'HouseEditorPlacedDecorListTemplate')
+    list:SetPoint('CENTER')
+    list:Hide()
+    list:Show()
+    list:UpdateData()
+    A_Admin.SetManualClock(GetTime())
+    A_Admin.AdvanceTime(0.1)
+    local function row(guid)
+        for _, frame in list.ScrollBox:EnumerateFrames() do
+            if frame.decorGUID == guid then return frame end
+        end
+        error('missing placed decor row: '..guid)
+    end
+    local chair = row('Decor-Selection-1001')
+    local lamp = row('Decor-Selection-2001')
+"#;
+
+fn exercise_placed_decor_list(env: &WowLuaEnv, script: &str) {
+    load_house_editor(env);
+    env.state().borrow_mut().housing.active_house_editor_mode = 2;
+    env.exec(&format!("{PLACED_DECOR_LIST_FIXTURE}\n{script}"))
+        .unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_selection_refreshes_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        chair:Click('LeftButton')
+        assert(chair.isSelected and not lamp.isSelected, 'chair selection did not refresh original rows')
+        lamp:Click('LeftButton')
+        assert(lamp.isSelected and not chair.isSelected, 'lamp selection did not refresh original rows')
+        lamp:Click('LeftButton')
+        assert(not lamp.isSelected, 'deselection did not refresh original row')
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_hover_refreshes_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        for _, target in ipairs({chair, lamp}) do
+            target:OnEnter()
+            assert(target.isHovered and target.HighlightBGTex:GetAlpha() > 0, 'hover did not highlight original row')
+            target:OnLeave()
+            assert(not target.isHovered and target.HighlightBGTex:GetAlpha() == 0, 'leave did not clear original row')
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_removal_updates_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        local function remove(target, remaining)
+            target:Click('RightButton')
+            local menu = assert(Menu.GetManager():GetOpenMenu())
+            local button
+            for _, child in ipairs({menu:GetChildren()}) do
+                if child.fontString and child.fontString:GetText() == HOUSING_DECOR_REMOVE_INSTRUCTION then
+                    button = child; break
+                end
+            end
+            assert(button, 'missing original removal menu button'):Click('LeftButton')
+            assert(list.ScrollBox:GetDataProvider():GetSize() == remaining, 'original removal did not update list')
+        end
+        remove(chair, 1)
+        remove(row('Decor-Selection-2001'), 0)
+    "#);
 }
 }

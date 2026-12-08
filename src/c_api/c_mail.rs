@@ -120,12 +120,19 @@ struct InboxTransfer {
 }
 
 fn settle_claim(state: &mut LuaState, claim: InboxClaim) -> LuaResult<()> {
+    execute_retrieval(state, |state| settle_claim_and_notify(state, claim))
+}
+
+pub(crate) fn execute_retrieval<T>(
+    state: &mut LuaState,
+    command: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
     // Notification callbacks can query or nest a retrieval before this one returns.
     let previous = std::mem::replace(
         &mut borrow_state_mut(state)?.player.mail_command_pending,
         true,
     );
-    let result = settle_claim_and_notify(state, claim);
+    let result = command(state);
     borrow_state_mut(state)?.player.mail_command_pending = previous;
     result
 }

@@ -18,6 +18,10 @@ const OPEN_USAGE: &str =
 
 /// The text the server sent for the item being read; `page` is one-based.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct ItemText {
     pub item: String,
     pub material: Option<String>,
@@ -55,17 +59,78 @@ fn open_item_text(state: &mut LuaState) -> LuaResult<u32> {
     if item.is_empty() || material.as_deref() == Some("") {
         return Err(runtime_error(OPEN_USAGE));
     }
-    borrow_state_mut(state)?.interaction_dialogs.item_text = Some(ItemText {
-        item,
-        material,
-        creator,
-        pages,
-        page: 1,
-        is_full_page,
-    });
-    fire(state, "ITEM_TEXT_BEGIN", Vec::new())?;
-    fire(state, "ITEM_TEXT_READY", Vec::new())?;
+    publish_item_text(
+        state,
+        ItemText {
+            item,
+            material,
+            creator,
+            pages,
+            page: 1,
+            is_full_page,
+        },
+    )?;
     Ok(0)
+}
+
+fn publish_item_text(state: &mut LuaState, text: ItemText) -> LuaResult<()> {
+    borrow_state_mut(state)?.interaction_dialogs.item_text = Some(text);
+    fire(state, "ITEM_TEXT_BEGIN", Vec::new())?;
+    fire(state, "ITEM_TEXT_READY", Vec::new())
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText) -> Option<i32> {
+    use crate::lua_api::state_types::BagItem;
+    let (bag, slot) = sim.free_general_bag_slots().next()?;
+    sim.insert_new_bag_item(
+        (bag, slot),
+        BagItem {
+            owned_identity: None,
+            item_id: crate::items::PLAIN_LETTER_ID,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        },
+    );
+    if attach_copied_letter(sim, (bag, slot), text).is_none() {
+        sim.remove_bag_item((bag, slot));
+        return None;
+    }
+    Some(bag)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn attach_copied_letter(
+    sim: &mut crate::lua_api::SimState,
+    slot: (i32, i32),
+    text: ItemText,
+) -> Option<()> {
+    use crate::c_api::{item_location::ItemSlot, item_spell::item_equip::ensure_identity};
+    let item = sim.bag_items.get(&slot)?;
+    if item.item_id != crate::items::PLAIN_LETTER_ID {
+        return None;
+    }
+    let identity = ensure_identity(sim, ItemSlot::Bag(slot.0, slot.1))?;
+    sim.interaction_dialogs
+        .copied_letters
+        .insert(identity, text);
+    Some(())
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn copied_letter(sim: &crate::lua_api::SimState, slot: (i32, i32)) -> Option<&ItemText> {
+    let identity = sim.bag_items.get(&slot)?.owned_identity?;
+    sim.interaction_dialogs.copied_letters.get(&identity)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn open_copied_letter(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let text = copied_letter(&*borrow_state(state)?, slot).cloned();
+    let Some(text) = text else { return Ok(false) };
+    publish_item_text(state, text)?;
+    Ok(true)
 }
 
 fn read_text<T>(state: &LuaState, read: impl FnOnce(&ItemText) -> T) -> LuaResult<Option<T>> {

@@ -85,13 +85,24 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
-        let bank = read_integer_argument(state, 4);
-        if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {
+        if try_bank_or_letter_use(state, (bag, slot))? {
             return Ok(0);
         }
     }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
     Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let bank = read_integer_argument(state, 4);
+    if super::forever_startup::bank_access::use_container_slot(state, slot, bank)? {
+        return Ok(true);
+    }
+    #[cfg(feature = "client-wowforever")]
+    return crate::lua_api::globals::real::interaction_dialogs::open_copied_letter(state, slot);
+    #[cfg(feature = "client-retail")]
+    Ok(false)
 }
 
 /// Record an accepted use of the item at a container slot.
@@ -124,6 +135,13 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
+    #[cfg(feature = "client-retail")]
+    if super::item_spell::item_equip::is_selected_for_mail(
+        &*crate::lua_api::methods::borrow_state(state)?,
+        ItemSlot::Bag(bag, slot),
+    ) {
+        return Ok(0);
+    }
     #[cfg(feature = "client-wowforever")]
     if super::item_spell::item_equip::is_locked_at(
         &*crate::lua_api::methods::borrow_state(state)?,

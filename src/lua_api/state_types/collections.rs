@@ -770,6 +770,10 @@ pub struct MailMessage {
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
+    #[cfg_attr(feature = "client-wowforever", serde(default))]
+    pub text_copy_eligible: bool,
+    #[cfg_attr(feature = "client-wowforever", serde(default))]
+    pub text_copied: bool,
     pub can_reply: bool,
     pub is_gm: bool,
     pub stationery_icon: u32,
@@ -796,11 +800,19 @@ impl MailMessage {
             days_left: 30.0,
             was_read: false,
             was_returned: false,
+            text_copy_eligible: false,
+            text_copied: false,
             can_reply: true,
             is_gm: false,
             stationery_icon: 0,
             invoice: None,
         }
+    }
+}
+
+impl MailMessage {
+    pub(crate) fn can_copy_text(&self) -> bool {
+        self.text_copy_eligible && !self.text_copied
     }
 }
 

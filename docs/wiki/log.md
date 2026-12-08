@@ -1,6 +1,38 @@
+## [2026-12-07] implementation | Retail secure combat log
+
+Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].
+
+## [2026-12-07] implementation | Retail console, cinematics, lore, report sender, and expansion locks
+
+Recorded pinned selected consumers and the limits of the supplied state in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] investigation | Retail secure dependency XML names
+
+Updated [the investigation](investigations/retail-secure-dependency-xml-replay.md) to record the inferred separation of secure name publication from ordinary XML lifecycle execution.
+
+## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
+
+Recorded the R88h202 behavior and selected Forever routes in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Checkout DPI, profession selection, and unit spell clicks
+
+Recorded the R88h204 native limits and selected UI routes in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Forever trade and mail controls
+
+Recorded the selected controls and then-open sell-price policy in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 Recorded the R88h197 backfill, queue and claim evidence in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Addon-chat restriction, map emotes, and name rejection
+
+Recorded the R88h199 native limits and selected routes in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] investigation | Atlas device setup under the lib runner
+
+[GPU test lifetimes](investigations/parallel-gpu-test-lifetimes.md#atlas-device-creation-when-the-vulkan-hardware-icd-is-unavailable) distinguishes adapter selection from GPU lifetime overlap.
 
 ## [2026-12-07] implementation | Forever basic service reads
 

@@ -13,6 +13,13 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Local emote requests recorded by the simulator, before server application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EmoteRequest {
+    Read,
+    Cancel,
+}
+
 /// Host quest inputs. Log rows and map-task rows retain their supplied order.
 #[derive(Default)]
 pub struct QuestScenario {
@@ -317,12 +324,22 @@ macro_rules! build_empty_sim_state {
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
+            #[cfg(feature = "client-retail")]
+            ui_cinematics: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            playable_movies: HashSet::new(),
+            #[cfg(feature = "client-retail")]
+            campaign_lore: HashMap::new(),
+            #[cfg(feature = "client-retail")]
+            account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
             #[cfg(feature = "retail-12-0-7")]
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            outgoing_addon_chat_restricted: false,
+            emote_requests: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -396,6 +413,11 @@ macro_rules! build_empty_sim_state {
             screen_width: $runtime.screen_width,
             screen_height: $runtime.screen_height,
             physical_screen_width: $runtime.screen_width,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            screen_dpi_scale: 1.0,
+            // Neutral simulator inputs. R88h204 does not establish startup values.
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            screen_dpi_sizes: (1, 1),
             physical_screen_height: $runtime.screen_height,
             // INFERRED (simulator mapping): preserve neutral legacy startup inputs.
             display_scale_inputs: (1.0, 0.5, 1.0),
@@ -1088,6 +1110,7 @@ macro_rules! build_empty_sim_state {
             guild_bank_money: 123_456,
             #[cfg(not(feature = "client-mists"))]
             guild_bank_money: 0,
+            guild_bank_withdraw_money_remaining: 0,
             guild_bank_can_repair: false,
             guild_bank_tab_cost: 0,
             guild_bank_text: ::std::collections::HashMap::new(),
@@ -1149,6 +1172,7 @@ macro_rules! build_empty_sim_state {
             raf_service: Default::default(),
             raf_linked_guids: Default::default(),
             raf_system_enabled: false,
+            raf_recruitment_refresh_pending: false,
             raf_system_supported: false,
             loot_method: LootMethodState::default(),
             loot_history: LootHistoryState::default(),
@@ -1304,6 +1328,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             character_customizations: None,
             name_reservation_feature_status: 0,
+            character_create_name_validation: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             ptr_character_creation: Default::default(),
             character_create_starting_zone_choices: Default::default(),

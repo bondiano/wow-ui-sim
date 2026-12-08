@@ -45,13 +45,19 @@ pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(entry) = sim.action_bar_state.possess_slots.get_mut(index) {
-        *entry = Some(PossessActionSlot {
-            texture,
-            spell_id,
-            enabled,
-        });
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(entry) = sim.action_bar_state.possess_slots.get_mut(index) {
+            *entry = Some(PossessActionSlot {
+                texture,
+                spell_id,
+                enabled,
+            });
+        }
+    }
+    #[cfg(feature = "client-retail")]
+    if index == 0 {
+        crate::c_api::c_tooltip_info_possession::write_possession_spell_id(state, spell_id)?;
     }
     Ok(0)
 }
@@ -307,22 +313,34 @@ pub(super) fn set_guild_bank_rank_permissions(state: &mut LuaState) -> LuaResult
     {
         return Err(runtime_error("Invalid guild bank rank permission values"));
     }
+    let permissions = GuildBankRankPermissions {
+        money_per_day,
+        tab_rights: rights.try_into().expect("validated six rights"),
+        tab_stacks_per_day: stacks.try_into().expect("validated six stacks"),
+    };
     let mut sim = borrow_state_mut(state)?;
-    let rank = usize::try_from(rank).expect("validated positive rank");
-    sim.world.guild_selected_rank = rank as i32;
-    sim.guild_bank_can_repair = can_repair;
-    sim.world.guild_bank_rank_permissions.insert(
-        rank - 1,
-        GuildBankRankPermissions {
-            money_per_day,
-            tab_rights: rights.try_into().expect("validated six rights"),
-            tab_stacks_per_day: stacks.try_into().expect("validated six stacks"),
-        },
-    );
+    supply_guild_bank_permissions(&mut sim, rank, permissions, can_repair);
     drop(sim);
     fire_named_event_state(state, "GUILDBANK_UPDATE_WITHDRAWMONEY", &[]);
     fire_named_event_state(state, "GUILDBANK_UPDATE_TABS", &[]);
     Ok(0)
+}
+
+fn supply_guild_bank_permissions(
+    sim: &mut crate::lua_api::SimState,
+    rank: i32,
+    permissions: GuildBankRankPermissions,
+    can_repair: bool,
+) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever {
+        sim.guild_bank_withdraw_money_remaining = permissions.money_per_day;
+    }
+    sim.world.guild_selected_rank = rank;
+    sim.guild_bank_can_repair = can_repair;
+    sim.world
+        .guild_bank_rank_permissions
+        .insert((rank - 1) as usize, permissions);
 }
 
 /// Supplies the copper amount returned by `GetGuildBankMoney()`.

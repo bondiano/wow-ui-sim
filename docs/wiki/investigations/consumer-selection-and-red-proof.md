@@ -2,11 +2,41 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail console, cinematics, campaign lore, report sender, and expansion locks
+
+- **VERIFIED (Retail 70783):** `Blizzard_Console.toc:5,9–10` selects `Blizzard_Console.lua:335–343,404–406`. The original console writes through the CVar registry and lists name matches through Control-Tab; [console commands](../../specs/console-command-catalog.md) separates Retail consumption from Forever R88h202 native observations.
+- **VERIFIED (Retail 70783):** `Blizzard_GlueXML_Mainline.toc:6–7,24–25,71–72` selects `Mainline/CinematicsMenu.lua:162–252` and `Mainline/CharacterSelect/CharacterSelectListElements.lua:1230–1232`. The [movie download model](../../specs/performance-download-observations.md) keeps transfer state, prior bytes, and playback readiness distinct. The [expansion lock](../../specs/expansion-display-catalog.md) reads account ownership, not character expansion.
+- **VERIFIED (Retail 70783):** `Blizzard_UIPanels_Game_Mainline.toc:55,69–70` selects `Mainline/ItemRefHandlers.lua:226–235` and `Mainline/CampaignOverview.lua:23–52,101–113`. The [retained-line model](../../specs/chat-line-retention.md) supplies sender GUID and name independently of message text. The [campaign lore contract](../../specs/campaign-state.md) records the boundary between a supplied lore response and progression.
+- **VERIFIED (Retail 70783):** Although `Blizzard_FrameXML.toc:60` admits `PVPHonorSystem.lua`, the local `rewardPackID = nil` at line 264 prevents calls at lines 266–270. `CinematicsMenu.lua:22–24` defines an unused `IsMovieEntryReadable` helper; the selected menu does not call it. Neither path is claimed as runtime coverage.
+
+## Forever console, difficulty, skills, social, and referral consumers
+
+- **VERIFIED (Forever 70707):** `Blizzard_Console.toc:9–10` selects the original console; `Blizzard_UnitPopup.toc:17` and `Blizzard_UnitPopupShared.toc:9` select the dungeon and raid click paths; `Blizzard_UIPanels_Game.toc:71–72` selects the Camelot Skills pane; `Blizzard_FriendsFrame.toc:15–19` selects the Camelot Friends frame. `Blizzard_RecruitAFriend.toc:6–8` selects the in-game reward and recruitment routes.
+- **VERIFIED (R88h202):** The [glancing and social contracts](../../specs/forever-skills-social-reads.md) record the supplied native mode/class inputs and the stored tooltip flag. The [console contract](../../specs/console-command-catalog.md) distinguishes full-name execution from substring listing. The [RAF contract](../../specs/raf-activity-requests.md) separates pending local requests from settlement. The [difficulty contract](../../specs/forever-difficulty-info.md) distinguishes a local menu choice from an instance transition.
+
+## Checkout DPI, profession selection, and unit spell clicks
+
+- **VERIFIED (selected Retail and Forever UI):** `Blizzard_SimpleCheckout.toc:2–8` loads the secure size calculation (`Blizzard_SimpleCheckout.lua:113–132`). It consumes the DPI multiplier and physical screen size separately. See [display metrics](../../specs/display-metrics.md#backend-dpi-scale) for the R88h204 ratio and zero-size rule.
+- **VERIFIED (selected Retail UI):** `Blizzard_ProfessionsBook.toc:2–7` loads the original check-button producer at `Blizzard_ProfessionsBook.lua:281–290`. It calls the selected-item query for the displayed slot. Forever's TOC selects a Camelot overlay with a different implementation; the shared file alone does not prove Forever applicability. See [profession selection](../../specs/profession-spell-selection.md).
+- **VERIFIED (selected Retail and Forever UI):** `Blizzard_FrameXML.toc:34` (Retail) and `:35` (Forever) load `SecureTemplates.lua`, whose original handler calls `ExecuteBinding` at lines 856 and 853 respectively. The editor's conflict removal is not evidence of native execution precedence. See the [click-binding contract](../../specs/click-binding-interaction-profile.md#spell-click-evidence).
+
+## Forever trade and mail consumer state
+
+**VERIFIED (70707):** The original Trade and Mail controls distinguish accepted Cancel from closing, and distinguish body reads, copy eligibility and a successful copy. The simulator previously omitted the Cancel API on Forever, treated body reads as projections, and inferred the copied flag from unrelated payload fields. See the [trade](../../specs/trade-slot-notification.md) and [mail](../../specs/mail-claim.md) contracts for R88h203 evidence and selected TOC and Lua/XML call sites.
+
+**INFERRED:** The copy receipt uses Plain Letter from the pinned catalog and keeps its text with the owned item. **UNKNOWN:** Whether the native merchant hover selects the sell-price line for the two audited items; R88h203 establishes stack arithmetic only after the producer path is selected.
+
 ## Retail LFG reward, status and backfill consumers
 
 - **VERIFIED (Retail selected TOCs):** `Blizzard_GroupFinder_Mainline.toc:12–15` selects the reward click, ready popup, and role restriction tooltip. `Blizzard_QueueStatusFrame_Mainline.toc:7–8` selects the battleground title and suspended player text. See [reward links](../../specs/lfg-legacy-reward-links.md) and [queue presentation](../../specs/lfg-role-check-presentation.md).
 - **VERIFIED (Retail 70688, R88h197):** the backfill read returns four results. `Shared/LFGFrame.lua:2154` reads three, so the cover assertion cannot verify result four. An independent assertion checks the [classification](../../specs/lfg-backfill-eligibility.md) without treating it as UI output. The continue dialog calls the request without checking its result.
 - **VERIFIED (Retail and Forever selected TOCs):** `Blizzard_RecruitAFriend.toc:6–8` selects the requirement tooltip, reward button, and generate-link button. See the [RAF contract](../../specs/raf-activity-requests.md). The button's 0.3-second update is not evidence of server settlement.
+
+## Broadcaster, World Map emote, and character-name feedback
+
+- **VERIFIED:** Retail `Blizzard_Game_Mainline.toc:13–14` selects the handlers in `Mainline/EventRouting.lua:115` and `Mainline/EventImplementation.lua:900,911–913`. Forever `Blizzard_Game.toc:11–16` additionally selects Camelot overlays, which do not replace this route (`Mainline/EventImplementation.lua:910,921–923`). The original broadcaster TOC at lines 3 and 5 makes the body load-on-demand and selects its bootstrap. The simulator's implicit ordering edge formerly promoted its full body. The [restriction contract](../../specs/outgoing-addon-chat-restriction.md) keeps the bootstrap before `Blizzard_Game` and the relay body behind `VARIABLES_LOADED`.
+- **VERIFIED:** Retail `Blizzard_WorldMap_Mainline.toc:13` selects XML, which loads common Lua at line 3; Forever's TOC lines 20–22 select common Lua, a Camelot overlay and XML. The original handlers make the calls at Retail `Blizzard_WorldMap.lua:359,381` and Forever `:386,408`. R88h199 distinguishes requests from server acknowledgement; see [World Map emotes](../../specs/chat-text-emote-feedback.md#world-map-emote-requests).
+- **VERIFIED:** `Blizzard_CharacterCreate.toc:2–6` selects the Retail Glue XML and Lua. The XML's widget at lines 475,489,497 reaches `Blizzard_CharacterCreate.lua:2109–2126,2145–2169` for the [localized rejection tooltip](../../specs/character-name-validation.md). The selected Forever Camelot handler uses `IsFullNameValid`, not `IsCharacterNameValid`.
 
 ## Forever basic service consumers
 

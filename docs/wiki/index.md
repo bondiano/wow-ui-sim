@@ -1,6 +1,30 @@
+## [2026-12-07] implementation | Retail secure combat log
+
+[Combat-log history](systems/combat-log-history.md) records the secure publication, filtered count, and seek evidence from R88h206.
+
+## [2026-12-07] implementation | Retail console, cinematics, lore, report sender, and expansion locks
+
+[Selected Retail consumers](investigations/consumer-selection-and-red-proof.md#retail-console-cinematics-campaign-lore-report-sender-and-expansion-locks) record the routes and native evidence limits.
+
+## [2026-12-07] investigation | Retail secure dependency XML names
+
+[Secure dependency XML replay](investigations/retail-secure-dependency-xml-replay.md) distinguishes inferred name publication from re-running the XML lifecycle.
+
+## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-console-difficulty-skills-social-and-referral-consumers) identify the original routes and R88h202 limits.
+
+## [2026-12-07] implementation | Forever trade and mail controls
+
+[Consumer selection](investigations/consumer-selection-and-red-proof.md#forever-trade-and-mail-consumer-state) records the independent producer state and R88h203 limits.
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 [Consumer selection](investigations/consumer-selection-and-red-proof.md#retail-lfg-reward-status-and-backfill-consumers) records the Retail LFG and Retail/Forever Recruit-A-Friend paths and the limits of their observations.
+
+## [2026-12-07] implementation | Addon-chat restriction, map emotes, and name rejection
+
+[Selected original consumers](investigations/consumer-selection-and-red-proof.md#broadcaster-world-map-emote-and-character-name-feedback) record startup load decisions, request-only emotes, and Retail's localized name rejection.
 
 ## [2026-12-07] implementation | Forever basic service reads
 
@@ -841,7 +865,7 @@ and bucket plus Lua-to-GPU image regression coverage.
 
 ## [2026-11-04] investigation | Parallel GPU test lifetimes
 
-[GPU test lifetimes](investigations/parallel-gpu-test-lifetimes.md) records the reproduced Vulkan loader SIGSEGV, the shared lifetime lock, and the concurrent atlas/readback regression.
+[GPU test lifetimes](investigations/parallel-gpu-test-lifetimes.md) records the reproduced Vulkan loader SIGSEGV, the shared lifetime lock, and the separate [atlas device-init failure](investigations/parallel-gpu-test-lifetimes.md#atlas-device-creation-when-the-vulkan-hardware-icd-is-unavailable).
 ## [2026-11-04] investigation | PTR tooltip residue
 
 [PTR tooltip residue](investigations/ptr-tooltip-residue.md) links the fixture

@@ -118,6 +118,74 @@ fn legacy_draft_preserves_attachment_link_across_relogin() {
 }
 
 #[test]
+fn legacy_inbox_without_copy_fields_preserves_its_contents() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let env = login(root, "Tailor");
+    env.exec("A_Admin.ClearInbox(); A_Admin.AddMail('Supplier', 'Legacy', 'Stored body', 12)")
+        .unwrap();
+    env.state().borrow().save_mail_account().unwrap();
+    drop(env);
+
+    let path = root.join("forever-mail.json");
+    let mut store: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let key = super::character_key("Tailor", "Home Realm");
+    let letter = store["characters"][key.as_str()]["inbox"][0]
+        .as_object_mut()
+        .unwrap();
+    assert!(letter.remove("text_copy_eligible").is_some());
+    assert!(letter.remove("text_copied").is_some());
+    std::fs::write(&path, serde_json::to_vec(&store).unwrap()).unwrap();
+
+    login(root, "Tailor")
+        .exec(
+            r#"
+        assert(GetInboxNumItems() == 1)
+        local _, _, sender, subject, money = GetInboxHeaderInfo(1)
+        assert(sender == 'Supplier' and subject == 'Legacy' and money == 12)
+        assert(GetInboxText(1) == 'Stored body' and not select(4, GetInboxText(1)))
+        assert(not select(11, GetInboxHeaderInfo(1)))
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn copied_letter_remains_readable_after_account_relogin() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let env = login(root, "Tailor");
+    env.exec(
+        r#"
+        A_Admin.ClearInbox()
+        A_Admin.ClearBags()
+        A_Admin.AddMail('Supplier', 'Survey', 'Check the west tower.')
+        TakeInboxTextItem(1)
+        assert(select(11, GetInboxHeaderInfo(1)) and C_Item.GetItemCount(8383) == 1)
+    "#,
+    )
+    .unwrap();
+    env.state().borrow().save_mail_account().unwrap();
+    drop(env);
+
+    login(root, "Tailor")
+        .exec(
+            r#"
+        assert(select(11, GetInboxHeaderInfo(1)) and not select(4, GetInboxText(1)))
+        assert(C_Container.GetContainerItemID(0, 1) == 8383)
+        TakeInboxTextItem(1)
+        assert(C_Item.GetItemCount(8383) == 1)
+        C_Container.UseContainerItem(0, 1)
+        assert(ItemTextGetItem() == 'Survey')
+        assert(ItemTextGetCreator() == 'Supplier')
+        assert(ItemTextGetText() == 'Check the west tower.')
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn active_login_and_other_account_cannot_replace_the_store() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

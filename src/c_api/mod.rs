@@ -12,6 +12,8 @@ mod c_account_info;
 pub(crate) mod c_behavioral_messaging;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_black_market;
+#[cfg(feature = "client-retail")]
+pub mod c_cinematic_list;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
 #[cfg(feature = "client-wowforever")]
@@ -21,6 +23,8 @@ pub mod c_gossip_dialog;
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
+#[cfg(feature = "client-retail")]
+pub mod c_lore_text;
 pub(crate) mod c_mail;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
@@ -49,7 +53,11 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
@@ -831,6 +839,12 @@ fn supports_super_tracking() -> bool {
 }
 
 pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    color_conversions::register(state)?;
     register_core_utility_tables(state)?;
     register_world_utility_tables(state)?;
     register_runtime_utility_tables(state)?;
@@ -842,6 +856,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     register_observation_query_tables(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
+    #[cfg(feature = "client-retail")]
+    c_lore_text::register(state)?;
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
     restricted_actions::register(state)?;
@@ -883,7 +899,6 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     auction_result_reads::register(state)?;
     #[cfg(feature = "client-wowforever")]
     forever_auction::register(state)?;
-    color_conversions::register(state)?;
     c_transmog_collection::register_filter_aggregates(state)?;
     Ok(())
 }
@@ -964,6 +979,8 @@ fn register_specialization_and_model_tables(state: &mut LuaState) -> LuaResult<(
 fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_glue::register_c_glue(state)?;
     c_login::register_c_login(state)?;
+    #[cfg(feature = "client-retail")]
+    c_cinematic_list::register(state)?;
     video_capabilities::register(state)?;
     video_window::register(state)?;
     video_texture_capability::register(state)?;

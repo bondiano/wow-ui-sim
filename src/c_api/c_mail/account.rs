@@ -7,6 +7,9 @@ pub(crate) mod training;
 use super::{InboxTransfer, apply_claim};
 use crate::c_api::bag_info::BagInfo;
 use crate::fs_atomic::write_atomic;
+use crate::lua_api::globals::real::interaction_dialogs::{
+    ItemText, attach_copied_letter, copied_letter,
+};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BagItem, SimState};
@@ -45,6 +48,8 @@ struct AccountData {
 #[derive(Clone, Serialize, Deserialize)]
 struct Character {
     bags: Vec<(i32, i32, BagItem)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    copied_letters: Vec<(i32, i32, ItemText)>,
     bag_info: BTreeMap<i32, BagInfo>,
     money: i64,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -100,8 +105,17 @@ impl Character {
             .map(|(&(bag, slot), item)| (bag, slot, item.clone()))
             .collect();
         bags.sort_by_key(|(bag, slot, _)| (*bag, *slot));
+        let copied_letters = bags
+            .iter()
+            .filter_map(|&(bag, slot, _)| {
+                copied_letter(sim, (bag, slot))
+                    .cloned()
+                    .map(|text| (bag, slot, text))
+            })
+            .collect();
         Self {
             bags,
+            copied_letters,
             bag_info: sim
                 .bag_info
                 .iter()
@@ -125,6 +139,9 @@ impl Character {
             // These tokens belong to the previous process's item identity registry.
             item.owned_identity = None;
             sim.bag_items.insert((bag, slot), item);
+        }
+        for (bag, slot, text) in self.copied_letters {
+            let _ = attach_copied_letter(sim, (bag, slot), text);
         }
         sim.bag_info.retain(|bag, _| !carried(*bag));
         for (bag, mut info) in self.bag_info {

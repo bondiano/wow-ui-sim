@@ -59,8 +59,6 @@ C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.GetChatLineSenderGUID # not-yet
-C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
@@ -86,15 +84,14 @@ C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
-C_CombatLogSecure.AddEventFilter # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.ClearEventFilters # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.CreateCombatLogMessage # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetCurrentEntryInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetCurrentEventInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetEntryCount # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.SeekToNewestEntry # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.SeekToPreviousEntry # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.ShouldShowCurrentEntry # intentionally-unsupported: SecureOnly, native secure environment only
+C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
+C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
+C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
+C_CombatLogSecure.GetCurrentEntryInfo # not-yet: native secure environment only
+C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
+C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
+C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
+C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
 C_Commentator.AddTrackedOffensiveAuras # not-yet
@@ -410,9 +407,7 @@ C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
-C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
-C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet
@@ -467,13 +462,9 @@ C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaro
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround
-C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
 C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetHoveredDecorInfo # not-yet
@@ -514,12 +505,11 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
-C_LiveEvent.OnLiveEventPopupClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
+C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
+C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
@@ -542,25 +532,22 @@ C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
 C_Ping.TogglePingListener # not-yet
-C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.CreateFrame # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.DisplayError # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.GetTargetPingReceiver # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendHitTestPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerItemPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendUnitPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestPingTarget # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPendingPingOffScreenCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingCooldownStartedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameAddedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameRemovedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingRadialWheelCreatedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
+C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
+C_PingSecure.CreateFrame # not-yet: native secure environment only
+C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
+C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
+C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
+C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
+C_PingSecure.SetPendingPingOffScreenCallback # not-yet: native secure environment only
+C_PingSecure.SetPingCooldownStartedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameAddedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameRemovedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingRadialWheelCreatedCallback # not-yet: native secure environment only
+C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
+C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
@@ -772,10 +759,8 @@ CanJoinBattlefieldAsGroup # not-yet
 CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
-CanUpgradeToCurrentExpansion # not-yet
 CancelMasterLootRoll # not-yet
 CancelPendingEquip # not-yet
-CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -797,8 +782,6 @@ ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
-ConsoleExec # not-yet
-ConsolePrintAllMatchingCommands # not-yet
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
@@ -868,7 +851,7 @@ GetFileIDFromPath # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
-GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure environment only
+GetForbiddenObjectTable # not-yet: native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
@@ -955,7 +938,6 @@ GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSavedInstanceChatLink # not-yet
 GetSavedInstanceEncounterInfo # not-yet
-GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet: temporary Lua workaround
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
@@ -1011,8 +993,6 @@ IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsMovieLocal # not-yet
-IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
@@ -1067,7 +1047,6 @@ PitchUpStart # intentionally-unsupported: 3D camera/model
 PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
 PortGraveyard # not-yet
-PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestChooseRewardError # not-yet

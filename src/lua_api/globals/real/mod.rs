@@ -68,6 +68,8 @@ pub(crate) mod game_clock;
 pub(crate) mod game_message_info;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod gathering_loot;
+#[cfg(feature = "client-wowforever")]
+pub mod glancing;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -210,6 +212,8 @@ pub mod player_probes;
 #[cfg(feature = "player-requests")]
 pub(crate) mod player_requests;
 pub mod preferred_interact;
+#[cfg(feature = "client-retail")]
+pub(crate) mod profession_spell_selection;
 pub(crate) mod protected_globals;
 pub mod publication_12_0_0;
 pub(crate) mod publication_unit_12_0_0;

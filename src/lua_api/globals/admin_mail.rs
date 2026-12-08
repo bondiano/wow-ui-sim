@@ -134,22 +134,19 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let items = parse_mail_items(state, stack_val(state, 5));
-    let expiry = match stack_val(state, 6) {
-        Val::Nil => None,
-        Val::Num(days) if (days as f32).is_finite() && days >= 0.0 => Some(days as f32),
+    let expiry = read_mail_expiry(state)?;
+    let (text_copy_eligible, invoice) = match stack_val(state, 7) {
+        Val::Nil => (true, None),
+        Val::Bool(eligible) => (eligible, None),
+        record @ Val::Table(_) => (false, Some(parse_auction_invoice(state, record)?)),
         _ => {
-            return Err(rilua::runtime_error(
-                "A_Admin.AddMail: daysLeft must be a nonnegative number",
+            return Err(invalid_invoice(
+                "expected text copy eligibility or an invoice table",
             ));
         }
     };
-
-    let invoice = match stack_val(state, 7) {
-        Val::Nil => None,
-        record @ Val::Table(_) => Some(parse_auction_invoice(state, record)?),
-        _ => return Err(invalid_invoice("expected an invoice table")),
-    };
     let mut mail = MailMessage::new(sender, subject, body, money, items);
+    mail.text_copy_eligible = text_copy_eligible && !mail.body.is_empty();
     if let Some(days) = expiry {
         mail.days_left = days;
     }
@@ -226,6 +223,16 @@ fn invoice_integer<T: TryFrom<u64>>(
         _ => return Err(error()),
     };
     T::try_from(number).map_err(|_| error())
+}
+
+fn read_mail_expiry(state: &mut LuaState) -> LuaResult<Option<f32>> {
+    match stack_val(state, 6) {
+        Val::Nil => Ok(None),
+        Val::Num(days) if (days as f32).is_finite() && days >= 0.0 => Ok(Some(days as f32)),
+        _ => Err(rilua::runtime_error(
+            "A_Admin.AddMail: daysLeft must be a nonnegative number",
+        )),
+    }
 }
 
 pub(super) fn clear_inbox(state: &mut LuaState) -> LuaResult<u32> {

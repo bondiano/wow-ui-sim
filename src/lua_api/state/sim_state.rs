@@ -139,6 +139,7 @@ pub struct SimState {
     pub(crate) raf_linked_guids: std::collections::HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
+    pub raf_recruitment_refresh_pending: bool,
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
@@ -228,6 +229,18 @@ pub struct SimState {
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
+    /// Host-supplied rows for the original Glue cinematic menu.
+    #[cfg(feature = "client-retail")]
+    pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
+    /// Host-supplied movie IDs for which playback can start before download completes.
+    #[cfg(feature = "client-retail")]
+    pub playable_movies: HashSet<i32>,
+    /// Host-supplied lore, independent of campaign progress and metadata.
+    #[cfg(feature = "client-retail")]
+    pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
+    /// Owned account expansion, independent of the server build and selected character.
+    #[cfg(feature = "client-retail")]
+    pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
     /// INFERRED unsupported-token set; empty default preserves modeled units.
@@ -236,6 +249,10 @@ pub struct SimState {
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_messaging_lockdown: bool,
+    /// Supplied addon-message restriction, independent of normal chat lockdown.
+    pub outgoing_addon_chat_restricted: bool,
+    /// Local emote requests, not acknowledged animation state.
+    pub emote_requests: Vec<super::EmoteRequest>,
     /// INFERRED host censorship observations keyed by the original chat line ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
@@ -247,7 +264,8 @@ pub struct SimState {
     pub(crate) chat_language_eligibility: HashMap<i32, bool>,
     pub(crate) chat_channel_observations:
         crate::c_api::chat_channel_observations::ChannelObservations,
-    pub(crate) retained_chat_lines: HashMap<i64, Option<String>>,
+    pub(crate) retained_chat_lines:
+        HashMap<i64, crate::c_api::retained_chat_lines::RetainedChatLine>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
@@ -409,6 +427,12 @@ pub struct SimState {
     pub screen_width: f32,
     pub screen_height: f32,
     pub physical_screen_width: f32,
+    /// Host backend DPI scale, independent of the in-game UI scale.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub screen_dpi_scale: f32,
+    /// Current and reference sizes supplied by the DPI backend, not canvas dimensions.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) screen_dpi_sizes: (u32, u32),
     pub physical_screen_height: f32,
     pub(crate) display_scale_inputs: (f64, f64, f64),
     pub screen_kind: ScreenKind,
@@ -1065,8 +1089,7 @@ pub struct SimState {
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    pub(crate) item_upgrade_previews:
-        std::collections::HashMap<u32, crate::c_api::item_upgrade_preview::UpgradePreview>,
+    pub(crate) item_upgrade_previews: crate::c_api::item_upgrade_preview::ItemUpgradePreviews,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,
@@ -1330,6 +1353,7 @@ pub struct SimState {
     pub guild_bank_frame_open: bool,
     pub bank_purchased_slots: i32,
     pub guild_bank_money: i64,
+    pub guild_bank_withdraw_money_remaining: i64,
     pub guild_bank_can_repair: bool,
     pub guild_bank_tab_cost: i64,
     pub guild_bank_text: HashMap<i32, String>,
@@ -1591,6 +1615,8 @@ pub struct SimState {
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
+    /// Supplied native validator statuses keyed by the submitted name.
+    pub character_create_name_validation: HashMap<String, u32>,
     #[cfg(feature = "client-ptr")]
     pub ptr_character_creation:
         crate::c_api::c_character_creation_submit_ptr::PtrCharacterCreationState,

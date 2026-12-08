@@ -3,7 +3,9 @@
 //! Retail 12.1.5 (WM38, WM38F, WM47, WM51) refuses tainted callers of every
 //! member before reading arguments, creates the radial frame once, dispatches
 //! `PING_SYSTEM_ERROR`, selects UI receivers and sends pings. Earlier epochs
-//! keep inert callback storage and a no-op `CreateFrame`.
+//! keep callback storage and a no-op `CreateFrame`. Forever models selected
+//! members on the secure namespace, following its pinned declaration; the
+//! runtime semantics of those members are inferred from Retail and its consumers.
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
@@ -42,7 +44,8 @@ fn is_retail_12_1_5() -> bool {
 pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_ping_target_options(state)?;
-    let table_ref = if is_retail_12_1_5() {
+    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+    let table_ref = if is_retail_12_1_5() || forever {
         super::ensure_secure_namespace(state, "C_PingSecure")?
     } else {
         ensure_namespace(state, "C_PingSecure")?
@@ -55,8 +58,10 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
         register_macro_ping(state)?;
         sends::register(state, table_ref)?;
         targeting::register(state, table_ref)?;
-        // PingManagerSecureDocumentation.lua:21-30; the clear member is not declared.
         table_set_rust_fn_static(state, table_ref, "DisplayError", display_error)
+    } else if forever {
+        register_forever_public_members(state)?;
+        register_forever_members(state, table_ref)
     } else {
         table_set_rust_fn_static(
             state,
@@ -65,6 +70,21 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
             clear_pending_ping_off_screen_callback,
         )
     }
+}
+
+// Forever 70707 PingManagerSecureDocumentation.lua:11,21,32,49,113.
+fn register_forever_members(
+    state: &mut LuaState,
+    table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    sends::register_pending_and_unit(state, table)?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "GetTargetPingReceiver",
+        targeting::get_target_ping_receiver,
+    )?;
+    table_set_rust_fn_static(state, table, "DisplayError", display_error)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -334,6 +354,27 @@ fn set_ping_radial_wheel_created_callback(state: &mut LuaState) -> LuaResult<u32
     set_namespace_callback(state, "pingRadialWheelCreated")
 }
 
+// Forever 70707 PingManagerDocumentation.lua:53–73.
+fn register_forever_public_members(state: &mut LuaState) -> LuaResult<()> {
+    register_macro_ping(state)?;
+    let namespace = ensure_namespace(state, "C_Ping")?;
+    table_set_rust_fn_static(state, namespace, "TogglePingListener", toggle_ping_listener)
+}
+
+fn toggle_ping_listener(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, "C_Ping.TogglePingListener", false)? {
+        return Ok(0);
+    }
+    let down = unwrap_secret(state, stack_val(state, 1))?;
+    if !matches!(down, Val::Bool(_)) {
+        return Err(runtime_error(
+            "C_Ping.TogglePingListener requires a Boolean",
+        ));
+    }
+    dispatch_ping_callback(state, "togglePingListener", down);
+    Ok(0)
+}
+
 fn register_macro_ping(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Ping")?;
     table_set_rust_fn_static(state, namespace, "SendMacroPing", send_macro_ping)
@@ -349,14 +390,18 @@ fn send_macro_ping(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(info, Val::Table(_)) {
         return Err(runtime_error("C_Ping.SendMacroPing requires PingMacroInfo"));
     }
+    dispatch_ping_callback(state, "sendMacroPing", info);
+    Ok(0)
+}
+
+fn dispatch_ping_callback(state: &mut LuaState, name: &str, input: Val) {
     let callbacks = callback_table(state);
-    let callback = table_get(state, callbacks, "sendMacroPing");
+    let callback = table_get(state, callbacks, name);
     if matches!(callback, Val::Function(_)) {
-        if let Err(error) = call_function_state(state, callback, &[info]) {
+        if let Err(error) = call_function_state(state, callback, &[input]) {
             call_error_handler_state(state, &error.to_string());
         }
     }
-    Ok(0)
 }
 
 fn set_send_macro_ping_callback(state: &mut LuaState) -> LuaResult<u32> {

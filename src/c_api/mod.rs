@@ -18,6 +18,8 @@ pub mod c_cinematic_list;
 pub(crate) mod c_encounter_journal_difficulty;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_gossip_info_poi;
@@ -449,8 +451,10 @@ pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_languages;
 pub(crate) mod lfg_role_check;
 mod lfr_availability;
+pub mod modified_instance;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
@@ -463,6 +467,7 @@ pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;
+mod transmog_custom_set_import;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;
@@ -637,6 +642,8 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
+#[cfg(feature = "client-wowforever")]
+pub mod c_live_event;
 pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
@@ -704,7 +711,7 @@ pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod merchant_repair;
+pub mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
@@ -712,7 +719,7 @@ pub use item_stats::ItemStatsState;
 pub(crate) mod item_set_bonuses;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_set_bonuses::ItemSetBonuses;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod c_ping_cooldown;
 pub use c_ping_secure::PingCooldownInterval;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -827,6 +834,11 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    {
+        c_live_event::update_screen_registration(state)?;
+        game_mode_display::forever::update_screen_registration(state)?;
+    }
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 
@@ -1009,7 +1021,7 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
     c_pvp::register_c_pvp_surface(state)?;
     c_death_info::register(state)?;
     c_ping_secure::register_c_ping_secure_surface(state)?;
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     c_ping_cooldown::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     c_ping_texture_kits::register(state)?;

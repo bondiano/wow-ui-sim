@@ -282,6 +282,9 @@ macro_rules! build_empty_sim_state {
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
+            unit_portraits: Default::default(),
+            creature_portraits: Default::default(),
+            click_binding_profile: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_queue: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -330,7 +333,7 @@ macro_rules! build_empty_sim_state {
             playable_movies: HashSet::new(),
             #[cfg(feature = "client-retail")]
             campaign_lore: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -395,6 +398,7 @@ macro_rules! build_empty_sim_state {
             report_major_categories: HashMap::new(),
             report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
+            submitted_reports: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
             pending_scroll_range_updates: HashSet::new(),
@@ -789,8 +793,12 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             game_message_info: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            vocal_error_sound_kits: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            supplied_ui_colors: Some(crate::c_api::c_ui_color::forever_default_colors()),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
             item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
@@ -918,6 +926,8 @@ macro_rules! build_empty_sim_state {
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            error_callstack_height: None,
             lua_error_records: $collections.lua_error_records,
             lua_error_counts: $collections.lua_error_counts,
             nil_symbol_accesses: $collections.nil_symbol_accesses,
@@ -969,6 +979,8 @@ macro_rules! build_empty_sim_state {
             store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
+            #[cfg(feature = "client-wowforever")]
+            live_event_clicks: Vec::new(),
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1121,6 +1133,8 @@ macro_rules! build_empty_sim_state {
             merchant_npc: None,
             // Inferred default scenario: no configured repair service.
             merchant_repair_capable: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            merchant_repair_pricing: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1180,7 +1194,7 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             runes: Default::default(),
             shapeshift_forms: if cfg!(feature = "client-wowforever") {
                 Vec::new()
@@ -1631,6 +1645,8 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+pub use super::state_types::LfgLocaleProvider;
+pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;
 pub use sim_state::SimState;

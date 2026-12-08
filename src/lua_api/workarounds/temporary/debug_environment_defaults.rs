@@ -4,17 +4,8 @@
 //! client debug environment and widget metatable helpers to exist. They are not
 //! modeled simulator state, so keep them out of the central runtime bootstrap.
 
-const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
-if GetButtonMetatable == nil then
-  function GetButtonMetatable()
-    if CreateFrame == nil then
-      return nil
-    end
-    local frame = CreateFrame("Button")
-    return frame and getmetatable(frame) or nil
-  end
-end
-
+#[cfg(not(feature = "client-retail"))]
+const WIDGET_METATABLE_DEFAULTS: &str = r#"
 if GetEditBoxMetatable == nil then
   function GetEditBoxMetatable()
     if CreateFrame == nil then
@@ -25,14 +16,22 @@ if GetEditBoxMetatable == nil then
   end
 end
 
-if secretwrap == nil then
-  function secretwrap(fn)
-    return fn
+if GetButtonMetatable == nil then
+  function GetButtonMetatable()
+    if CreateFrame == nil then
+      return nil
+    end
+    local frame = CreateFrame("Button")
+    return frame and getmetatable(frame) or nil
   end
 end
 
-if SetErrorCallstackHeight == nil then
-  function SetErrorCallstackHeight()
+"#;
+
+const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
+if secretwrap == nil then
+  function secretwrap(fn)
+    return fn
   end
 end
 
@@ -46,12 +45,6 @@ if RunScript == nil then
       error(err)
     end
     return chunk()
-  end
-end
-
-if GetErrorCallstackHeight == nil then
-  function GetErrorCallstackHeight()
-    return 0
   end
 end
 
@@ -198,15 +191,31 @@ if GetCallstackHeight == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const ERROR_CALLSTACK_HEIGHT_DEFAULTS_LUA: &str = r#"
+if GetErrorCallstackHeight == nil then
+  function GetErrorCallstackHeight() return 0 end
+end
+if SetErrorCallstackHeight == nil then
+  function SetErrorCallstackHeight() end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::is_active_retail_12_1_5()
+        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+    {
         lua.exec(SOURCE_LOCATION_EXCLUDE_FALLBACK_LUA)?;
     }
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(WIDGET_METATABLE_DEFAULTS)?;
     lua.exec(DEBUG_ENVIRONMENT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(CALL_ERROR_HANDLER_FALLBACK_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GET_CALLSTACK_HEIGHT_DEFAULT_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(ERROR_CALLSTACK_HEIGHT_DEFAULTS_LUA)?;
     Ok(())
 }
 
@@ -242,12 +251,22 @@ mod tests {
                 traceDebugGetters("after_secretwrap", marker)
                 traceDebugGetters("before_callstack_height", marker)
                 if __CALLSTACK_FALLBACK__ and GetCallstackHeight() ~= 0 then return "callstack_height" end
-                if GetErrorCallstackHeight() ~= 0 then return "error_callstack_height" end
+                local errorHeight = GetErrorCallstackHeight()
+                if __CALLSTACK_FALLBACK__ then
+                    if errorHeight ~= 0 then return "error_callstack_height" end
+                elseif errorHeight ~= nil then
+                    return "error_callstack_height"
+                end
                 if type(debugstack) ~= "function" then return "debugstack_type" end
                 if not string.find(debugstack(1), "in main chunk", 1, true) then return "debugstack_value" end
                 if type(debuglocals) ~= "function" then return "debuglocals_type" end
                 if type(debuglocals(1)) ~= "string" then return "debuglocals_value" end
                 SetErrorCallstackHeight(4)
+                if not __CALLSTACK_FALLBACK__ then
+                    if GetErrorCallstackHeight() ~= 4 then return "error_callstack_set" end
+                    SetErrorCallstackHeight(nil)
+                    if GetErrorCallstackHeight() ~= nil then return "error_callstack_clear" end
+                end
                 return "ok"
                 "#
     );

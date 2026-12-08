@@ -117,7 +117,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_encounter_services(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_frame_manager::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::game_message_info::register_admin(builder)?;
     let admin_val = builder.build();
 
@@ -819,7 +819,7 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b.set_function("SpendRune", super::real::runes::spend_rune)?;
     b.set_function("SetShiftKeyDown", set_shift_key_down)?
         .set_function("SetControlKeyDown", set_control_key_down)?

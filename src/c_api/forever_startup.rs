@@ -128,6 +128,7 @@ fn register_ptr_startup(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     register_external_event(state)?;
+    register_friend_tag_policy(state)?;
     register_character_queries(state)?;
     register_services(state)?;
     // The Forever consumer expects parallel arrays; native defaults are unknown.
@@ -142,6 +143,25 @@ fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     // Forever 70532 CVarDocumentation.lua:171 and :114; both return no values.
     table_set_rust_fn_static(state, cvar, "SetTempCVar", set_temporary_cvar)?;
     table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
+}
+
+// Forever BattleNetDocumentation.lua:272–285. VERIFIED R88h217: this
+// game-type selector is independent of account capability; only Delves is excluded.
+fn register_friend_tag_policy(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_BattleNet")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsFriendTagSupportedForCurrentGameType",
+        friend_tag_supported,
+    )
+}
+
+fn friend_tag_supported(state: &mut LuaState) -> LuaResult<u32> {
+    let tag = i32::from_stack(state, 1)?;
+    // 70707 BattleNetFriendTag enum (0–9), Delves=4.
+    state.push(Val::Bool((0..=9).contains(&tag) && tag != 4));
+    Ok(1)
 }
 
 fn set_temporary_cvar(state: &mut LuaState) -> LuaResult<u32> {

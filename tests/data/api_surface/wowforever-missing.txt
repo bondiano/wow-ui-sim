@@ -1,7 +1,6 @@
 # Documented WoW Forever API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-AddSourceLocationExclude # not-yet: temporary Lua workaround
 C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
@@ -27,7 +26,6 @@ C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: capture the service-selected character or no target for a title friend with multiple game accounts
-C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: capture same-realm results by game account ID with unavailable realm info and model the local realm identity
 C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
@@ -57,7 +55,6 @@ C_ClassTalents.RequestNewConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
-C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.DestroyMessage # not-yet
 C_Club.EditMessage # not-yet
@@ -206,8 +203,6 @@ C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
-C_GameRules.AutoConnectToGameModeRealm # not-yet
-C_GameRules.GetGameModePromoGlobalString # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
@@ -380,8 +375,6 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
-C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
@@ -396,7 +389,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
@@ -432,17 +424,9 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
-C_Ping.GetCooldownInfo # not-yet
-C_Ping.SendMacroPing # not-yet: temporary Lua workaround
-C_Ping.TogglePingListener # not-yet
-C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
-C_PingSecure.DisplayError # not-yet: native secure environment only
-C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
-C_PingSecure.SendHitTestPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SendUnitPing # not-yet: native secure environment only
 C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
 C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
@@ -476,7 +460,6 @@ C_ReportSystem.ReportStuckInCombat # not-yet
 C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
-C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
@@ -521,7 +504,6 @@ C_Soulbinds.GetTree # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
-C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
@@ -559,7 +541,6 @@ C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet
 C_UserFeedback.SubmitBug # not-yet
@@ -583,7 +564,6 @@ C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowSurvey.OpenSurvey # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
@@ -597,23 +577,18 @@ CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
-GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
-GetGameMessageInfo # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
 GetRealmID # not-yet: temporary Lua workaround
-GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-HasFullControl # not-yet
 Is64BitClient # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
@@ -632,7 +607,6 @@ MouseOverrideCinematicDisable # not-yet
 NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet
 ReportBug # not-yet
@@ -648,10 +622,7 @@ SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
-SetPortraitTexture # not-yet: temporary Lua workaround
-SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 SitStandOrDescendStart # not-yet
@@ -680,9 +651,7 @@ UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitInAnyGroup # not-yet
-UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet
-UnitSpellTargetName # not-yet
 secretunwrap # not-yet

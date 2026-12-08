@@ -64,7 +64,7 @@ pub(crate) mod forever_difficulty_info;
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod game_message_info;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod gathering_loot;
@@ -211,6 +211,8 @@ pub(crate) mod player_languages;
 pub mod player_probes;
 #[cfg(feature = "player-requests")]
 pub(crate) mod player_requests;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod portraits;
 pub mod preferred_interact;
 #[cfg(feature = "client-retail")]
 pub(crate) mod profession_spell_selection;
@@ -243,7 +245,7 @@ pub(crate) mod region;
 pub(crate) mod release_timer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod runes;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
@@ -304,9 +306,12 @@ pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod unit_speed;
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
+#[cfg(any(
+    feature = "client-wowforever",
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    )
 ))]
 pub mod unit_spell_target_name;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -375,3 +380,5 @@ pub(crate) mod world_presence;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod closest_unit_position;
+
+pub(crate) mod widget_metatables;

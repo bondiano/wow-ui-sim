@@ -19,6 +19,24 @@ const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
     "C_PingSecure.DisplayError",
     "C_PingSecure.SendHitTestPing",
     "C_PingSecure.SendUnitPing",
+    "C_WowTokenSecure.CancelRedeem",
+    "C_WowTokenSecure.ConfirmBuyToken",
+    "C_WowTokenSecure.ConfirmSellToken",
+    "C_WowTokenSecure.GetGameTimeRedemptionInfo",
+    "C_WowTokenSecure.GetPriceLockDuration",
+    "C_WowTokenSecure.GetTokenCount",
+    "C_WowTokenSecure.IsRedemptionStillValid",
+    "C_WowTokenSecure.RedeemToken",
+    "C_WowTokenSecure.RedeemTokenConfirm",
+    "C_WowTokenSecure.WillKickFromWorld",
+];
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
+    "C_GameRules.AutoConnectToGameModeRealm",
+    "C_GameRules.GetGameModePromoGlobalString",
+    "C_LiveEvent.OnLiveEventBannerClicked",
+    "C_LiveEvent.OnLiveEventPopupClicked",
 ];
 
 /// Sandbox for `Blizzard_APIDocumentationGenerated/*.lua`: each file only
@@ -137,19 +155,25 @@ fn documented_surface() -> BTreeSet<String> {
 
 fn lua_string_list(names: &BTreeSet<String>) -> String {
     let quoted: Vec<String> = names.iter().map(|name| format!("{name:?}")).collect();
-    let mut secure = Vec::new();
-    if ACTIVE == ClientProfile::Retail {
-        secure.extend(
-            RETAIL_SECURE_CONSUMER_PROOFS
-                .iter()
-                .map(|name| format!("[{name:?}] = true")),
-        );
-    }
+    let secure: Vec<_> = names
+        .iter()
+        .filter(|name| is_audited_secure_name(name))
+        .map(|name| format!("[{name:?}] = true"))
+        .collect();
     format!(
         "__api_surface_names = {{ {} }}; __api_surface_secure_names = {{ {} }}",
         quoted.join(", "),
         secure.join(", "),
     )
+}
+
+fn is_audited_secure_name(name: &str) -> bool {
+    match ACTIVE {
+        ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
+        // Forever's entire PingManagerSecureDocumentation namespace is SecureOnly.
+        ClientProfile::WowForever => name.starts_with("C_PingSecure."),
+        _ => false,
+    }
 }
 
 /// Lua definitions (`function X.Name(` / `Name = function`) in temporary workarounds.
@@ -295,7 +319,7 @@ fn assert_allowlist_matches(gaps: &BTreeMap<String, bool>, path: &Path) {
 
 prefork_full_ui_case! {
 fn documented_api_surface_matches_allowlist(env: &WowLuaEnv) {
-    let gaps = runtime_gaps(env, &documented_surface());
+    let gaps = audit_screen_surfaces(env, documented_surface());
     assert_allowlist_matches(&gaps, &allowlist_path());
 }
 }
@@ -312,4 +336,26 @@ fn forever_documented_api_surface_matches_allowlist() {
         wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
         documented_api_surface_matches_allowlist::run(&env);
     });
+}
+
+#[cfg(feature = "client-wowforever")]
+fn audit_screen_surfaces(
+    env: &WowLuaEnv,
+    mut documented: BTreeSet<String>,
+) -> BTreeMap<String, bool> {
+    use wow_ui_sim::screen::ScreenKind;
+    let glue: BTreeSet<_> = FOREVER_GLUE_FUNCTIONS
+        .iter()
+        .filter_map(|name| documented.take(*name))
+        .collect();
+    let mut gaps = runtime_gaps(env, &documented);
+    env.set_screen_mode(ScreenKind::CharacterSelect);
+    gaps.extend(runtime_gaps(env, &glue));
+    env.set_screen_mode(ScreenKind::Game);
+    gaps
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn audit_screen_surfaces(env: &WowLuaEnv, documented: BTreeSet<String>) -> BTreeMap<String, bool> {
+    runtime_gaps(env, &documented)
 }

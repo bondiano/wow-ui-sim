@@ -79,7 +79,7 @@ fn publish_item_text(state: &mut LuaState, text: ItemText) -> LuaResult<()> {
     fire(state, "ITEM_TEXT_READY", Vec::new())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText) -> Option<i32> {
     use crate::lua_api::state_types::BagItem;
     let (bag, slot) = sim.free_general_bag_slots().next()?;
@@ -101,7 +101,7 @@ pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText)
     Some(bag)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn attach_copied_letter(
     sim: &mut crate::lua_api::SimState,
     slot: (i32, i32),
@@ -119,13 +119,13 @@ pub(crate) fn attach_copied_letter(
     Some(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn copied_letter(sim: &crate::lua_api::SimState, slot: (i32, i32)) -> Option<&ItemText> {
     let identity = sim.bag_items.get(&slot)?.owned_identity?;
     sim.interaction_dialogs.copied_letters.get(&identity)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn open_copied_letter(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let text = copied_letter(&*borrow_state(state)?, slot).cloned();
     let Some(text) = text else { return Ok(false) };

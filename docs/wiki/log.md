@@ -1,3 +1,27 @@
+## [2026-12-08] implementation | Retail quest, input and basic API consumers
+
+[Selected original Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-original-quest-input-specialization-reporting-and-item-consumers) record ten API selections, the hex importer correction, and native evidence limits.
+
+## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
+
+Recorded the ten Retail API consumer routes in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Forever cast targets, realm policy, minimap, and ping controls
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-cast-targets-realm-policy-minimap-and-ping-controls) distinguish game, Glue, and load-on-demand routes.
+
+## [2026-12-07] implementation | Game UI portraits and secure unit clicks
+
+Recorded the routes for supplied portrait art and Rust click profiles in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Retail WoW Token confirmations
+
+Recorded the auction quote, redemption and logout presentation boundaries in [[consumer-selection-and-red-proof]].
+
+## [2026-12-07] implementation | Retail loot history
+
+Recorded R88h210's encounter and drop keys and the supplied observation path in [[retail-loot-history]].
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].

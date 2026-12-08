@@ -2,6 +2,30 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail onboarding, guild professions, listings, and collection reads
+
+- **VERIFIED (Retail 70783):** `Blizzard_Tutorials.toc:2–5,12` selects the standard-game interrupt watcher. `Blizzard_Tutorials_RPE.lua:95–120` checks each slotted action before showing the spellbook pointer. `ActionBarFrameDocumentation.lua:794–808` declares the slot query. **VERIFIED (Retail 70688):** A nonzero resolved ID is checked against spell label `5901`; zero bypasses the check. **INFERRED:** The simulator resolves direct spells from live slot assignments. Resolution for other action kinds remains **UNKNOWN**.
+- **VERIFIED (Retail 70783):** `Blizzard_Communities_Mainline.toc:5,8` and `CommunitiesMemberList.xml:3` select `CommunitiesMemberList.lua:718–768`. `Blizzard_Professions.toc:3–5,10` and `Blizzard_ProfessionsGuildMemberList.xml:3,19` select `Blizzard_ProfessionsGuildMemberList.lua:58–68`. `GuildInfoDocumentation.lua:237–263` declares both queries. **INFERRED:** A profession click records a GUID and skill-line request. The recipe panel shows a spinner only when the supplied query returns a resolved recipe ID. Neither action delivers a simulated server reply.
+- **VERIFIED (Retail 70783):** `Blizzard_GroupFinder_Mainline.toc:6–7,20` selects the class-enumerated tooltip and optional-language checkboxes. The [Group Finder contract](../../specs/lfg-search-results.md) records the distinction between a roster row, a saved selection and a mandatory locale.
+- **VERIFIED (Retail 70783):** `Blizzard_EncounterJournal_Mainline.toc:4–8,14–15` selects `Blizzard_EncounterJournal.lua:392–416`. `UIModifiedInstanceDocumentation.lua:11–24,35–44` declares the map lookup. **INFERRED:** A map without a supplied modification has no badge; a supplied row controls the badge and description. The simulator does not infer a rotation.
+- **VERIFIED (Retail 70783):** `Blizzard_TransmogShared.toc:2–5` selects the [custom-set import](../../specs/transmog-custom-set-crud.md); `Blizzard_PerksProgram.toc:4,11` selects the [mount-card variants](../../specs/mount-journal-lifecycle.md); `Blizzard_RecruitAFriend.toc:6–8` selects the [claim and refresh controls](../../specs/raf-activity-requests.md). The native mount collector evidence applies to provider rows, not the provider's rule for selecting those rows.
+
+## Forever cast targets, realm policy, minimap, and ping controls
+
+**VERIFIED (Forever 70707):** The [cast bar](../../specs/unit-spell-target-name.md#forever-cast-target-presentation), [social UI](../../specs/forever-skills-social-reads.md), [hybrid minimap](../../specs/hybrid-minimap-display-and-poi-coordinates.md), [Glue selector](../../specs/glue-login-flow.md#forever-realm-mode-selection-and-promo-text), and [ping UI](../../specs/ping-secure-publication.md#forever-public-ping-controls) use different selected routes. The original ping listener is reached through its `Bindings.xml`, not a test-authored command. The minimap loads on demand; the Glue selector does not load on the game screen.
+
+## Game UI portraits and secure unit clicks
+
+- **VERIFIED (pinned consumer selection):** The Character micro button requests live player art on portrait refresh. The original Retail Stable slot instead forwards `petData.displayID` and flips the texture after assignment. See [portrait textures](../../specs/unit-portrait-textures.md) for the distinct TOC and call references.
+- **INFERRED:** Resolve unit art by the current GUID and resolve creature art by display ID. The renderer does not derive a portrait from a display ID or a creature name. **UNKNOWN:** Native mask handling and behavior when the requested art is unavailable.
+- **VERIFIED (pinned consumer selection):** The original secure unit button tests the active binding type before it dispatches targeting. The [click-binding contract](../../specs/click-binding-interaction-profile.md) records the host profile, the existing default entries, and the limits of native evidence.
+
+## Retail WoW Token confirmations
+
+- **VERIFIED (Retail 70783):** the eager secure Game addon `Blizzard_WowTokenUI/Blizzard_WowTokenUI.toc:2–5` selects `Blizzard_WowTokenUI.xml:3–6,95,156,217,226–231,298–321`. The original Lua handles redemption, confirmation, cancellation, expiry and logout presentation. The auction cases also load the selected `Blizzard_AuctionHouseUI.toc:2,46–47` market-price refresh consumer.
+- **VERIFIED (Retail 70688):** `data/secure-publication/retail-12-1-5-70688.csv:4740–4754` records flag 3 for the ten selected functions. The Retail 70783 generated docs contain no declarations for those functions. The original cleanup at `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:224,272–274` removes the ordinary namespace and redemption aliases; the secure dialogs still use them. The simulator copies existing alias values into the secure environment.
+- **INFERRED:** [Retail token confirmations](../../specs/retail-wow-token-confirmations.md) use one supplied auction quote or pending redemption. The host supplies stock, subscription and game time; a local confirmation records a response but does not execute a server transaction. **UNKNOWN:** original no-result behavior, request timing, expiry checks, and fulfillment rules.
+
 ## Retail console, cinematics, campaign lore, report sender, and expansion locks
 
 - **VERIFIED (Retail 70783):** `Blizzard_Console.toc:5,9–10` selects `Blizzard_Console.lua:335–343,404–406`. The original console writes through the CVar registry and lists name matches through Control-Tab; [console commands](../../specs/console-command-catalog.md) separates Retail consumption from Forever R88h202 native observations.
@@ -418,3 +442,21 @@ See [island scenario](../../specs/island-queue-scenario.md), [anima display](../
 **VERIFIED (R88h195, Retail 70688):** The original Sanctum button requests action `336767` when eligible; the request is not a reservoir credit. The [anima contract](../../specs/covenant-anima-info.md) keeps server completion and event order separate. The selected XML binds the button at `Blizzard_CovenantSanctumUpgrades.xml:595`.
 
 **VERIFIED (R88h195, Retail 70688):** Ordinary item sound selection resolves an item and uses the requested group sound-kit slot. The [item sound contract](../../specs/item-sound-selection.md) records the selected Professions customer-order form and the unknown fixed-kit condition.
+
+## Retail original quest, input, specialization, reporting and item consumers
+
+| Name | Runtime-selected original route | Observable |
+|---|---|---|
+| `QuestFlagsPVP` | `Blizzard_UIPanels_Game_Mainline.toc:28` (mainline Game), `Mainline/QuestFrame.lua:570` | Ordinary offer accepted immediately; PvP offer accepted after confirmation. INFERRED flag source. |
+| `AcknowledgeAutoAcceptQuest` | same TOC, `Mainline/QuestFrame.lua:574` | Both auto-accept offers reach the log and close the detail panel. INFERRED local acceptance. |
+| `GetCurrentKeyBoardFocus` | `Blizzard_Game_Mainline.toc:13` (mainline Game), `Mainline/EventImplementation.lua:119` | Outside left click releases each of two focused edit boxes, right click preserves focus. INFERRED focus lookup. |
+| `IsSpecializationActivateSpell` | `Blizzard_PlayerSpells.toc:6` (LOD), `ClassSpecializations/Blizzard_ClassSpecializationsFrame.xml` script, `.lua:187` | Interrupting the modeled activation spell releases overlay, unrelated spell preserves it. INFERRED spell membership. |
+| `C_ReportSystem.SendReport` | `Blizzard_ReportFrameShared.toc:5–7` (Both), `ReportFrameShared.lua:233` | Friend and crafting-order request payloads retained and typed local responses delivered. INFERRED local success. |
+| `SocketInventoryItem` | `Blizzard_UIPanels_Game_Mainline.toc:20–21`, `Mainline/PaperDollFrame.lua:1685` | Two equipped item slots open their own socket panel; nonsocketed control does not. INFERRED shared selection policy. |
+| `C_IslandsQueue.QueueForIsland` | `Blizzard_IslandsQueueUI.toc:5–10` (standard, LOD), `Blizzard_IslandsQueueUI.lua:201` | Original queue callback retains each selected difficulty. INFERRED local request only. |
+| `IsInsane` | `Blizzard_UnitFrame_Mainline.toc:41` (mainline Game), `Mainline/InsanityBar.xml:3`, `Mainline/InsanityBar.lua:16` | Supplied form activation toggles the original glow, fill and animation. INFERRED state. |
+| `C_ArtifactUI.IsArtifactItem` | `Blizzard_Tutorials.toc:5,14` (standard), `Blizzard_Tutorials_Professions.lua:123` | Artifact excluded and ordinary candidate selected by original tutorial. INFERRED owned-item artifact ID classification. |
+| `NotWhileDeadError` | `Blizzard_UIParentPanelManager.toc:6`, `Shared/UIParentPanelManager.lua:213` | Two disallowed panels report dead-player errors but open normally after reviving. INFERRED error dispatch. |
+| `C_Transmog.ExtractTransmogIDList` (correction, not new name) | `Blizzard_TransmogShared.toc:2–5` (LOD Game), `Blizzard_TransmogShared.lua:363` | Two mixed-radix v1 lists select distinct head/shoulder appearances and preserve signed sentinel. VERIFIED 70688 immediate hex prefix; malformed-input recovery UNKNOWN. |
+
+Declarations: `Blizzard_APIDocumentationGenerated/ArtifactUIDocumentation.lua:702`, `IslandsQueueUIDocumentation.lua:42`, `ReportSystemDocumentation.lua:126`, `GameErrorDocumentation.lua:28`, `PlayerScriptDocumentation.lua:1144`, `TransmogDocumentation.lua:26`. The other five legacy names have no matching generated declaration; their original call sites and secure publication rows establish the shape. Native questions are recorded in the lane evidence directory.

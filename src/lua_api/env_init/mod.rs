@@ -150,6 +150,8 @@ fn register_temporary_bootstrap(
     crate::c_api::c_combat_log::register_filters(lua)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::c_combat_log::register_filters(lua)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::c_function_containers::register(lua.state_mut())?;
     crate::lua_api::workarounds::apply_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");
     Ok(())
@@ -178,10 +180,8 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-retail")]
     crate::c_api::c_frame_manager::register(lua.state_mut())?;
     #[cfg(feature = "client-retail")]
-    {
-        crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
-        super::globals::real::game_message_info::register(lua)?;
-    }
+    crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
+    super::globals::real::game_message_info::register(lua)?;
     crate::c_api::kiosk::register(lua.state_mut())?;
     crate::c_api::event_toasts::register(lua.state_mut())?;
     super::globals::real::dangerous_scripts::register(lua)?;
@@ -205,7 +205,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::lfg_role_check::register(lua)?;
     super::globals::real::secure_helpers::register(lua)?;
     super::globals::real::totems::register(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::runes::register(lua)?;
     super::globals::real::bank_reagents::register(lua)?;
     crate::c_api::action_combat_range_check::register(lua.state_mut())?;

@@ -344,6 +344,8 @@ pub struct PlayerState {
     pub wants_altered_form: bool,
     /// True when the player is currently in their alternate form (e.g. worgen, druid).
     pub is_alternate_form: bool,
+    /// Supplied priest insanity visual state (native activation rules unknown).
+    pub insane: bool,
     /// True when the alternate form is the default/native form.
     pub alternate_form_is_default: bool,
     /// True when the player is eligible for the New Player Experience.
@@ -543,6 +545,13 @@ pub struct MirrorTimer {
     pub progress: f64,
 }
 
+/// Host-selected Locale provider; the active flavor is a separate input.
+#[derive(Debug, Clone)]
+pub enum LfgLocaleProvider {
+    Retail70688,
+    Rows(Vec<(u8, String)>),
+}
+
 /// World/instance state: zone, guild, collections, vault, loot.
 ///
 /// `Default::default()` produces a fully-empty / zero-valued state. The
@@ -551,6 +560,14 @@ pub struct MirrorTimer {
 /// by `SimState::Default`.
 #[derive(Debug, Default, Clone)]
 pub struct WorldState {
+    pub guild_recipe_member_requests: Vec<(String, i32)>,
+    pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
+    pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
+    /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
+    pub lfg_locale_provider: Option<LfgLocaleProvider>,
+    pub lfg_locale_flavor: Option<u8>,
+    pub modified_instances: HashMap<u32, crate::c_api::modified_instance::ModifiedInstanceInfo>,
+    pub mount_creature_display_ids: HashMap<u32, Vec<u32>>,
     pub zone_name: String,
     /// Host-supplied archaeology survey eligibility at the player's current location.
     #[cfg(feature = "client-wowforever")]
@@ -656,6 +673,8 @@ pub struct WorldState {
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
     pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "client-retail")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub collected_toys: HashSet<i32>,
@@ -952,6 +971,8 @@ pub struct EquipmentSet {
     pub item_locations: HashMap<i32, i64>,
     /// Inventory-slot → item id snapshot consumed by `GetItemIDs`.
     pub item_ids: HashMap<i32, u32>,
+    /// Saved owned-copy identifier by eligible slot (Forever).
+    pub item_identities: HashMap<i32, u64>,
 }
 
 /// Equipment-manager scratchpad backing the full `C_EquipmentSet`

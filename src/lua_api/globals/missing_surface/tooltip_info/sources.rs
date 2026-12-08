@@ -131,7 +131,10 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
     let request = Some(RetailSellPriceRequest::bag_item(bag, slot));
     let tooltip = compose_bag_item_with_request(state, bag, slot, request, None);
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    stamp_bag_repair_cost(state, tooltip, bag, slot);
+    {
+        let cost = bag_tooltip_repair_quote(state, bag, slot);
+        stamp_repair_cost(state, tooltip, cost);
+    }
     stamp_bag_item_guid(state, tooltip, bag, slot);
     tooltip
 }
@@ -162,8 +165,8 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
 // VERIFIED R88n.4b: a positive queried Retail cost is a top-level integer.
 // INFERRED Forever: the identical original item postcall reads that field.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn stamp_bag_repair_cost(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
-    let Some(cost) = bag_tooltip_repair_quote(state, bag, slot).filter(|cost| *cost > 0) else {
+pub(super) fn stamp_repair_cost(state: &mut LuaState, tooltip: Val, cost: Option<i64>) {
+    let Some(cost) = cost.filter(|cost| *cost > 0) else {
         return;
     };
     let saved_top = state.top;
@@ -304,13 +307,17 @@ pub(super) fn send_mail_attachment_item_id(
 }
 
 pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {
-    let zero_based = usize::try_from(slot.saturating_sub(1)).ok()?;
-    borrow_state(state)
-        .ok()?
-        .merchant_items
-        .get(zero_based)
-        .copied()
-        .filter(|item_id| *item_id != 0)
+    let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+    let sim = borrow_state(state).ok()?;
+    let item_id =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            // INFERRED (R88h212): the original hover and list pass the same visible index.
+            crate::lua_api::globals::real::merchant_filter::visible_merchant_item(&sim, index)
+                .map(|(_, item_id)| item_id)?
+        } else {
+            *sim.merchant_items.get(index)?
+        };
+    (item_id != 0).then_some(item_id)
 }
 
 pub(super) fn trade_slot_item_id(

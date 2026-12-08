@@ -1,3 +1,27 @@
+## [2026-12-08] implementation | Retail quest, input and basic API consumers
+
+[Selected original Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-original-quest-input-specialization-reporting-and-item-consumers) record ten API selections, the hex importer correction, and native evidence limits.
+
+## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
+
+[Selected Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-onboarding-guild-professions-listings-and-collection-reads) distinguish host state, UI evidence, and native limits.
+
+## [2026-12-07] implementation | Forever cast targets, realm policy, minimap, and ping controls
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-cast-targets-realm-policy-minimap-and-ping-controls) distinguish game, Glue, and load-on-demand routes.
+
+## [2026-12-07] implementation | Game UI portraits and secure unit clicks
+
+[Selected portrait and click consumers](investigations/consumer-selection-and-red-proof.md#game-ui-portraits-and-secure-unit-clicks) distinguish supplied art and active assignments from startup defaults.
+
+## [2026-12-07] implementation | Retail WoW Token confirmations
+
+[Selected Retail token dialogs](investigations/consumer-selection-and-red-proof.md#retail-wow-token-confirmations) record the original consumer routes and the limit of the server observations.
+
+## [2026-12-07] implementation | Retail loot history
+
+[Retail loot history](systems/retail-loot-history.md) separates supplied encounter/drop observations from local choices and settlement.
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 [Combat-log history](systems/combat-log-history.md) records the secure publication, filtered count, and seek evidence from R88h206.

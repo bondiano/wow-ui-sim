@@ -8,6 +8,9 @@ pub(crate) struct RegisteredLoadWith {
 }
 
 pub struct SimState {
+    pub unit_portraits: HashMap<String, u32>,
+    pub creature_portraits: HashMap<u32, u32>,
+    pub click_binding_profile: Vec<ClickBindingInfo>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -239,7 +242,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -406,6 +409,7 @@ pub struct SimState {
     pub(crate) report_minor_categories:
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
+    pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
@@ -993,9 +997,13 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
+    #[cfg(feature = "client-wowforever")]
+    pub vocal_error_sound_kits: HashMap<u32, u32>,
+    #[cfg(feature = "client-wowforever")]
+    pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,
@@ -1110,6 +1118,9 @@ pub struct SimState {
     pub addon_performance_messages_shown: HashSet<AddonPerformanceMessageKey>,
     pub talents: crate::lua_api::talent_state::TalentState,
     pub lua_errors: Vec<String>,
+    /// INFERRED: configured error origin height for this Lua environment.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) error_callstack_height: Option<f64>,
     pub lua_error_records: Vec<LuaErrorRecord>,
     pub lua_error_counts: HashMap<String, usize>,
     pub nil_symbol_accesses: Vec<NilSymbolAccess>,
@@ -1176,6 +1187,8 @@ pub struct SimState {
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,
     pub timerunning_season_id: Option<u32>,
     pub active_timerunning_season_id: i32,
+    #[cfg(feature = "client-wowforever")]
+    pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1363,6 +1376,8 @@ pub struct SimState {
     pub merchant_frame_open: bool,
     pub merchant_npc: Option<MerchantNpcIdentity>,
     pub merchant_repair_capable: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub merchant_repair_pricing: Option<crate::c_api::merchant_repair::RepairPricing>,
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
@@ -1431,7 +1446,7 @@ pub struct SimState {
     pub titles: Vec<String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,
@@ -1951,7 +1966,7 @@ impl SimState {
         if changed {
             self.select_primary_power_for_class(class_index);
         }
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         if changed {
             self.runes = Default::default();
         }

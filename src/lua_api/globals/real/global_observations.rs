@@ -168,6 +168,9 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetSecondsUntilParentalControlsKick", parental_kick_seconds),
     // Retail PlayerScriptDocumentation.lua:936; Forever PlayerScriptDocumentation.lua:1143.
     ("GetTaxiBenchmarkMode", taxi_benchmark_mode),
+    // INFERRED: Forever PlayerScriptDocumentation.lua:1719–1727.
+    #[cfg(feature = "client-wowforever")]
+    ("SetTaxiBenchmarkMode", set_taxi_benchmark_mode),
     // Retail DebugToggleDocumentation.lua:10; Forever DebugToggleDocumentation.lua:10.
     ("IsCollisionEnabled", collision_enabled),
     // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
@@ -252,7 +255,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "LoadURLIndex", load_url_index)?;
     Ok(())
+}
+
+// URLDocumentation.lua:21; INFERRED lookup in the supplied URL catalog.
+#[cfg(feature = "client-wowforever")]
+fn load_url_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let param = Option::<i32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(url) = sim.indexed_urls.get(&(index, param)).cloned() {
+        sim.last_launched_url = Some(url);
+    }
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]
@@ -514,6 +531,15 @@ fn taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Bool(borrow_state(state)?.global_observations.taxi_benchmark_mode);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    borrow_state_mut(state)?
+        .global_observations
+        .taxi_benchmark_mode = enabled;
+    Ok(0)
 }
 
 fn collision_enabled(state: &mut LuaState) -> LuaResult<u32> {

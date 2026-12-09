@@ -517,3 +517,273 @@ fn boolean_toy_collection_changes_original_icon() {
     "#
     ));
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_merchant_currency_hover_uses_forever_catalog() {
+    replay(MERCHANT_CURRENCY_HOVER);
+}
+
+#[cfg(feature = "client-wowforever")]
+const MERCHANT_CURRENCY_HOVER: &str = r#"
+for _, row in ipairs({{515,456},{1792,123},{3473,6},{3498,2}}) do
+    local id, quantity = unpack(row)
+    A_Admin.SetCurrencyQuantityObservation(string.format('{"currencyId":%d,"quantity":%d,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}', id, quantity))
+    A_Admin.SetMerchantCurrencies('['..id..']')
+    A_Admin.OpenMerchant(false); A_Admin.AdvanceTime(.9)
+    local f = MerchantToken1
+    assert(f:IsVisible() and f.currencyID == id)
+    GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+    A_Admin.AdvanceTime(.3)
+    local data=GameTooltip:GetPrimaryTooltipData()
+    local info=C_CurrencyInfo.GetCurrencyInfo(id)
+    assert(info.quantity == quantity)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>0, 'blank footer tooltip for '..id)
+    assert(GameTooltip:GetLeftLine(1):GetText() == info.name, 'footer title for '..id)
+    assert(data.id == id and data.type == Enum.TooltipDataType.Currency, 'currency identity for '..id)
+    assert(data.lines[2] and data.lines[2].leftText == info.description, 'missing secondary text for '..id)
+    assert(data.quantity ~= quantity, 'footer balance leaked into omitted tooltip amount')
+    HideUIPanel(MerchantFrame)
+end
+for _, id in ipairs({390,1602,2245}) do
+    local data=C_TooltipInfo.GetCurrencyByID(id)
+    assert(not data or (not data.id and #data.lines==0), "absent Forever currency resolved")
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_all_clears_broken_equipment_warning() {
+    replay(REPAIR_ALL_ALERT);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_ALL_ALERT: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
+    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken)
+    A_Admin.SetMouseOverFrame(DurabilityFrame)
+    DurabilityFrame:GetScript('OnEnter')(DurabilityFrame)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
+    local money, cost=GetMoney(), GetRepairAllCost()
+    assert(cost>0 and MerchantRepairAllButton:IsEnabled())
+    MerchantRepairAllButton:Click(); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetInventoryAlertStatus(9)==nil)
+    assert(not DurabilityFrame:IsVisible() and not DurabilityFrame.anyItemBroken, 'stale broken warning')
+    HideUIPanel(MerchantFrame)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_hammer_repairs_equipped_items_without_pickup() {
+    replay(REPAIR_EQUIPPED);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_EQUIPPED: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+A_Admin.EquipItem(16,1728); A_Admin.SetEquippedItemDurability(16,0,100)
+A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+local f,b=CharacterMainHandSlot,MerchantRepairItemButton
+assert(f:IsVisible() and b:IsVisible() and b:IsEnabled())
+b:Click(); assert(InRepairMode())
+local previous
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    local money,cost=GetMoney(),GetRepairAllCost()
+    assert(cost>0 and (not previous or cost~=previous)); previous=cost
+    f:Click('LeftButton'); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemID('player',16)==item, 'repair cursor picked up equipment')
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetCursorInfo()==nil and InRepairMode())
+end
+b:Click(); assert(not InRepairMode())
+f:Click('LeftButton'); assert(GetCursorInfo()=='item')
+f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==7005)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_stance_cooldown_reads_resolved_spell_timer() {
+    // The audit used the runtime startup (not the bare environment fixture).
+    // CLI also initializes the action-bar presentation dependencies.
+    let output = stance_process::output(
+        90,
+        std::process::Command::new(env!("CARGO_BIN_EXE_wow-sim")).args([
+            "--no-addons", "--no-saved-vars", "--class", "Druid", "--exec-lua",
+            STANCE_COOLDOWN, "lua-errors",
+        ]),
+    ).unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"), "{stdout}\n{stderr}");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[path = "common/bounded_process.rs"]
+mod stance_process;
+
+#[cfg(feature = "client-wowforever")]
+const STANCE_COOLDOWN: &str = r#"
+local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
+A_Admin.SetManualClock(100); A_Admin.AdvanceTime(1)
+StanceBar:Update()
+for _, row in ipairs({{5487,133,23},{768,172,41}}) do
+    local id, override, duration=unpack(row)
+    local button
+    for i,f in ipairs(StanceBar.actionButtons) do
+        if select(4,GetShapeshiftFormInfo(i))==id then button=f end
+    end
+    assert(button and button:IsVisible(), "missing visible form button "..id.." forms="..GetNumShapeshiftForms())
+    A_Admin.SetSpellOverrideObservation(id,0,true,0,override)
+    A_Admin.SetSpellCooldown(id,4)
+    A_Admin.SetSpellCooldown(override,duration)
+    local start=C_Spell.GetSpellCooldown(override).startTime
+    local actualStart, actualDuration=button.cooldown:GetCooldownTimes()
+    assert(button.cooldown:IsVisible() and actualDuration==duration*1000, 'stance timer did not refresh')
+    assert(math.abs(actualStart-start*1000)<=1, "stance start time differs from resolved spell")
+    A_Admin.AdvanceTime(duration+1)
+    A_Admin.FireEvent('UPDATE_SHAPESHIFT_COOLDOWN')
+    assert(not button.cooldown:IsShown(), 'expired stance cooldown still shown')
+end
+print('STANCE_COOLDOWN_DONE')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_list_species_only_rows_have_no_owned_id() {
+    replay(PET_SPECIES_ROWS);
+}
+
+#[cfg(feature = "client-wowforever")]
+const PET_SPECIES_ROWS: &str = r#"
+SetCVar('onlyShowCollectedItemsInJournal','0')
+ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.6)
+assert(PetJournal:IsVisible())
+for _, species in ipairs({39,68}) do
+    A_Admin.UncollectPet(species); PetJournal_UpdatePetList()
+    local function row()
+        return PetJournal.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(data) return data.speciesID==species end)
+    end
+    assert(row() and row().petID==nil, 'species-only row retained owned ID')
+    A_Admin.CollectPet(species); PetJournal_UpdatePetList()
+    assert(row() and row().petID~=nil, 'owned row missing ID')
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const MOUNT_FILTER_MENU: &str = r#"
+    local function tick() for i=1,3 do A_Admin.AdvanceTime(.3) end end
+    SetCVar('onlyShowCollectedItemsInJournal', '0')
+    C_MountJournal.SetDefaultFilters()
+    ToggleCollectionsJournal(1); tick()
+    assert(MountJournal:IsVisible())
+    local dropdown=MountJournal.FilterDropdown
+    local function menuRow(menu,label)
+        for _,child in ipairs({menu:GetChildren()}) do
+            if child.fontString and child.fontString:GetText()==label then return child end
+        end
+    end
+    local function toggle(label, source)
+        dropdown:GenerateMenu(); dropdown:OpenMenu()
+        local menu=assert(Menu.GetManager():GetOpenMenu())
+        local button
+        if source then
+            local submenu=assert(menuRow(menu,SOURCES))
+            A_Admin.SetMouseOverFrame(submenu)
+            if submenu:GetScript('OnMouseDown') then submenu:GetScript('OnMouseDown')(submenu,'LeftButton') end
+            submenu:GetScript('OnEnter')(submenu); tick()
+            local child=EnumerateFrames()
+            while child do
+                if child:IsVisible() and child.fontString and child:IsObjectType('Button') and child.fontString:GetText()==label then
+                    button=child; break
+                end
+                child=EnumerateFrames(child)
+            end
+        else button=menuRow(menu,label) end
+        assert(button and button:IsVisible(), 'missing '..label)
+        button:Click(); tick(); dropdown:CloseMenu(); tick()
+    end
+    local function rows(expected)
+        local actual={}
+        for _,row in ipairs(MountJournal.ScrollBox:GetDataProvider():GetCollection()) do actual[#actual+1]=row.mountID end
+        assert(table.concat(actual,',') == expected, 'mount rows: '..table.concat(actual,','))
+    end
+    local all='6,91,107,183,363,280,407,460,656,1039'
+    rows(all)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_ownership_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('1039')
+        toggle(COLLECTED); rows(all)
+        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,183,363,280,407,460,656')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+        SetCVar('onlyShowCollectedItemsInJournal','1'); C_MountJournal.SetDefaultFilters(); tick()
+        assert(MountJournal_GetCollectedFilter() and not MountJournal_GetNotCollectedFilter() and not MountJournal_GetUnusableFilter())
+        rows('6,91,107,183,363,280,407,460,656')
+        SetCVar('onlyShowCollectedItemsInJournal','0'); C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_type_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('183,363,407')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows(all)
+        toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows('6,91,107,280,460,656,1039')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_source_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(BATTLE_PET_SOURCE_1,true); assert(not C_MountJournal.IsSourceChecked(1)); rows('6,91,107,280,407,460,656,1039')
+        toggle(BATTLE_PET_SOURCE_1,true); rows(all)
+        toggle(BATTLE_PET_SOURCE_2,true); assert(not C_MountJournal.IsSourceChecked(2)); rows('6,91,107,183,363,280,407,460,1039')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_totem_icon_and_hover_share_remaining_time() {
+    replay(r#"
+        A_Admin.SetPlayerClass(7)
+        for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
+            local startTime=GetTime()
+            local slot,name,duration,rate,icon,spell=unpack(sample)
+            A_Admin.SetTotem(slot,{name=name,startTime=startTime,duration=duration,modRate=rate,icon=icon,spellID=spell,cannotDismiss=false})
+            A_Admin.AdvanceTime(5)
+            local button
+            for frame in TotemFrame.totemPool:EnumerateActive() do if frame.slot==slot then button=frame end end
+            assert(button and button:IsVisible(), 'missing totem button')
+            local start, length=button.Icon.Cooldown:GetCooldownTimes()
+            assert(start==startTime*1000 and length==duration*1000, 'cooldown must use raw times')
+            A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
+            local function check(seconds)
+                assert(button.Duration:GetText()==seconds..' s', 'icon remaining: '..tostring(button.Duration:GetText()))
+                local found=false
+                for i=1,GameTooltip:NumLines() do
+                    local line=GameTooltip:GetLeftLine(i)
+                    if line and line:GetText()==SPELL_TIME_REMAINING_SEC:format(seconds) then found=true end
+                end
+                assert(found,'tooltip missing remaining duration')
+            end
+            check(sample[7]); A_Admin.AdvanceTime(3); check(sample[8])
+            A_Admin.AdvanceTime(duration-8); assert(not GetTotemInfo(slot), 'expired totem retained')
+            GameTooltip:Hide()
+        end
+    "#);
+}

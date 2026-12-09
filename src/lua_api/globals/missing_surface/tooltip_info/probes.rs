@@ -72,11 +72,8 @@ fn project_action_tooltip(
     action_spell: Option<u32>,
 ) -> LuaResult<Val> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    // R88h183: Retail 70688 and Forever 70707 share the toy producer.
-    if let Some(CollectionAction::Toy(id)) = collection
-        && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
-        return Ok(tooltip_for_toy_item_id(state, id));
+    if let Some(tooltip) = shared_collection_tooltip(state, collection.as_ref()) {
+        return Ok(tooltip);
     }
     Ok(
         if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
@@ -91,6 +88,25 @@ fn project_action_tooltip(
             Val::Nil
         },
     )
+}
+
+fn shared_collection_tooltip(
+    state: &mut LuaState,
+    action: Option<&CollectionAction>,
+) -> Option<Val> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return None;
+    }
+    match action {
+        // R88h183: Retail and Forever use the same toy producer.
+        Some(CollectionAction::Toy(id)) => Some(tooltip_for_toy_item_id(state, *id)),
+        // INFERRED R88h226: reuse the known companion payload for this GUID.
+        Some(CollectionAction::BattlePet(id)) => {
+            Some(tooltip_for_companion_pet(state, id).unwrap_or(Val::Nil))
+        }
+        _ => None,
+    }
 }
 
 fn equipment_set_action_tooltip_enabled() -> bool {
@@ -112,11 +128,17 @@ pub(super) fn c_tooltip_get_bag_item(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let amount = Option::<i32>::from_stack(state, 2)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever && !currency_data::forever_has_currency_type(currency_id)
+    {
+        return crate::c_api::tooltip_data::unknown_getter_failure();
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let amount = currency_tooltip_amount(amount);
         let Some(tooltip) = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
             state,
             currency_id,
-            Some(amount.unwrap_or(0)),
+            amount,
         )?
         else {
             return crate::c_api::tooltip_data::unknown_getter_failure();
@@ -132,6 +154,16 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
         });
     state.push(tooltip);
     Ok(1)
+}
+
+fn currency_tooltip_amount(amount: Option<i32>) -> Option<i32> {
+    // VERIFIED R88h222 supplement: absent display amount has a clear presence flag.
+    // UNKNOWN native omitted public quantity; INFERRED preserve absence for Forever.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        amount
+    } else {
+        Some(amount.unwrap_or(0))
+    }
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {
@@ -840,9 +872,6 @@ fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaRe
         (sim.action_collections.get(&slot).cloned(), entry)
     };
     Ok(match (collection, macro_entry) {
-        (Some(CollectionAction::BattlePet(id)), _) => {
-            tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
-        }
         (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
         (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
         _ => Val::Nil,

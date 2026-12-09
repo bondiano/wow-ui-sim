@@ -205,16 +205,43 @@ pub struct MythicPlusRatingSummary {
 #[derive(Debug, Clone, Default)]
 pub struct MovementState {
     pub moving: bool,
+    pub manual_moving: bool,
+    pub auto_running: bool,
+    pub steering: bool,
+    pub descending: bool,
+    #[cfg(feature = "client-retail")]
+    pub walking: bool,
+    pub sitting: bool,
     pub mounted: bool,
     pub flying: bool,
     pub falling: bool,
     pub swimming: bool,
 }
 
+impl MovementState {
+    /// Replace host movement observation and reset command-held movement.
+    pub fn supply_moving(&mut self, moving: bool) {
+        self.moving = moving;
+        self.manual_moving = moving;
+        self.auto_running = false;
+        self.steering = false;
+        self.descending = false;
+    }
+
+    pub fn refresh_translation(&mut self) {
+        self.moving = self.manual_moving || self.auto_running || self.steering || self.descending;
+        if self.moving {
+            self.sitting = false;
+        }
+    }
+}
+
 /// Simulator-assumed speed capabilities, in yards per second.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
+    #[cfg(feature = "client-retail")]
+    pub walk: f64,
     pub run: f64,
     pub flight: f64,
     pub swim: f64,
@@ -224,6 +251,8 @@ pub struct MovementSpeeds {
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "client-retail")]
+            walk: 2.5, // VERIFIED (R88h229, Retail 70688 movement initializer).
             run: 7.0,
             flight: 7.0,
             swim: 4.722222,
@@ -239,6 +268,8 @@ impl Default for MovementSpeeds {
 pub struct PlayerState {
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
+    /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
+    pub quest_pvp_gate_blocked: bool,
     pub name: String,
     /// Identity of the selected character, shared by player-token and reverse GUID queries.
     pub guid: String,
@@ -309,6 +340,8 @@ pub struct PlayerState {
     pub facing: Option<f64>,
     pub active_spec_index: i32,
     pub pending_spec_change: Option<i32>,
+    /// Current scenario activation ID; the native value is UNKNOWN (R88h223).
+    pub specialization_activation_spell_id: u32,
     /// Mail inbox.
     pub inbox: Vec<MailMessage>,
     /// Claim waiting for the mailbox response tick.
@@ -344,8 +377,6 @@ pub struct PlayerState {
     pub wants_altered_form: bool,
     /// True when the player is currently in their alternate form (e.g. worgen, druid).
     pub is_alternate_form: bool,
-    /// Supplied priest insanity visual state (native activation rules unknown).
-    pub insane: bool,
     /// True when the alternate form is the default/native form.
     pub alternate_form_is_default: bool,
     /// True when the player is eligible for the New Player Experience.
@@ -428,6 +459,8 @@ impl PlayerState {
             } else {
                 2
             },
+            specialization_activation_spell_id:
+                crate::c_api::c_spec::DEFAULT_SPEC_ACTIVATION_SPELL_ID,
             next_mail_id: 1,
             xp_max: 180_000,
             alternate_form_is_default: false,

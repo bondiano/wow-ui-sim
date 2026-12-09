@@ -521,6 +521,22 @@ pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
     select_candidate(state, candidate)
 }
 
+fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let candidates: Vec<_> = sim
+            .enemy_pool
+            .iter()
+            .filter(|unit| unit.is_enemy && unit.is_player)
+            .filter(|unit| !cfg!(feature = "client-wowforever") || unit.health > 0)
+            .cloned()
+            .collect();
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
+    select_candidate(state, candidate)
+}
+
 fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
     let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     let candidate = {
@@ -638,6 +654,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "IsTargetLoose", is_target_loose)?;
     table_set_rust_fn_static(state, g, "CanBeRaidTarget", can_be_raid_target)?;
     table_set_rust_fn_static(state, g, "GetRaidTargetIndex", get_raid_target_index)?;
+    register_target_markers(state, g)?;
+    register_enemy_player_cycle(state, g)?;
+    register_raid_cycle(state, g)?;
+    register_target_history(state, g)
+}
+
+fn register_target_markers(
+    state: &mut LuaState,
+    g: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
@@ -647,8 +673,25 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, g, "SetRaidTarget", set_raid_target)?;
     table_set_rust_fn_static(state, g, "SetRaidTargetIcon", set_raid_target)?;
-    register_raid_cycle(state, g)?;
-    register_target_history(state, g)
+    Ok(())
+}
+
+fn register_enemy_player_cycle(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // TargetScriptDocumentation.lua:117 (Retail), :128 (Forever).
+    // R88h229 verifies the Retail selector and direction, not candidate order.
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "TargetNearestEnemyPlayer",
+        target_nearest_enemy_player,
+    )
 }
 
 fn register_raid_cycle(

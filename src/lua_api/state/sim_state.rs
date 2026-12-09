@@ -321,6 +321,10 @@ pub struct SimState {
     /// Supplied pending hit-test target; the simulator has no world hit selection.
     pub ping_pending: crate::c_api::c_ping_secure::PingPendingTarget,
     pub ping_burst: crate::c_api::c_ping_secure::PingBurst,
+    #[cfg(feature = "client-wowforever")]
+    pub ping_action_observations: crate::c_api::c_ping_secure::forever_actions::ActionObservations,
+    #[cfg(feature = "client-wowforever")]
+    pub ping_world_hits: crate::c_api::c_ping_secure::forever_world::WorldHits,
     pub profession_spec_inputs: crate::c_api::profession_spec_inputs::ProfessionSpecInputs,
     /// Host-observed availability of the guild profession roster.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -410,6 +414,8 @@ pub struct SimState {
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
+    #[cfg(feature = "client-wowforever")]
+    pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.
@@ -929,6 +935,10 @@ pub struct SimState {
     pub soft_interact_target: Option<String>,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
+    #[cfg(feature = "client-wowforever")]
+    pub last_interacted_guid: Option<String>,
+    #[cfg(feature = "client-wowforever")]
+    pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
@@ -1028,6 +1038,8 @@ pub struct SimState {
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
+    #[cfg(feature = "client-wowforever")]
+    pub indexed_urls: HashMap<(i32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     /// The current UI environment has installed the untainted secure state template.
@@ -1648,6 +1660,11 @@ pub struct SimState {
     pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
     /// Host-provided ordered allied race unlock requirements.
     pub character_create_allied_race_requirements: HashMap<i64, Vec<String>>,
+    /// Selected race and class in the character creation scene.
+    pub character_create_selected_race_id: i64,
+    pub character_create_selected_class_id: i64,
+    /// Supplied racial traits for character creation, keyed by race ID.
+    pub character_create_racial_abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
     /// Selected sex in the character creation scene (Enum.UnitSex).
     pub character_create_selected_sex: i64,
     /// Selected character creation type (Enum.CharacterCreateType).
@@ -1773,7 +1790,7 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-7")]
     pub party_operations_restricted: bool,
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
     /// Explicit solo-entry inputs; incomplete payload never publishes GROUP_FORMED.
     #[cfg(feature = "retail-12-0-7")]

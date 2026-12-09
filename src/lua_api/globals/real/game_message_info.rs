@@ -1,9 +1,9 @@
-//! Host-supplied game-message metadata. Native message-to-audio rows are UNKNOWN.
+//! Host-supplied game-message metadata and measured Forever voice message rows.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 #[derive(Clone, Debug)]
 pub(crate) struct GameMessageInfo {
@@ -12,12 +12,64 @@ pub(crate) struct GameMessageInfo {
     vocal_error: Option<u32>,
 }
 
+// R88h225: VERIFIED 70707 table rows + 1 are the numeric API inputs.
+// INFERRED named constant join from exact symbolic labels; publication unmeasured.
+const FOREVER_VOICE_MESSAGES: &[(u32, &str)] = &[
+    (1090, "ERR_VOICE_CHAT_GENERIC_UNABLE_TO_CONNECT"),
+    (1091, "ERR_VOICE_CHAT_SERVICE_LOST"),
+    (1092, "ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT"),
+    (1093, "ERR_VOICE_CHAT_CHANNEL_NAME_TOO_LONG"),
+    (1094, "ERR_VOICE_CHAT_CHANNEL_ALREADY_EXISTS"),
+    (1095, "ERR_VOICE_CHAT_TARGET_NOT_FOUND"),
+    (1096, "ERR_VOICE_CHAT_TOO_MANY_REQUESTS"),
+    (1097, "ERR_VOICE_CHAT_PLAYER_SILENCED"),
+    (1098, "ERR_VOICE_CHAT_PARENTAL_DISABLE_ALL"),
+    (1099, "ERR_VOICE_CHAT_DISABLED"),
+];
+
+pub(crate) fn default_rows() -> std::collections::HashMap<u32, GameMessageInfo> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return Default::default();
+    }
+    FOREVER_VOICE_MESSAGES
+        .iter()
+        .map(|&(index, name)| {
+            (
+                index,
+                GameMessageInfo {
+                    error_name: name.to_owned(),
+                    sound_kit: None,
+                    vocal_error: None,
+                },
+            )
+        })
+        .collect()
+}
+
+fn register_forever_voice_indices(lua: &mut rilua::Lua) {
+    for &(index, name) in FOREVER_VOICE_MESSAGES {
+        let key = format!("LE_GAME_{name}");
+        crate::c_api::set_global_val(lua.state_mut(), &key, Val::Num(f64::from(index)));
+    }
+}
+
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return rilua::LuaApiMut::register_function(lua, "GetGameMessageInfo", query);
+        register_forever_voice_indices(lua);
+        return crate::lua_api::globals::security::register_native_function_with_flags(
+            lua,
+            "GetGameMessageInfo",
+            query,
+            3,
+        );
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
+        rilua::LuaApiMut::register_function(
+            lua,
+            "QuestChooseRewardError",
+            quest_choose_reward_error,
+        )?;
     }
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
 }
@@ -26,6 +78,18 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn not_while_dead_error(state: &mut LuaState) -> LuaResult<u32> {
     let code = crate::c_api::global_val(state, "LE_GAME_ERR_PLAYER_DEAD");
     let message = crate::c_api::global_val(state, "ERR_PLAYER_DEAD");
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "UI_ERROR_MESSAGE",
+        &[code, message],
+    )?;
+    Ok(0)
+}
+
+// INFERRED: QuestFrame.lua:150 and shipped quest-choice error identifiers.
+fn quest_choose_reward_error(state: &mut LuaState) -> LuaResult<u32> {
+    let code = crate::c_api::global_val(state, "LE_GAME_ERR_QUEST_MUST_CHOOSE");
+    let message = crate::c_api::global_val(state, "ERR_QUEST_MUST_CHOOSE");
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         "UI_ERROR_MESSAGE",

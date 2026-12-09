@@ -230,7 +230,11 @@ macro_rules! build_empty_sim_state {
             restriction_report_active: false,
             ping_radial_frame: None,
             ping_pending: Default::default(),
-            ping_burst: Default::default(),
+    ping_burst: Default::default(),
+    #[cfg(feature = "client-wowforever")]
+    ping_action_observations: Default::default(),
+    #[cfg(feature = "client-wowforever")]
+    ping_world_hits: Default::default(),
             profession_spec_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_trade_skills_enabled: false,
@@ -399,6 +403,8 @@ macro_rules! build_empty_sim_state {
             report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
             submitted_reports: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            afk_report_requests: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
             pending_scroll_range_updates: HashSet::new(),
@@ -782,6 +788,10 @@ macro_rules! build_empty_sim_state {
             npc_follower_guids: HashSet::new(),
             soft_interact_target: None,
             preferred_gamepad_interact_guid: None,
+            #[cfg(feature = "client-wowforever")]
+            last_interacted_guid: None,
+            #[cfg(feature = "client-wowforever")]
+            unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
@@ -794,7 +804,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-            game_message_info: Default::default(),
+            game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
             #[cfg(feature = "client-wowforever")]
             vocal_error_sound_kits: Default::default(),
             #[cfg(feature = "client-wowforever")]
@@ -858,6 +868,8 @@ macro_rules! build_empty_sim_state {
             neighborhood_tracked_tasks: BTreeSet::new(),
             weapon_enchants: Default::default(),
             last_launched_url: $runtime.last_launched_url,
+            #[cfg(feature = "client-wowforever")]
+            indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
             secure_attribute_drivers: $collections.secure_attribute_drivers,
             secure_state_dispatch_ready: false,
@@ -1351,6 +1363,9 @@ macro_rules! build_empty_sim_state {
             character_create_blocked_races: Default::default(),
             character_create_class_requirements: Default::default(),
             character_create_allied_race_requirements: Default::default(),
+            character_create_selected_race_id: 1,
+            character_create_selected_class_id: 1,
+            character_create_racial_abilities: Default::default(),
             character_create_selected_sex: 0,
             character_create_type: 0,
             character_create_timerunning_season: None,
@@ -1461,7 +1476,7 @@ macro_rules! build_empty_sim_state {
             party_assistant_exclusions: HashSet::new(),
             #[cfg(feature = "retail-12-0-7")]
             party_operations_restricted: false,
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             party_category_guids: HashMap::new(),
             #[cfg(feature = "retail-12-0-7")]
             solo_follower_dungeon: false,

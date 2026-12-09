@@ -5,7 +5,7 @@ use crate::lua_api::globals::missing_surface::professions::fishing_is_learned;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::{BagItem, LootSlot};
 use crate::lua_bridge::FromStack;
-use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
+use rilua::{LuaResult, runtime_error, vm::state::LuaState};
 use std::collections::VecDeque;
 
 const DURATION: f64 = 20.0;
@@ -89,14 +89,7 @@ pub(crate) fn soft_target_guid(sim: &crate::lua_api::SimState) -> Option<String>
     .then(|| bobber_guid(cast.cast_id))
 }
 
-pub(crate) fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let success = unit == "softinteract" && hook_bobber(state)?;
-    state.push(Val::Bool(success));
-    Ok(1)
-}
-
-fn hook_bobber(state: &mut LuaState) -> LuaResult<bool> {
+pub(crate) fn hook_bobber(state: &mut LuaState) -> LuaResult<bool> {
     let id = {
         let mut sim = borrow_state_mut(state)?;
         let Some(channel) = &sim.channeling else {
@@ -135,6 +128,60 @@ fn hook_bobber(state: &mut LuaState) -> LuaResult<bool> {
 #[cfg(test)]
 mod tests {
     use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn any_interact_prefers_an_eligible_target_before_the_fishing_bobber() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            A_Admin.SetManualClock(0)
+            A_Admin.SetCraftingSkill(356, 125, 225)
+            A_Admin.QueueFishingBite(2, 6291, 2)
+            CastSpellByID(7620)
+            A_Admin.AdvanceTime(2)
+            A_Admin.SetTarget("Liora", 60, 1, false)
+            local interact = C_PlayerInteractionManager.InteractUnit
+            function AssertAnyInteract()
+                local function check_result(...)
+                    assert(select('#', ...) == 1 and ... == true)
+                end
+                check_result(interact("anyinteract", true, false))
+            end
+            "#,
+        )
+        .unwrap();
+        let target_guid = {
+            let mut sim = env.state().borrow_mut();
+            let target = sim.current_target.as_mut().unwrap();
+            target.interaction.interactable = true;
+            target.interaction.in_range = true;
+            target.guid.clone()
+        };
+
+        env.exec(
+            r#"
+            fishingBobber = assert(UnitGUID("softinteract"))
+            AssertAnyInteract()
+            assert(not IsFishingLoot() and UnitGUID("softinteract") == fishingBobber)
+            "#,
+        )
+        .unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            assert_eq!(
+                sim.last_interacted_guid.as_deref(),
+                Some(target_guid.as_str())
+            );
+            sim.current_target.as_mut().unwrap().interaction.in_range = false;
+        }
+        env.exec(
+            r#"
+            AssertAnyInteract()
+            assert(IsFishingLoot() and GetLootSourceInfo(1) == fishingBobber)
+            "#,
+        )
+        .unwrap();
+    }
 
     #[test]
     fn only_a_live_bite_transfers_its_catch_once() {

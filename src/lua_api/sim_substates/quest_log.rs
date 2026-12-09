@@ -164,7 +164,9 @@ pub struct QuestLogState {
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) share_flags: HashMap<i32, u32>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(feature = "client-retail")]
+    pub(crate) pushable_quest_ids: HashSet<i32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) last_share_request: Option<i32>,
     /// R88e.2 quest-record autocomplete flags, independent of active log rows.
     pub info_record_autocomplete: HashMap<i32, bool>,
@@ -175,7 +177,7 @@ pub struct QuestLogState {
     pub bounty_category_matches: HashSet<i32>,
     /// Supplied ready records outside the current quest log.
     pub abandon_ready_ids: HashSet<i32>,
-    /// Supplied quest-record flags for the abandonability query.
+    /// Supplied quest-record flags for abandonability and the Retail PvP offer projection.
     pub abandon_record_flags: HashMap<i32, u32>,
     /// Supplied classification flags for ready quest records.
     pub abandon_classification_flags: HashMap<i32, u32>,

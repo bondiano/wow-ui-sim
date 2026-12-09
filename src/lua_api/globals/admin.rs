@@ -263,6 +263,8 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
         "OpenClassTrainer",
         crate::c_api::trainer_service::class_training::open,
     )?;
+    let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
+    let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
@@ -278,6 +280,10 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_player_info_guid::register_admin(builder)?;
     let builder = crate::c_api::c_merchant_frame::register_currency_admin(builder)?;
     let builder = super::real::performance_inputs::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetUnitGroupMembershipObservation",
+        super::group_queries::relationships::set_group_membership,
+    )?;
     let builder =
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
     crate::c_api::c_spell_book::intro::register_admin(builder)
@@ -602,7 +608,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::unit_threat::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1536,6 +1542,9 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
             duration,
         },
     );
+    drop(st);
+    #[cfg(feature = "client-wowforever")]
+    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
     Ok(0)
 }
 

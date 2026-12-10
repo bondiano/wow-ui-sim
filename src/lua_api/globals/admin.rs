@@ -13,6 +13,8 @@
 
 mod cast_inputs;
 
+use std::collections::BTreeSet;
+
 use crate::lua_api::game_data::{AuraIcon, AuraInfo, CastingState, SpellCooldownState};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS;
@@ -1355,21 +1357,47 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
     let level = i32::from_stack(state, 1)?;
-    {
+    let previous = {
         let mut sim = borrow_state_mut(state)?;
-        sim.player.level = level;
+        let previous = std::mem::replace(&mut sim.player.level, level);
         #[cfg(feature = "client-wowforever")]
         sim.update_class_stances();
+        previous
+    };
+    if ACTIVE == ClientProfile::WowForever {
+        publish_forever_level_refresh(state, previous, level)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
     Ok(0)
+}
+
+fn publish_forever_level_refresh(state: &mut LuaState, previous: i32, level: i32) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    if previous == level {
+        return Ok(());
+    }
+    // UnitDocumentation.lua:3820,4353 define the payloads. Host ordering is
+    // inferred from the portrait and PaperDoll readers; R88h241 is pending.
+    let levels = [
+        Val::Num(f64::from(previous)),
+        Val::Num(f64::from(level)),
+        Val::Bool(true),
+    ];
+    dispatch_event_now(state, "PLAYER_LEVEL_CHANGED", &levels)?;
+    let player = crate::lua_api::methods::create_string(state, "player");
+    dispatch_event_now(state, "UNIT_LEVEL", &[player])
 }
 
 fn set_player_effective_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.effective_level = level;
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.player.effective_level, level);
+    // INFERRED supplied-state notification; native effective-only transitions are unknown (R88h255).
+    if cfg!(feature = "client-wowforever") && previous != level {
+        let player = crate::lua_api::methods::create_string(state, "player");
+        super::state_backed_queries::dispatch_event_now(state, "UNIT_LEVEL", &[player])?;
+    }
     Ok(0)
 }
 
@@ -1452,8 +1480,14 @@ fn set_in_combat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_resting(state: &mut LuaState) -> LuaResult<u32> {
-    let v = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.is_resting = v;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let resting = bool::from_stack(state, 1)?;
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.player.is_resting, resting);
+    if ACTIVE == ClientProfile::WowForever && previous != resting {
+        // UnitDocumentation.lua:3992 declares no payload. The original portrait
+        // reads the new flag in the handler; native timing awaits R88h241.
+        super::state_backed_queries::dispatch_event_now(state, "PLAYER_UPDATE_RESTING", &[])?;
+    }
     Ok(0)
 }
 
@@ -1521,11 +1555,17 @@ fn set_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_spellbook_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let low_rank = bool::from_stack(state, 2)?;
-    let mut state = borrow_state_mut(state)?;
-    if low_rank {
-        state.spellbook_low_rank.insert(spell_id);
-    } else {
-        state.spellbook_low_rank.remove(&spell_id);
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if low_rank {
+            sim.spellbook_low_rank.insert(spell_id)
+        } else {
+            sim.spellbook_low_rank.remove(&spell_id)
+        }
+    };
+    // INFERRED host notification: R88h255 verifies the stock refresh, not native emission.
+    if cfg!(feature = "client-wowforever") && changed {
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }
     Ok(0)
 }
@@ -1559,12 +1599,48 @@ fn set_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         sim.item_cooldowns
             .insert(item_id, SpellCooldownState { start, duration });
     }
+    let is_toy = sim.world.toys.iter().any(|toy| toy.item_id == item_id);
+    let bank_bags = item_cooldown_bank_bags(&sim, item_id);
     drop(sim);
+    publish_item_cooldown(state, is_toy, bank_bags)?;
+    Ok(0)
+}
+
+fn item_cooldown_bank_bags(sim: &crate::lua_api::state::SimState, item_id: u32) -> BTreeSet<i32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return BTreeSet::new();
+    }
+    let player_bags = sim.forever_startup.should_use_player_bags_in_bank;
+    sim.bag_items
+        .iter()
+        .filter(|&(&(bag, _), item)| {
+            item.item_id == item_id && (player_bags || sim.forever_fixed_bank_type(bag).is_some())
+        })
+        .map(|(&(bag, _), _)| bag)
+        .collect()
+}
+
+fn publish_item_cooldown(
+    state: &mut LuaState,
+    is_toy: bool,
+    bank_bags: BTreeSet<i32>,
+) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        super::state_backed_queries::dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
+        dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
     }
-    Ok(0)
+    // INFERRED (R88h246): BAG_UPDATE invalidates the selected bank tab;
+    // the native publisher and order for stored-copy cooldowns are unknown.
+    for bag in bank_bags {
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    }
+    // INFERRED: R88h237 verifies the toy repaint event, not the native sequence.
+    if ACTIVE == ClientProfile::Retail && is_toy {
+        dispatch_event_now(state, "SPELL_UPDATE_COOLDOWN", &[])?;
+    }
+    Ok(())
 }
 
 // ── Health & power ───────────────────────────────────────────────────────────
@@ -1604,22 +1680,62 @@ fn set_player_power(state: &mut LuaState) -> LuaResult<u32> {
     if power_type == Some(super::real::essence::POWER_TYPE) {
         return super::real::essence::supply_pips(state, cur, max);
     }
+    let (power_type, max_changed) = update_player_power(state, cur, max, power_type)?;
+    dispatch_power_events(state, "player", power_type, max_changed)?;
+    Ok(0)
+}
+
+fn update_player_power(
+    state: &LuaState,
+    cur: i32,
+    max: i32,
+    power_type: Option<i32>,
+) -> LuaResult<(i32, bool)> {
     let mut st = borrow_state_mut(state)?;
     if let Some(pt) = power_type {
         if is_secondary_player_power_type(pt) {
-            st.player
+            let previous = st
+                .player
                 .secondary_powers
                 .insert(pt, SecondaryPowerState { current: cur, max });
             if pt == super::real::combo_points::COMBO_POINTS_POWER_TYPE {
                 super::real::combo_points::bind_player_combo_points(&mut st);
             }
-            return Ok(0);
+            return Ok((pt, previous.is_none_or(|pool| pool.max != max)));
         }
         st.player.power_type = pt;
     }
+    let max_changed = st.player.power_max != max;
     st.player.power = cur;
     st.player.power_max = max;
-    Ok(0)
+    Ok((st.player.power_type, max_changed))
+}
+
+pub(super) fn dispatch_power_events(
+    state: &mut LuaState,
+    unit: &str,
+    power_type: i32,
+    max_changed: bool,
+) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    // INFERRED: mirror supplied Essence's max-before-update policy. Forever's
+    // UnitDocumentation declares both payloads; native emission order is unknown.
+    let token = match power_type {
+        16 => "ARCANE_CHARGES",
+        18 => "PAIN",
+        -2 | 0..=13 | 17 | 19 => crate::spell_power::power_type_name(power_type as i8),
+        _ => return Ok(()),
+    };
+    let unit = crate::lua_api::methods::create_string(state, unit);
+    let token = crate::lua_api::methods::create_string(state, token);
+    if max_changed {
+        dispatch_event_now(state, "UNIT_MAXPOWER", &[unit, token])?;
+    }
+    dispatch_event_now(state, "UNIT_POWER_UPDATE", &[unit, token])
 }
 
 fn is_secondary_player_power_type(power_type: i32) -> bool {

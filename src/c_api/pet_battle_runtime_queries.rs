@@ -137,7 +137,9 @@ fn push_catalog_ability(
     state.push(description);
     state.push(super::pet_battle_effects::turn_count(id));
     state.push(Val::Num(f64::from(ability.pet_type)));
-    Ok(7)
+    // VERIFIED mask 2 in 70688 (R88h258); same publication for 70783 is INFERRED.
+    state.push(Val::Bool(ability.flags & 2 != 0));
+    Ok(8)
 }
 
 fn push_ability_fields(state: &mut LuaState, id: i32, ability: PetBattleAbility) -> LuaResult<u32> {
@@ -342,6 +344,8 @@ fn register_retail_turn_queries(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
+    // SharedPetBattleTemplates.lua:343 (no generated declaration).
+    table_set_rust_fn_static(state, ns, "GetAbilityProcTurnIndex", get_proc_turn_index)?;
     table_set_rust_fn_static(state, ns, "GetStateValue", get_state_value)?;
     table_set_rust_fn_static(state, ns, "GetTurnTimeInfo", get_turn_time_info)?;
     table_set_rust_fn_static(state, ns, "IsWaitingOnOpponent", is_waiting_on_opponent)?;
@@ -393,4 +397,24 @@ fn get_player_trap_ability(state: &mut LuaState) -> LuaResult<u32> {
         .player_trap_ability_id;
     state.push(ability.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
+}
+
+// INFERRED R88h258: supplied mappings take priority over the ordered Retail catalog.
+fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let proc_type = i32::from_stack(state, 2)?;
+    let turn = borrow_state(state)?
+        .pet_battles
+        .runtime
+        .ability_proc_turns
+        .get(&(ability, proc_type))
+        .copied();
+    #[cfg(feature = "client-retail")]
+    let turn = turn.or_else(|| super::pet_battle_effects::proc_turn_index(ability, proc_type));
+    if let Some(turn) = turn {
+        state.push(Val::Num(f64::from(turn)));
+        Ok(1)
+    } else {
+        Ok(0)
+    }
 }

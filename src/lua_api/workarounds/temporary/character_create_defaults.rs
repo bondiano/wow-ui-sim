@@ -18,6 +18,7 @@ if type(C_CharacterCreation) ~= "table" then
 end
 
 local query_racial_traits = rawget(_G, "__wow_character_create_racial_traits")
+local query_race_text = rawget(_G, "__wow_character_create_race_text")
 
 local races = rawget(_G, "__wow_character_create_races")
 if type(races) ~= "table" then
@@ -92,7 +93,8 @@ end
 
 local function publish_race_data(raceData)
     local published = clone_table(raceData)
-    if query_racial_traits then
+    if query_race_text then
+        published.name, published.fileName, published.loreDescription = query_race_text(raceData.raceID)
         published.racialAbilities = query_racial_traits(raceData.raceID)
     end
     return published
@@ -102,6 +104,13 @@ local function find_race(raceID)
     for _, raceData in ipairs(races) do
         if raceData.raceID == raceID then
             return publish_race_data(raceData)
+        end
+    end
+    if query_race_text and type(raceID) == "number" then
+        local name, fileName, loreDescription = query_race_text(raceID)
+        if name ~= nil then
+            return { raceID = raceID, name = name, fileName = fileName, loreDescription = loreDescription,
+                racialAbilities = query_racial_traits(raceID) }
         end
     end
     return nil
@@ -241,7 +250,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
 end
 for _, name in ipairs({
     "ClearCharacterTemplate",
-    "ResetCharCustomize",
     "SetCharCustomizeFrame",
     "SetCharCustomizeBackground",
     "SetModelAlpha",
@@ -250,9 +258,7 @@ for _, name in ipairs({
     "DestroyAuxModel",
 }) do
     if rawget(C_CharacterCreation, name) == nil then
-        C_CharacterCreation[name] = name == "ResetCharCustomize"
-            and clear_altered_form_when_race_has_no_model
-            or noop
+        C_CharacterCreation[name] = noop
     end
 end
 if rawget(C_CharacterCreation, "GetAvailableCustomizations") == nil then
@@ -304,13 +310,6 @@ function C_CharacterCreation.GetAvailableRaces()
 end
 function C_CharacterCreation.GetRaceDataByID(raceID)
     return raceID ~= nil and find_race(raceID) or nil
-end
-function C_CharacterCreation.GetAvailableClasses()
-    local out = {}
-    for index, classData in ipairs(classes) do
-        out[index] = clone_table(classData)
-    end
-    return out
 end
 function C_CharacterCreation.GetFactionForRace(raceID)
     local raceData = find_race(raceID)
@@ -534,6 +533,9 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_CREATION_SELECTION_LUA: &str = r#"
+if rawget(C_CharacterCreation, "ResetCharCustomize") == nil then
+    C_CharacterCreation.ResetCharCustomize = clear_altered_form_when_race_has_no_model
+end
 rawset(_G, "__wow_character_create_type", rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0))
 if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
     function C_CharacterCreation.IsTimerunningEnabled()

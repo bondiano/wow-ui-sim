@@ -389,11 +389,14 @@ const MOUNT_FILTER_LOGIN_AND_RESET: &str = r#"
 #[test]
 fn mount_filter_native_initial_and_reset_consumer() {
     let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(not C_MountJournal.IsUsingDefaultFilters())
         assert(not C_MountJournal.GetCollectedFilterSetting(0))
         assert(not C_MountJournal.IsTypeChecked(3))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.set_screen_size(1024.0, 768.0);
     common::panel_fixtures::seed_addon_search_paths(&env);
     load_panel_harness(&env);
@@ -872,7 +875,8 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     load_blizzard_addon(&env, "Blizzard_LFGUtil");
     load_blizzard_addon(&env, "Blizzard_GroupFinder");
 
-    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
+    let dungeon_id = if cfg!(feature = "client-retail") { 2604 } else { 1201 };
+    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
         .expect("AJ_DUNGEON_ACTION should not overflow or error");
 
     let (shown, selected_lfd, dungeon_type): (bool, bool, i32) = env
@@ -886,11 +890,8 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
         .expect("LFD handoff probe should return");
 
     assert!(shown, "AJ_DUNGEON_ACTION should show the PVE frame");
-    assert!(
-        selected_lfd,
-        "AJ_DUNGEON_ACTION should select the LFD parent frame"
-    );
-    assert_eq!(dungeon_type, 1201, "linked dungeon should become LFD type");
+    assert!(selected_lfd, "AJ_DUNGEON_ACTION should select the LFD parent frame");
+    assert_eq!(dungeon_type, dungeon_id, "linked dungeon should become LFD type");
 }
 }
 
@@ -1106,3 +1107,258 @@ fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
             .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
     }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_class_color_cache_uses_base_color_bytes() {
+    let env = load_achievement_ui_consumer();
+    let count = if cfg!(feature = "client-wowforever") {
+        9
+    } else {
+        15
+    };
+    env.exec(&format!("expectedClassCount={count}")).unwrap();
+    env.exec(r#"
+        local function check(class, expected)
+            local r,g,b,hex = GetClassColor(class)
+            assert(math.floor(r*255+.5)==expected[1], class .. " red byte: " .. r)
+            assert(math.floor(g*255+.5)==expected[2], class .. " green byte: " .. g)
+            assert(math.floor(b*255+.5)==expected[3], class .. " blue byte: " .. b)
+            assert(hex == expected[4], class .. ': ' .. tostring(hex))
+        end
+        check('PALADIN', {244,140,186,'fff48cba'})
+        check('MAGE', {63,199,235,'ff3fc7eb'})
+        assert(select('#', C_ClassColor.GetClassColor('NOT_A_CLASS')) == 0)
+        check('NOT_A_CLASS', {255,255,255,'ffffffff'})
+        local count = 0
+        for _ in pairs(RAID_CLASS_COLORS) do count=count+1 end
+        assert(count == expectedClassCount, 'class count: '..count)
+        local tr,tg,tb = C_ClassColor.GetClassColor('PALADIN', CreateColor(128/255,1,0)):GetRGBAsBytes()
+        assert(tr==122 and tg==140 and tb==0, 'tint must not change the class cache')
+        check('PALADIN', {244,140,186,'fff48cba'})
+    "#).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_class_color_cache_uses_profile_channel_precision() {
+    let env = load_achievement_ui_consumer();
+    // INFERRED class-color publication: use the verified ordinary packed RGB
+    // arithmetic from Retail 70688 and Forever 70707, not binary64 division.
+    let actual: ((f64, f64, f64), (f64, f64, f64)) = (
+        env.eval("local r,g,b = GetClassColor('PALADIN'); return r,g,b")
+            .unwrap(),
+        env.eval("local r,g,b = GetClassColor('MAGE'); return r,g,b")
+            .unwrap(),
+    );
+    let expected = if cfg!(feature = "client-wowforever") {
+        (
+            (0.95686274766922, 0.5490196347236633, 0.729411780834198),
+            (0.24705882370471954, 0.7803921699523926, 0.9215686321258545),
+        )
+    } else {
+        (
+            (0.9568628072738647, 0.5490196347236633, 0.729411780834198),
+            (0.24705883860588074, 0.7803922295570374, 0.9215686917304993),
+        )
+    };
+    assert_eq!(actual, expected);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
+    let env = load_achievement_ui_consumer();
+    env.state().borrow_mut().world.pets[0].custom_name = Some("Sprocket".into());
+    env.exec(FOREVER_PET_CARD).unwrap();
+    let pet_id = {
+        let mut state = env.state().borrow_mut();
+        let pet = &mut state.world.pets[0];
+        pet.species_id = 0;
+        pet.pet_id.clone()
+    };
+    env.exec(&format!(
+        "assert(select('#', C_PetJournal.GetPetInfoByPetID({pet_id:?})) == 7)"
+    ))
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_PET_CARD: &str = r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+        A_Admin.SetManualClock(100)
+        ToggleCollectionsJournal(2)
+        for _, row in ipairs({{39,'Mechanical Squirrel','Sprocket'}, {40,'Bombay','Bombay'}}) do
+            C_PetJournal.SetSearchFilter(row[2]); A_Admin.AdvanceTime(.4)
+            local id, species = C_PetJournal.GetPetInfoByIndex(1)
+            assert(species == row[1] and id)
+            PetJournal_ShowPetCardByID(id)
+            local card = PetJournalPetCard.PetInfo
+            assert(card.name:GetText() == row[3] and card.sourceText == '' and card.description == nil)
+            assert(card.subName:IsShown() == (row[2] ~= row[3]))
+            if card.subName:IsShown() then assert(card.subName:GetText() == row[2]) end
+            local button = PetJournal.ScrollBox:FindFrameByPredicate(function(_,data) return data.index==1 end)
+            assert(button and button.name:GetText() == row[3])
+            assert(select('#', C_PetJournal.GetPetInfoByIndex(1)) == 18)
+            GameTooltip:Hide(); card:GetScript('OnEnter')(card)
+            assert(not GameTooltip:IsShown(), 'empty source must not open portrait tooltip')
+            assert(select('#', C_PetJournal.GetPetInfoByPetID(id)) == 18, 'found pet tuple count: '..row[2])
+        end
+        assert(select('#', C_PetJournal.GetPetInfoByPetID('missing')) == 0)
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_retail_pet_card_preserves_item_text_and_flag_order() {
+    let env = load_achievement_ui_consumer();
+    env.exec(RETAIL_PET_CARD).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_PET_CARD: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+    A_Admin.SetManualClock(100)
+    ToggleCollectionsJournal(2)
+    local cases = {
+        {39, 4401, 'Mechanical Squirrel', 2671, 7937, true, false, 'Engineering'},
+        {40, 8485, 'Bombay Cat', 7385, 5556, true, false, 'Donni Anthania'},
+        {1266, 101771, 'Xu-Fu, Cub of Xuen', 71942, 49846, false, true, 'Tournament of Celestials'},
+    }
+    for _, row in ipairs(cases) do
+        local name, _, _, creature, source, description, _, _, tradable, unique, _, display, species = C_PetJournal.GetPetInfoByItemID(row[2])
+        assert(name==row[3] and species==row[1] and creature==row[4] and display==row[5])
+        assert(tradable==row[6] and unique==row[7] and source:find(row[8],1,true))
+        local _,_,_,_,_,_,_,_,speciesTrade,speciesUnique = C_PetJournal.GetPetInfoBySpeciesID(species)
+        assert(speciesTrade==tradable and speciesUnique==unique)
+        C_PetJournal.SetSearchFilter(name); A_Admin.AdvanceTime(.4)
+        local id = C_PetJournal.GetPetInfoByIndex(1)
+        PetJournal_ShowPetCardByID(id)
+        local card = PetJournalPetCard.PetInfo
+        assert(card.name:GetText()==name and card.sourceText==source and card.description:find(description,1,true))
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        card:GetScript('OnEnter')(card)
+        assert(GameTooltip:IsShown())
+        local notTrade, uniqueLine
+        for i=1,GameTooltip:NumLines() do
+            local text=GameTooltip:GetLeftLine(i):GetText()
+            if text==BATTLE_PET_NOT_TRADABLE then notTrade=i end
+            if text==ITEM_UNIQUE then uniqueLine=i end
+        end
+        assert((notTrade~=nil)==(not tradable) and (uniqueLine~=nil)==unique)
+        if uniqueLine and notTrade then assert(notTrade<uniqueLine) end
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_pet_card_owned_and_species_tradability() {
+    use wow_ui_sim::lua_api::state::PetJournalOwnedFlags;
+    let env = load_achievement_ui_consumer();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_Collections')); A_Admin.SetManualClock(100); ToggleCollectionsJournal(2)").unwrap();
+    for (species_flags, instance_flags, secondary, tradable, unique) in [
+        (2, 1 << 9, Some(39), false, false),
+        (2, 0, Some(39), true, false),
+        (66, 0, Some(40), false, true),
+        (2, 0, None, false, false),
+    ] {
+        let id = {
+            let mut sim = env.state().borrow_mut();
+            sim.world.pets.iter_mut().find(|pet| pet.species_id == 40).unwrap().journal_species_flags = Some(16);
+            let pet = &mut sim.world.pets[0];
+            pet.journal_species_flags = Some(species_flags);
+            pet.journal_owned_flags = Some(PetJournalOwnedFlags {instance_flags, secondary_species_id: secondary});
+            pet.pet_id.clone()
+        };
+        env.exec(&format!("local id, ownedTrade, unique = {id:?}, {tradable}, {unique}; {PET_TRADABILITY}")).unwrap();
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const PET_TRADABILITY: &str = r#"
+    PetJournal_ShowPetCardByID(id)
+    local card = PetJournalPetCard.PetInfo
+    assert(card.tradable == ownedTrade and card.unique == unique, 'owned card flags')
+    PetJournal_ShowPetCardBySpeciesID(39)
+    assert(card.tradable == true and card.unique == unique, 'unowned card flags')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_lfg_reward_hover_reads_supplied_encounters() {
+    use wow_ui_sim::lua_api::state::LfgProposalState;
+    let env = load_achievement_ui_consumer();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))").unwrap();
+    env.state().borrow_mut().lfg_active_proposal = Some(LfgProposalState {
+        category: 1,
+        dungeon_id: 2604,
+        encounters: supplied_reward_encounters(true),
+    });
+    for (killed, mask) in [(true, 4), (true, 8), (false, 0)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.lfg_proposal_encounters.insert(2604, supplied_reward_encounters(killed));
+            sim.lfg_encounter_masks.insert(2604, (mask, vec![4, 8]));
+        }
+        env.exec(&format!("local killed, mask={killed}, {mask}; {LFG_REWARD_HOVER}")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn supplied_reward_encounters(killed: bool) -> Vec<wow_ui_sim::lua_api::state::LfgProposalEncounter> {
+    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    vec![
+        LfgProposalEncounter { name: "Supplied Zulu".into(), killed },
+        LfgProposalEncounter { name: "Supplied Alpha".into(), killed: false },
+    ]
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_REWARD_HOVER: &str = r#"
+    local icon = CreateFrame('Frame', nil, UIParent)
+    icon.dungeonID = 2604
+    GameTooltip:Hide(); GameTooltip:ClearLines()
+    LFGRewardsFrameEncounterList_OnEnter(icon)
+    assert(GameTooltip:IsShown() == killed, 'reward hover visibility')
+    if killed then
+        assert(GameTooltip:NumLines() == 3, 'reward line count')
+        assert(GameTooltip:GetLeftLine(1):GetText() == format(ERR_LOOT_GONE, 1, 2))
+        for index, expected in ipairs({'Supplied Zulu', 'Supplied Alpha'}) do
+            local line = GameTooltip:GetLeftLine(index + 1)
+            assert(line:GetText() == expected, 'reward row order')
+            local color = index == 1 and RED_FONT_COLOR or NORMAL_FONT_COLOR
+            local r,g,b = line:GetTextColor()
+            assert(math.abs(r-color.r)<.01 and math.abs(g-color.g)<.01 and math.abs(b-color.b)<.01)
+        end
+    end
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(2604,1)
+    assert(name == 'Supplied Zulu' and texture == nil and dead == killed and flag == (mask == 4), 'first encounter tuple')
+    local name, texture, dead, flag = GetLFGDungeonEncounterInfo(2604,2)
+    assert(name == 'Supplied Alpha' and texture == nil and dead == false and flag == (mask == 8), 'second encounter tuple')
+    assert(select(4,GetLFGProposalEncounter(1)) == (mask==4))
+    assert(select(4,GetLFGProposalEncounter(2)) == (mask==8))
+    local a,b,c,d = GetLFGDungeonEncounterInfo(2604,3)
+    assert(select('#',GetLFGDungeonEncounterInfo(2604,3)) == 4 and a==nil and b==nil and c==nil and d==nil)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_listing_hover_shows_zero_and_positive_counts() {
+    let env = load_achievement_ui_consumer();
+    env.exec(FOREVER_LISTING_COUNTS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LISTING_COUNTS: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
+    local row=CreateFrame('Frame', 'Km75ListingRow', UIParent, 'LFGListingActivityRowTemplate')
+    local icon=row.InstanceLockWarningIcon
+    for _, counts in ipairs({{0,0},{2,4}}) do
+        icon.encountersCompleted,icon.encountersTotal=counts[1],counts[2]
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        icon:GetScript('OnEnter')(icon)
+        assert(GameTooltip:IsShown() and GameTooltip:NumLines()==1)
+        assert(GameTooltip:GetLeftLine(1):GetText()==format(BOSSES_KILLED,unpack(counts)))
+        icon:GetScript('OnLeave')(icon)
+        assert(not GameTooltip:IsShown())
+    end
+"#;

@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod history;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod transfer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use history::set_history;
@@ -25,8 +25,8 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("FetchCurrencyTransferTransactions", history::fetch),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("IsCurrencyTransferTransactionDataReady", history::ready),
-    // Forever CurrencyInfoDocumentation.lua:520–530.
-    #[cfg(feature = "client-wowforever")]
+    // Retail and Forever CurrencyInfoDocumentation.lua:520–530; local settlement INFERRED.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "RequestCurrencyFromAccountCharacter",
         transfer::request_transfer,
@@ -623,10 +623,46 @@ fn set_currency_filter(state: &mut LuaState) -> LuaResult<u32> {
 fn expand_currency_list(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let expanded = bool::from_stack(state, 2)?;
+    #[cfg(feature = "client-wowforever")]
+    let selection = read_token_frame_selection(state)?;
     borrow_state_mut(state)?
         .currency_list
         .set_header_expanded(index, expanded);
+    #[cfg(feature = "client-wowforever")]
+    if let Some((frame, row_key)) = selection {
+        sync_token_frame_selection(state, frame, row_key)?;
+    }
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_token_frame_selection(state: &mut LuaState) -> LuaResult<Option<(Val, i32)>> {
+    use crate::lua_api::methods::table_get_static;
+    let frame = table_get_static(state, Val::Table(state.global), "TokenFrame");
+    let Val::Num(index) = table_get_static(state, frame, "selectedID") else {
+        return Ok(None);
+    };
+    Ok(borrow_state(state)?
+        .currency_list
+        .displayed_entry(index as i32)
+        .filter(|(_, entry)| !entry.is_header)
+        .map(|(key, _)| (frame, key)))
+}
+
+// INFERRED (R88h248): rebase the Camelot panel's selection before its caller refreshes.
+#[cfg(feature = "client-wowforever")]
+fn sync_token_frame_selection(state: &mut LuaState, frame: Val, row_key: i32) -> LuaResult<()> {
+    let offset = borrow_state(state)?
+        .currency_list
+        .displayed_entries()
+        .iter()
+        .position(|(key, _)| *key == row_key);
+    let index = offset.map_or(Val::Nil, |offset| Val::Num((offset + 1) as f64));
+    table_set_static(state, frame, "selectedID", index);
+    if offset.is_none() {
+        table_set_static(state, frame, "selectedToken", Val::Nil);
+    }
+    Ok(())
 }
 
 fn c_currency_get_list_size(state: &mut LuaState) -> LuaResult<u32> {
@@ -731,7 +767,10 @@ fn write_modern_currency_list_fields(
         Val::Bool(display.is_type_unused),
     );
     #[cfg(feature = "client-retail")]
-    table_set_static(state, info, "discovered", Val::Bool(display.discovered));
+    {
+        table_set_static(state, info, "discovered", Val::Bool(display.discovered));
+        write_currency_transfer_fields(state, info, display);
+    }
     #[cfg(feature = "client-wowforever")]
     write_forever_currency_list_fields(state, info, entry, display);
     if entry.is_header {

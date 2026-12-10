@@ -157,7 +157,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::private_aura_sounds::register(lua.state_mut())?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::configuration_warnings::register_all(lua)?;
@@ -379,6 +379,14 @@ fn register_action_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::combat_verbs::register_all(lua)?;
     super::inventory_verbs::register_all(lua)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::real::item_dialogs::register(lua)?;
+    #[cfg(feature = "client-retail")]
+    rilua::LuaApiMut::register_function(
+        lua,
+        "FlyoutHasSpell",
+        crate::c_api::c_spell_book::flyout_has_spell,
+    )?;
     super::mail_verbs::register_all(lua)?;
     Ok(())
 }

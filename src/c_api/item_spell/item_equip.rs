@@ -1,5 +1,8 @@
 //! Owned-item state for Retail equip requests (WM44-B, WM57).
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod dialogs;
+
 use std::collections::HashMap;
 
 use crate::c_api::item_location::ItemSlot;
@@ -89,8 +92,10 @@ pub struct ItemEquipState {
     next_identity: u64,
     pub inputs: HashMap<u64, OwnedItemEquipInputs>,
     pub requests: Vec<EquipRequest>,
+    /// Owned identities submitted for conversion, independently of equip requests.
+    pub conversion_requests: Vec<u64>,
     pub pending_confirmation: Option<PendingEquip>,
-    pub confirmations: Vec<PendingEquip>,
+    pub confirmations: Vec<Option<PendingEquip>>,
     pub(crate) staged: Option<StagedEquip>,
     /// UI initialization enables pickup control (WM57 Q7).
     pub pickup_control_enabled: bool,
@@ -105,6 +110,7 @@ impl Default for ItemEquipState {
             next_identity: 0,
             inputs: HashMap::new(),
             requests: Vec::new(),
+            conversion_requests: Vec::new(),
             pending_confirmation: None,
             confirmations: Vec::new(),
             staged: None,
@@ -263,6 +269,17 @@ fn write_identity(sim: &mut SimState, slot: ItemSlot, id: u64) -> Option<()> {
         }
     }
     Some(())
+}
+
+// INFERRED: comparison descriptors must identify a particular owned copy.
+// This is a simulator token over the existing identity, not native GUID grammar.
+pub(crate) fn owned_tooltip_guid(identity: u64) -> String {
+    format!("Item-Owned-{identity}")
+}
+
+pub(crate) fn parse_owned_tooltip_guid(guid: &str) -> Option<u64> {
+    let identity = guid.strip_prefix("Item-Owned-")?.parse().ok()?;
+    (owned_tooltip_guid(identity) == guid).then_some(identity)
 }
 
 /// Resolve the current location of a simulator-owned identity.
@@ -513,9 +530,6 @@ fn confirmation_for_item(
     inputs: &OwnedItemEquipInputs,
     bonding: u8,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
-    if is_refundable(inputs) {
-        return Ok(Some(EquipConfirmation::Refundable));
-    }
     let tradeable = is_tradeable_bound_item(inputs);
     if bonding != 2 && !tradeable {
         return Ok(None);
@@ -555,6 +569,16 @@ fn confirmation_for_staged(
     sim: &SimState,
     staged: StagedEquip,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
+    let default_inputs = OwnedItemEquipInputs::default();
+    let inputs = sim
+        .item_equip
+        .inputs
+        .get(&staged.identity)
+        .unwrap_or(&default_inputs);
+    // A refundable owned instance does not need the template's bonding metadata.
+    if is_refundable(inputs) {
+        return Ok(Some(EquipConfirmation::Refundable));
+    }
     let bonding =
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
             sim.item_info(staged.item_id).map(|info| info.bonding)
@@ -564,12 +588,6 @@ fn confirmation_for_staged(
     let Some(bonding) = bonding else {
         return Ok(None);
     };
-    let default_inputs = OwnedItemEquipInputs::default();
-    let inputs = sim
-        .item_equip
-        .inputs
-        .get(&staged.identity)
-        .unwrap_or(&default_inputs);
     confirmation_for_item(inputs, bonding)
 }
 
@@ -579,21 +597,34 @@ fn publish_equip_confirmation(
     destination: Option<i32>,
     confirmation: EquipConfirmation,
 ) -> rilua::LuaResult<()> {
-    use crate::lua_api::methods::{call_function_state, table_get};
     use rilua::Val;
 
     let (token, location) = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         let token = sim.item_equip.confirmations.len();
-        sim.item_equip.confirmations.push(PendingEquip {
+        sim.item_equip.confirmations.push(Some(PendingEquip {
             identity: staged.identity,
             item_id: staged.item_id,
             source: staged.source.into(),
             destination,
             confirmation,
-        });
+        }));
         (token, find_identity_slot(&sim, staged.identity))
     };
+    let location = build_confirmation_location(state, location)?;
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        confirmation_event(confirmation),
+        &[Val::Num(token as f64), location],
+    )
+}
+
+fn build_confirmation_location(
+    state: &mut rilua::vm::state::LuaState,
+    location: Option<ItemSlot>,
+) -> rilua::LuaResult<rilua::Val> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    use rilua::Val;
     let factory = crate::c_api::global_val(state, "ItemLocation");
     let method = table_get(
         state,
@@ -612,18 +643,16 @@ fn publish_equip_confirmation(
         Some(ItemSlot::Equipment(slot)) => args.push(Val::Num(f64::from(slot))),
         None => {}
     }
-    let location = call_function_state(state, method, &args)?;
-    let event = match confirmation {
+    call_function_state(state, method, &args)
+}
+
+fn confirmation_event(confirmation: EquipConfirmation) -> &'static str {
+    match confirmation {
         EquipConfirmation::Bind => "EQUIP_BIND_CONFIRM",
         EquipConfirmation::Tradeable => "EQUIP_BIND_TRADEABLE_CONFIRM",
         EquipConfirmation::Refundable => "EQUIP_BIND_REFUNDABLE_CONFIRM",
         EquipConfirmation::AccountConversion => unreachable!("conversion has no token"),
-    };
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        event,
-        &[Val::Num(token as f64), location],
-    )
+    }
 }
 
 fn process_automatic(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {

@@ -60,6 +60,8 @@ struct Character {
     draft_items: [Option<MailDraftAttachment>; 12],
     draft_money: u64,
     draft_cod: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    canceled_mail_returns: Vec<MailDraftAttachment>,
 }
 
 fn deserialize_draft_items<'de, D: serde::Deserializer<'de>>(
@@ -129,6 +131,7 @@ impl Character {
             draft_items: sim.player.send_mail_items.clone(),
             draft_money: sim.player.send_mail_money,
             draft_cod: sim.player.send_mail_cod,
+            canceled_mail_returns: sim.player.canceled_mail_returns.clone(),
         }
     }
 
@@ -153,12 +156,17 @@ impl Character {
         sim.player.inbox = self.inbox;
         sim.player.refresh_pending_mail_senders();
         sim.player.next_mail_id = self.next_mail_id;
-        sim.player.send_mail_items = self.draft_items.map(|draft| {
-            draft.map(|mut draft| {
-                draft.item.owned_identity = None;
-                draft
-            })
-        });
+        sim.player.send_mail_items = self.draft_items;
+        sim.player.canceled_mail_returns = self.canceled_mail_returns;
+        for draft in sim
+            .player
+            .send_mail_items
+            .iter_mut()
+            .flatten()
+            .chain(&mut sim.player.canceled_mail_returns)
+        {
+            draft.item.owned_identity = None;
+        }
         sim.player.send_mail_money = self.draft_money;
         sim.player.send_mail_cod = self.draft_cod;
     }

@@ -63,7 +63,7 @@ fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
     super::globals::auras::expire_player_auras(state)?;
     super::globals::group_verbs::expire_ready_check(state)?;
     super::globals::real::totems::expire_totems(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::admin_encounter::expire_loot_rolls(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::runes::expire_runes(state)?;
@@ -141,7 +141,7 @@ fn dispatch_tick_handlers(
     super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
     timings.dispatch_handlers = started.elapsed();
     crate::c_api::duration_text_binding::tick(state, elapsed)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     crate::c_api::private_aura_sounds::playback::tick(state);
     let started = Instant::now();
     super::frame::methods::button_anchor_hierarchy::advance_animation_groups_state(state, elapsed)?;

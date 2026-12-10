@@ -24,8 +24,6 @@ C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
-C_ArtifactUI.CanApplyArtifactRelic # not-yet
-C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
@@ -56,7 +54,6 @@ C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -203,14 +200,9 @@ C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
-C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
-C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
-C_DateAndTime.AdjustTimeByMonths # not-yet
-C_DeathInfo.GetDeathReleasePosition # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.GetAllPortLocsForMap # not-yet
@@ -226,7 +218,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
-C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -397,8 +388,6 @@ C_Garrison.TargetSpellHasFollowerReroll # not-yet
 C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
-C_GuildInfo.GetGuildRankOrder # not-yet
-C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
@@ -501,21 +490,9 @@ C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
-C_Mail.GetCraftingOrderMailInfo # not-yet
-C_MajorFactions.IsWeeklyRenownCapped # not-yet
-C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.SetMinimapInsetInfo # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
-C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
-C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
-C_PartyInfo.GetMinItemLevel # not-yet
-C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
-C_PetJournal.ClearSearchFilter # not-yet
-C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
@@ -538,10 +515,7 @@ C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
 C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_ProfSpecs.CanRefundPath # not-yet
-C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
@@ -554,10 +528,7 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
 C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
@@ -672,8 +643,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetCategoryCollectedCount # not-yet
-C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
@@ -733,7 +702,6 @@ CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
-CancelPendingEquip # not-yet
 CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -744,7 +712,6 @@ ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
-ClearPendingBindConversionItem # not-yet
 ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
@@ -755,11 +722,9 @@ ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
-ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
 CreateNewRaidProfile # not-yet
-DeclineChannelInvite # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
@@ -769,11 +734,9 @@ DoMasterLootRoll # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
-EquipPendingItem # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 ExpandWarGameHeader # not-yet
 FlipCameraYaw # intentionally-unsupported: 3D camera/model
-FlyoutHasSpell # not-yet
 ForfeitDuel # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
@@ -791,8 +754,6 @@ GMSurveyCommentSubmit # not-yet
 GMSurveyNumAnswers # not-yet
 GMSurveyQuestion # not-yet
 GMSurveySubmit # not-yet
-GetAchievementNumRewards # not-yet
-GetAchievementReward # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
@@ -821,7 +782,6 @@ GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
-GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
@@ -880,7 +840,6 @@ GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
-GetQuestLogChoiceInfoLootType # not-yet
 GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
@@ -948,12 +907,10 @@ IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsGraphicsSettingValueSupported # not-yet
 IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
-IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
@@ -987,7 +944,6 @@ Kiosk.StartSession # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LoadURLIndex # not-yet
 LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
@@ -1007,7 +963,6 @@ PitchDownStop # intentionally-unsupported: 3D camera/model
 PitchUpStart # intentionally-unsupported: 3D camera/model
 PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
-PortGraveyard # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
@@ -1022,7 +977,6 @@ RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 ReplaceGuildMaster # not-yet
 ReportBug # not-yet
-ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
@@ -1044,7 +998,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SelectedRealmName # not-yet
-SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
@@ -1074,9 +1027,7 @@ SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
-SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
-SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
 SortBGList # not-yet
 SortGuildRoster # not-yet
@@ -1112,15 +1063,12 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleSelfHighlight # not-yet
 ToggleTris # not-yet
-ToggleWindowed # not-yet
 TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitHasRelicSlot # not-yet
-UnitInAnyGroup # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet

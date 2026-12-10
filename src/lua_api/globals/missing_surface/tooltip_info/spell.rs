@@ -316,6 +316,37 @@ pub(super) fn tooltip_for_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
     tooltip_for_spell_options(state, spell_id, false, false)
 }
 
+pub(super) fn tooltip_for_trait_rank(
+    state: &mut LuaState,
+    spell_id: u32,
+    description: Option<&str>,
+) -> Val {
+    let Some(description) = description else {
+        return tooltip_for_spell_id(state, spell_id);
+    };
+    let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
+    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
+        return tooltip;
+    };
+    let saved_top = state.top;
+    state.push(tooltip);
+    stamp_data_instance(state, tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    push_spell_name_line(state, lines, 1, spell.name);
+    push_tooltip_line(
+        state,
+        lines,
+        2,
+        LINE_TYPE_SPELL_DESCRIPTION,
+        description,
+        None,
+        true,
+    );
+    set_spell_tooltip_width_hint(state, tooltip);
+    state.top = saved_top;
+    tooltip
+}
+
 pub(super) fn tooltip_for_spell_options(
     state: &mut LuaState,
     spell_id: u32,
@@ -384,9 +415,25 @@ pub(super) fn tooltip_for_unit_aura(
         push_spell_name_line(state, lines, index, &text);
         index += 1;
     }
-    push_spell_description_line(state, lines, index, aura.spell_id as u32);
+    push_aura_description_line(state, lines, index, aura.spell_id as u32);
     state.top = saved_top;
     tooltip
+}
+
+fn push_aura_description_line(state: &mut LuaState, lines: Val, index: i64, spell_id: u32) {
+    let description = match borrow_state(state) {
+        Ok(sim) => crate::spell_description_resolver::resolve_aura_description(&sim, spell_id),
+        Err(_) => "No description available.".to_string(),
+    };
+    push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_SPELL_DESCRIPTION,
+        &description,
+        None,
+        true,
+    );
 }
 
 // R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.
@@ -582,7 +629,7 @@ fn build_mount_tooltip(state: &mut LuaState, spell_id: u32, mount_name: &str) ->
     push_tooltip_line(
         state,
         lines,
-        3,
+        2,
         LINE_TYPE_SPELL_DESCRIPTION,
         "Summons this mount.",
         None,

@@ -14,8 +14,10 @@ pub(crate) mod c_behavioral_messaging;
 pub(crate) mod c_black_market;
 #[cfg(feature = "client-retail")]
 pub mod c_cinematic_list;
+pub(crate) mod c_class_color;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
+pub(crate) mod c_encounter_journal_loot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
 #[cfg(feature = "client-retail")]
@@ -25,7 +27,7 @@ pub mod c_gossip_dialog;
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_lore_text;
 pub(crate) mod c_mail;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -755,7 +757,7 @@ pub mod permanent_shims;
 pub mod private_aura_anchors;
 pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod private_aura_sounds;
 pub(crate) mod ptr_edit_mode_enums;
 pub(crate) mod seconds_formatter;
@@ -868,7 +870,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     register_observation_query_tables(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_lore_text::register(state)?;
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
@@ -1049,3 +1051,5 @@ mod pet_battle_runtime_queries;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod pet_battle_type_chart;
+
+pub(crate) mod lfg_proposal_catalog;

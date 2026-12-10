@@ -10,6 +10,7 @@ pub(crate) use allied_races::supports_model_scene;
 pub use allied_races::{default_allied_races, default_model_scenes};
 pub use empower::EmpowerTiming;
 
+use crate::c_api::c_major_factions::FactionFontColor;
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use std::collections::{HashMap, HashSet};
 
@@ -47,6 +48,26 @@ pub struct TargetInfo {
     /// 1-8: 1=Hostile, 4=Neutral, 5=Friendly (relative to player).
     pub reaction: i32,
     pub interaction: UnitInteraction,
+}
+
+/// Host observation of a resolved world object for Retail nearest targeting.
+#[cfg(feature = "client-retail")]
+pub struct NearestTargetUnit {
+    pub unit: TargetInfo,
+    pub position: [f32; 3],
+    pub creature_type_flags: u32,
+    /// Released-spirit observation, independent of the unit's supplied health.
+    pub is_ghost: bool,
+    pub feigning_death: bool,
+    pub can_attack: bool,
+    pub can_assist: bool,
+}
+
+/// Raw world coordinates and candidates in observed enumeration order.
+#[cfg(feature = "client-retail")]
+pub struct NearestTargetWorld {
+    pub origin: [f32; 3],
+    pub candidates: Vec<NearestTargetUnit>,
 }
 
 /// A simulated party member.
@@ -827,7 +848,6 @@ struct MajorFactionRow {
     name: &'static str,
     expansion_filter: i32,
     texture_kit: &'static str,
-    faction_font_color: (f32, f32, f32),
 }
 
 impl MajorFactionRow {
@@ -846,7 +866,7 @@ impl MajorFactionRow {
             celebration_sound_kit: 0,
             renown_fanfare_sound_kit_id: 0,
             texture_kit: self.texture_kit.to_string(),
-            faction_font_color: self.faction_font_color,
+            faction_font_color: default_faction_font_color(self.faction_id),
             // INFERRED: no imported description/highlight/bounty/toast metadata.
             // Optional companion/effect IDs remain absent until the host seeds them.
             ..Default::default()
@@ -855,33 +875,45 @@ impl MajorFactionRow {
 }
 
 fn default_major_faction_rows() -> Vec<MajorFactionRow> {
-    vec![
-        (2710, "Silvermoon Court", 11, "light", (1.00, 0.82, 0.36)),
-        (2696, "Amani Tribe", 11, "sky", (0.50, 0.82, 0.36)),
-        (2704, "Hara'ti", 11, "root", (0.86, 0.52, 0.35)),
-        (2699, "The Singularity", 11, "origin", (0.56, 0.58, 1.00)),
-        (2590, "Council of Dornogal", 10, "storm", (0.96, 0.78, 0.40)),
-        (2570, "Hallowfall Arathi", 10, "flame", (0.99, 0.91, 0.62)),
-        (
-            2594,
-            "The Assembly of the Deeps",
-            10,
-            "candle",
-            (0.51, 0.78, 0.55),
-        ),
-        (2600, "The Severed Threads", 10, "web", (0.45, 0.78, 0.86)),
+    [
+        (2710, "Silvermoon Court", 11, "light"),
+        (2696, "Amani Tribe", 11, "sky"),
+        (2704, "Hara'ti", 11, "root"),
+        (2699, "The Singularity", 11, "origin"),
+        (2590, "Council of Dornogal", 10, "storm"),
+        (2570, "Hallowfall Arathi", 10, "flame"),
+        (2594, "The Assembly of the Deeps", 10, "candle"),
+        (2600, "The Severed Threads", 10, "web"),
     ]
     .into_iter()
     .map(
-        |(faction_id, name, expansion_filter, texture_kit, faction_font_color)| MajorFactionRow {
+        |(faction_id, name, expansion_filter, texture_kit)| MajorFactionRow {
             faction_id,
             name,
             expansion_filter,
             texture_kit,
-            faction_font_color,
         },
     )
     .collect()
+}
+
+fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
+    // UNKNOWN: Forever display-to-color mapping; do not borrow Retail rows.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return None;
+    }
+    const ROWS: &str =
+        include_str!("../../data/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv");
+    ROWS.lines().skip(1).find_map(|row| {
+        let mut fields = row.split('\t');
+        let id = fields.next()?.parse::<i64>().ok()?;
+        if id != faction_id {
+            return None;
+        }
+        let base_tag = fields.nth(1)?.to_owned();
+        let argb = fields.next()?.parse().ok()?;
+        Some(FactionFontColor { base_tag, argb })
+    })
 }
 
 /// Default Renown level table: levels 1..=20 per faction. The mixin uses the

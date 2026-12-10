@@ -53,7 +53,7 @@ fn sample_faction(faction_id: i64) -> MajorFactionData {
         celebration_sound_kit: 12345,
         renown_fanfare_sound_kit_id: 67890,
         texture_kit: "majorfactions_dreamwardens".to_string(),
-        faction_font_color: (1.0, 1.0, 1.0),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "WHITE_FONT_COLOR".into(), argb: 0xffffffff }),
         ..Default::default()
     }
 }
@@ -438,4 +438,207 @@ fn is_account_wide_reputation_reads_supplied_rows() {
     let flags: (bool, bool, bool) = env.eval(ACCOUNT_WIDE_ROWS_LUA).unwrap();
     assert!(!before);
     assert_eq!(flags, (true, false, false));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_major_faction_toasts_respect_hide_flag() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    for hide in [true, false] {
+        let mut row = sample_faction(2507);
+        row.hide_renown_level_up_toast = hide;
+        env.state().borrow_mut().major_factions.insert(2507, row);
+        env.exec(if hide { HIDDEN_TOASTS } else { VISIBLE_TOASTS })
+            .unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+const HIDDEN_TOASTS: &str = r#"
+    A_Admin.SetManualClock(100)
+    assert(TopBannerManager_IsIdle())
+    MajorFactionUnlockToast:PlayMajorFactionUnlockToast(2507)
+    assert(TopBannerManager_IsIdle(), 'hidden unlock banner')
+    MajorFactionsRenownToast:OnEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED',2507,3,2)
+    A_Admin.AdvanceTime(1.1)
+    assert(TopBannerManager_IsIdle(), 'hidden level banner')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const VISIBLE_TOASTS: &str = r#"
+    MajorFactionUnlockToast:PlayMajorFactionUnlockToast(2507)
+    assert(TopBannerMgr.currentBanner.frame == MajorFactionUnlockToast)
+    MajorFactionUnlockToast:StopBanner()
+    assert(TopBannerManager_IsIdle())
+    MajorFactionsRenownToast:OnEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED',2507,3,2)
+    A_Admin.AdvanceTime(1.1)
+    assert(TopBannerMgr.currentBanner.frame == MajorFactionsRenownToast)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn toast_reward(
+    id: i64,
+    order: i32,
+    icon: i64,
+    text: &str,
+    collected: Option<bool>,
+) -> wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
+    wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
+        renown_reward_id: id,
+        ui_order: order,
+        is_account_unlock: false,
+        item_id: None,
+        spell_id: None,
+        mount_id: None,
+        transmog_id: None,
+        transmog_set_id: None,
+        title_mask_id: None,
+        transmog_illusion_source_id: None,
+        icon: Some(icon),
+        name: Some(text.into()),
+        description: Some(text.into()),
+        toast_description: Some(text.into()),
+        reward_type: None,
+        is_collected: collected,
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_renown_toast_preserves_reward_order() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    let first = toast_reward(1641, 1, 7506241, "House Decor Available", Some(false));
+    let second = toast_reward(1784, 0, 1394947, "Amani Spoils Unlocked", None);
+    for (rows, expected) in [
+        (
+            vec![first.clone(), second.clone()],
+            "House Decor Available|nAmani Spoils Unlocked",
+        ),
+        (
+            vec![second, first],
+            "Amani Spoils Unlocked|nHouse Decor Available",
+        ),
+    ] {
+        let icon = rows[0].icon.unwrap();
+        env.state()
+            .borrow_mut()
+            .major_faction_renown_rewards
+            .insert((2696, 3), rows);
+        env.exec(&format!("MajorFactionsRenownToast:SetupRewardVisuals(2696,3); assert(MajorFactionsRenownToast.RewardIcon:GetTexture()=={icon}); assert(MajorFactionsRenownToast.RewardDescription:GetText()=={expected:?})")).unwrap();
+    }
+    env.exec("local rows = C_MajorFactions.GetRenownRewardsForLevel(2696,3); assert(rows[1].isCollected == nil and rows[2].isCollected == false)").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_journey_reward_cards_use_array_level_and_collection_state() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_EncounterJournal"],
+        &[],
+        |env, _| {
+            let first = toast_reward(1641, 1, 7506241, "House Decor Available", Some(false));
+            let second = toast_reward(1784, 0, 1394947, "Amani Spoils Unlocked", None);
+            {
+                let mut sim = env.state().borrow_mut();
+                sim.major_factions.insert(2507, sample_faction(2507));
+                sim.major_faction_renown_levels
+                    .insert(2507, sample_renown_levels(2507));
+                sim.major_faction_renown_rewards
+                    .insert((2507, 2), vec![first, second]);
+            }
+            env.exec(JOURNEY_REWARD_CARDS).unwrap();
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+const JOURNEY_REWARD_CARDS: &str = r#"
+    ToggleEncounterJournal()
+    local progress = EncounterJournal.JourneysFrame.JourneyProgress
+    progress.majorFactionData = C_MajorFactions.GetMajorFactionData(2507)
+    progress.actualLevel = 7
+    progress:SetupRewardTrack()
+    assert(progress.renownLevelsInfo[2].level == 5)
+    assert(#progress.renownLevelsInfo[2].rewardInfo == 2)
+    progress.rewardPool:ReleaseAll()
+    progress:SetRewards(2)
+    local cards = {}
+    for card in progress.rewardPool:EnumerateActive() do
+        cards[card.RewardCardName:GetText()] = card.RewardCardBGGlow:IsShown()
+    end
+    assert(cards['House Decor Available'] == true)
+    assert(cards['Amani Spoils Unlocked'] == false)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_major_faction_unlock_toast_distinguishes_missing_color() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    let mut absent = sample_faction(2507);
+    absent.faction_font_color = None;
+    let zero = sample_faction_with_color(2511, 0);
+    let color = sample_faction_with_color(2510, 0x12345678);
+    env.state().borrow_mut().major_factions.extend([(2507, absent), (2511, zero), (2510, color)]);
+    env.exec(FACTION_COLOR_TOASTS).unwrap();
+    let actual: (f64, f64, f64, f64) = env.eval("return C_MajorFactions.GetMajorFactionData(2510).factionFontColor.color:GetRGBA()").unwrap();
+    let normalize = |byte: u8| {
+        let value = f32::from(byte);
+        f64::from(if cfg!(feature = "client-wowforever") {value / 255.0} else { value * (1.0_f32 / 255.0) })
+    };
+    assert_eq!(actual, (normalize(0x34), normalize(0x56), normalize(0x78), normalize(0x12)));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn sample_faction_with_color(id: i64, argb: u32) -> MajorFactionData {
+    let mut row = sample_faction(id);
+    row.faction_font_color = Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor {
+        base_tag: format!("Fixture-{id}"),
+        argb,
+    });
+    row
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const FACTION_COLOR_TOASTS: &str = r#"
+    local unlock, renown = MajorFactionUnlockToast, MajorFactionsRenownToast
+    local function check(rgb, expected)
+        for i=1,3 do assert(math.abs(rgb[i]-expected[i])<1e-6, 'wrong toast color') end
+    end
+    local highlight = {HIGHLIGHT_FONT_COLOR:GetRGB()}
+    for _, row in ipairs({{2507,highlight}, {2511,{0,0,0}}, {2510,{52/255,86/255,120/255}}}) do
+        local id, expected = row[1], row[2]
+        unlock:PlayMajorFactionUnlockToast(id)
+        check({unlock.FactionName:GetTextColor()}, expected)
+        unlock:StopBanner()
+        local faction = C_MajorFactions.GetMajorFactionData(id)
+        renown:ShowRenownLevelUpToast(faction, 3)
+        check({renown.RenownLabel:GetTextColor()}, expected)
+        renown:StopBanner()
+        if id==2507 then
+            assert(faction.factionFontColor==nil, 'absent color is not a black color export')
+        else
+            assert(faction.factionFontColor.baseTag=='Fixture-'..id)
+            if id==2511 then
+                local r,g,b,a=faction.factionFontColor.color:GetRGBA()
+                assert(r==0 and g==0 and b==0 and a==0, 'zero packed color is present')
+            end
+        end
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_journeys_progress_bar_has_no_absent_color_fallback() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_EncounterJournal"], &[], |env, _| {
+            let mut absent = sample_faction(2507);
+            absent.faction_font_color = None;
+            let zero = sample_faction_with_color(2511,0);
+            let color = sample_faction_with_color(2510,0x12345678);
+            env.state().borrow_mut().major_factions.extend([(2507,absent),(2511,zero),(2510,color)]);
+            env.exec("ToggleEncounterJournal(); bar = EncounterJournal.JourneysFrame.JourneyOverview.OverviewProgressBar; assert(C_Texture.GetAtlasInfo('ui-journeys-renown-radial-fill')); bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2511)); bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2510))").unwrap();
+            let err = env.exec("bar:RefreshBar(C_MajorFactions.GetMajorFactionData(2507))").expect_err("stock bar has no fallback");
+            assert!(err.to_string().contains("factionFontColor"), "{err}");
+        },
+    );
 }

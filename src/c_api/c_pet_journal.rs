@@ -27,6 +27,12 @@ pub(crate) mod mutations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod summon;
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn activate_owned_pet(state: &mut LuaState, guid: String) -> LuaResult<bool> {
+    // INFERRED R88h231: a placed action activates the owned GUID; repeat policy is unknown.
+    summon::request_owned_pet(state, guid, false)
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
@@ -41,16 +47,32 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
+    register_forever_journal(state, namespace)?;
+    summon::register(state, namespace)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_journal(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     mutations::register_ownership_filters(state, namespace)?;
-    #[cfg(feature = "client-wowforever")]
+    // Forever PetJournalInfoDocumentation.lua:15–17,219–225.
+    table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
+    table_set_rust_fn_static(state, namespace, "ClearSearchFilter", clear_search_filter)?;
     table_set_rust_fn_static(
         state,
         namespace,
         "GetBattlePetLink",
         forever_battle_pet_link,
     )?;
-    summon::register(state, namespace)?;
-    Ok(())
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNonBattlePetLinkByIndex",
+        companion_link_at_index,
+    )
 }
 
 #[cfg(feature = "client-retail")]
@@ -63,8 +85,11 @@ fn register_retail_journal(
     for (name, producer) in [
         ("PetCanBeReleased", pet_can_be_released as rilua::RustFn),
         ("GetSearchFilter", search_filter),
+        // PetJournalInfoDocumentation.lua:15.
+        ("ClearSearchFilter", clear_search_filter),
         ("GetOwnedBattlePetString", owned_pet_string),
         ("GetBattlePetLink", retail_battle_pet_link),
+        ("GetNonBattlePetLinkByIndex", companion_link_at_index),
     ] {
         table_set_rust_fn_static(state, namespace, name, producer)?;
     }
@@ -106,7 +131,15 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let term = val_to_string(state, value)
         .ok_or_else(|| rilua::runtime_error("SetSearchFilter: expected a search string"))?;
-    let search = CollectionNameSearch::new(&term);
+    apply_search_filter(state, CollectionNameSearch::new(&term))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn clear_search_filter(state: &mut LuaState) -> LuaResult<u32> {
+    apply_search_filter(state, CollectionNameSearch::default())
+}
+
+fn apply_search_filter(state: &mut LuaState, search: CollectionNameSearch) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         if sim.pet_journal_search == search {
@@ -119,7 +152,7 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // PetJournalInfoDocumentation.lua:219–225; the housing editor caches and restores the text.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let term = borrow_state(state)?.pet_journal_search.term().to_owned();
     let value = create_string(state, &term);
@@ -312,6 +345,61 @@ pub(crate) fn find_pet_by_species_id(state: &LuaState, species_id: u32) -> Optio
         .cloned()
 }
 
+// VERIFIED (native handoff 1062bb1f): the primary species and the owned instance take distinct
+// tradability paths. Missing raw flags retain the prior scenario projection.
+const SPECIES_NOT_TRADABLE: u32 = 1 << 4;
+const SPECIES_UNIQUE: u32 = 1 << 6;
+const INSTANCE_NOT_TRADABLE: u32 = (1 << 2) | (1 << 3) | (1 << 9) | (1 << 10);
+
+fn species_trade_flags(
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+) -> (bool, bool) {
+    match pet.journal_species_flags {
+        Some(flags) => (
+            flags & SPECIES_NOT_TRADABLE == 0,
+            flags & SPECIES_UNIQUE != 0,
+        ),
+        None => metadata.map_or((false, false), |row| (row.tradeable, row.unique)),
+    }
+}
+
+fn owned_tradeable(state: &LuaState, pet: &PetData) -> bool {
+    let (flags, species_id) = pet
+        .journal_owned_flags
+        .as_ref()
+        .map_or((0, Some(pet.species_id)), |row| {
+            (row.instance_flags, row.secondary_species_id)
+        });
+    if flags & INSTANCE_NOT_TRADABLE != 0 {
+        return false;
+    }
+    let Some(secondary) = species_id.and_then(|id| find_pet_by_species_id(state, id)) else {
+        return false;
+    };
+    let metadata = crate::c_api::c_pet_item::species_metadata(secondary.species_id);
+    species_trade_flags(&secondary, metadata).0
+}
+
+pub(crate) fn journal_trade_flags(
+    state: &LuaState,
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+    owned: bool,
+) -> (bool, bool) {
+    let (primary_tradeable, unique) = species_trade_flags(pet, metadata);
+    if owned
+        && cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ))
+    {
+        (owned_tradeable(state, pet), unique)
+    } else {
+        (primary_tradeable, unique)
+    }
+}
+
 /// `PetJournalPetInfo` for one pet. Species queries leave the owned-pet
 /// fields (customName, petLevel, xp, maxXP, isFavorite, isWild) nil.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -484,6 +572,56 @@ fn encode_retail_battle_pet_link(pet: &PetData) -> String {
     )
 }
 
+// Retail and Forever PetJournalInfoDocumentation.lua:61. VERIFIED R88h239 (Forever): the index selects a species; no pet stats or nickname
+// are part of the native nonbattlepet link. The catalog supplies its caption.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn companion_link_at_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)?;
+    let row = {
+        let sim = borrow_state(state)?;
+        index
+            .checked_sub(1)
+            .and_then(|slot| displayed_pets(&sim).nth(slot as usize))
+            .map(|pet| (pet.species_id, pet.name.clone()))
+    };
+    let link = row.map_or_else(String::new, |(species, name)| {
+        let [a, r, g, b] = normal_font_argb(state);
+        format!("|c{a:02x}{r:02x}{g:02x}{b:02x}|Hnonbattlepet:{species}|h[{name}]|h|r")
+    });
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn normal_font_argb(state: &mut LuaState) -> [u8; 4] {
+    // INFERRED: the Retail companion caption uses the published normal text color.
+    let Some((r, g, b, a)) =
+        crate::lua_api::global_colors::global_color_rgba(state, "NORMAL_FONT_COLOR")
+    else {
+        return 0xffff00ff_u32.to_be_bytes();
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn normal_font_argb(state: &LuaState) -> [u8; 4] {
+    // VERIFIED R88h239: native missing named-color value is opaque magenta.
+    const MISSING_NAMED_COLOR: [u8; 4] = 0xffff00ff_u32.to_be_bytes();
+    let Ok(sim) = borrow_state(state) else {
+        return MISSING_NAMED_COLOR;
+    };
+    let Some([r, g, b, a]) = sim.supplied_ui_colors.as_ref().and_then(|colors| {
+        colors
+            .iter()
+            .find(|(tag, _)| tag == "NORMAL_FONT_COLOR")
+            .map(|(_, rgba)| *rgba)
+    }) else {
+        return MISSING_NAMED_COLOR;
+    };
+    [a, r, g, b].map(|channel| (channel * 255.0).round() as u8)
+}
+
 // INFERRED: preserve Forever's own companion hyperlink projection.
 #[cfg(feature = "client-wowforever")]
 fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
@@ -492,13 +630,18 @@ fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let (health, power, speed, rarity) = pet_stats(&pet);
-    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
-    let link = format!(
-        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
-        pet.species_id, pet.level
-    );
+    let link = encode_forever_companion_link(&pet);
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn encode_forever_companion_link(pet: &PetData) -> String {
+    let (health, power, speed, rarity) = pet_stats(pet);
+    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
+    format!(
+        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
+        pet.species_id, pet.level
+    )
 }

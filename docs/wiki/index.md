@@ -1,6 +1,63 @@
+## [2026-12-09] implementation | Retail owned-item and action tooltips
+
+[Audit 52 original consumers](investigations/retail-visible-ui-audit52.md) record the owned-identity footprint and native evidence limits.
+
+## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
+
+[Audit 50 producer boundaries](investigations/retail-visible-ui-audit50.md) separate saved instances, set selectors, loot categories and claim refusal feedback.
+
+## [2026-12-09] implementation | Forever audit 49
+
+[Original consumer routes and native limits](investigations/forever-visible-ui-audit49.md) cover Edit Mode, bank cooldowns, mirror timers, collection links, and offer currency.
+## [2026-12-09] implementation | Forever gamepad, item confirmations, and score links
+
+[Forever consumer routes](investigations/consumer-selection-and-red-proof.md#forever-gamepad-item-confirmations-and-score-links) record selected gamepad actions, item confirmations, score links, and the R88h245 evidence boundary.
+
+## [2026-12-09] implementation | Retail Mount Journal chat links
+
+[Original mount chat routes](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) distinguish the selected display, the later replacement, and the spell caption.
+
+## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
+
+[R88h233 dispatch and visibility](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) separates direct setter work, the scheduled update and other drain paths.
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+[Audit 49 producer boundaries](investigations/retail-visible-ui-audit49.md) record the selected chat consumers and R88h242 evidence limits.
+
+## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#retail-equip-prompts-choice-rewards-and-graphics-presets) record popup reuse and the R88h224/R88h240 evidence limits.
+## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
+
+[Audit 48 producer boundaries](investigations/retail-visible-ui-audit48.md) distinguish original input paths, simulator settlement, and native evidence limits.
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh) distinguish pet cursor projection, possession tooltip identity, and host state notifications.
+
+## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
+
+[Audit 47 producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md) distinguish macro execution, repair, keystone links and merchant checkout.
+
+## [2026-12-09] implementation | Forever mail, currency, and unit-frame refresh
+
+[Audit 50 original consumers](investigations/forever-visible-ui-audit50.md) identifies the producer transitions and R88h248 evidence limits.
+
+## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
+
+[Original consumer routes](investigations/consumer-selection-and-red-proof.md#glue-creation-reset-and-retail-spatial-targeting) distinguish prepared reset inputs, fresh candidate ranking, and saved traversal.
+## [2026-12-08] implementation | Retail display, social and local action consumers
+
+[Selected Retail paths](investigations/consumer-selection-and-red-proof.md#retail-display-social-and-local-action-consumers) record the Game load routes and the R88h232 evidence limits.
+## [2026-12-08] implementation | Forever Black Market, repair, and bindings
+
+[Original Forever consumer routes](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings) record the selection and the limits of R88h222, R88h228, and R88h230.
+
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 
 [Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-vehicle-walk-and-hostile-player-bindings) record the selected Game bindings and R88h229 evidence limits.
+## [2026-12-08] implementation | Retail companion, auction, and flight feedback
+
+[Audit 46 producer boundaries](investigations/retail-companion-auction-flight-feedback.md) distinguish verified original consumers from inferred native outcomes.
 
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
@@ -73,6 +130,10 @@
 ## [2026-12-06] implementation | Forever island, Sanctum and spell observations
 
 [Original selected consumers](investigations/consumer-selection-and-red-proof.md#forever-island-sanctum-and-spell-presentation-models) record the local producer boundaries and native limits.
+
+## [2026-12-09] implementation | Forever watched reputation, loot, portraits, recap and totems
+
+[Forever audit 47 producer boundaries](investigations/forever-reputation-loot-party-recap.md) cover original HUD, roll, portrait, recap and totem routes.
 
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
@@ -326,7 +387,7 @@ INFERRED: [minimap view radius](../specs/minimap-filter-default.md#supplied-view
 
 ## [2026-11-23] implementation | EditBox host-boundary notifications and currency transfer queries
 
-Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **INFERRED (R88et-c):** text-change handlers drain after the outermost Lua call returns, separately from cursor layout. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
+Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **VERIFIED (simulator):** text-change handlers can drain at host return separately from cursor layout. R88h233 leaves that native timing UNKNOWN. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
 
 ## [2026-11-23] implementation | Script bucket throttle
 
@@ -5547,3 +5608,7 @@ and choice-order boundaries. See the [spec](../specs/character-creation-submit.m
 ## [2026-11-17] system | Retail StoreSecure VAS
 
 The [VAS system page](systems/store-secure-vas.md) records the empty-default Retail VAS model, typed request state, response ordering, and original StoreUI/GlueXML call sites. **VERIFIED (R88al and tests):** `GetBnetTransferInfo` has a two-value result contract and reaches the original transfer purchase consumer. **UNKNOWN:** the initial native snapshot and context-dependent secret marking.
+
+## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
+
+[Selected original consumers](investigations/consumer-selection-and-red-proof.md#pet-journal-lfg-reward-hover-and-adventure-map-inset-inputs) separate species and instance flags, encounter masks and inset descriptors.

@@ -97,7 +97,8 @@ fn pickup_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1) else {
         return Ok(0);
     };
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return transfer_pet_action(state, slot);
     }
     let packed_action = borrow_state(state)?
@@ -207,10 +208,15 @@ fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
+    execute_macro_text(state, &text)?;
+    Ok(0)
+}
+
+pub(crate) fn execute_macro_text(state: &mut LuaState, text: &str) -> LuaResult<()> {
     for line in text.lines() {
         run_macro_text_line(state, line)?;
     }
-    Ok(0)
+    Ok(())
 }
 
 fn run_macro_text_line(state: &mut LuaState, line: &str) -> LuaResult<()> {

@@ -314,16 +314,31 @@ fn get_inbox_text_nil_for_invalid() {
 #[test]
 fn get_inbox_invoice_info_returns_nil() {
     let env = env();
-    let result: String = env
+    let result: i32 = env
         .eval(
             r#"
             A_Admin.AddMail("AH", "Sold", "Your item sold")
-            local r = GetInboxInvoiceInfo(1)
-            return r == nil and "nil" or "not_nil"
+            local function check(...)
+                local kind, name, player, bid, buyout, deposit, consignment = ...
+                assert(kind == nil and name == nil and player == nil)
+                local count = select('#', ...)
+                if count == 7 then
+                    assert(bid == 0 and buyout == 0 and deposit == 0 and consignment == 0)
+                end
+                return count
+            end
+            return check(GetInboxInvoiceInfo(1))
             "#,
         )
         .unwrap();
-    assert_eq!(result, "nil", "Invoice info stub should return nil");
+    assert_eq!(
+        result,
+        if cfg!(feature = "client-retail") {
+            7
+        } else {
+            0
+        }
+    );
 }
 
 #[test]

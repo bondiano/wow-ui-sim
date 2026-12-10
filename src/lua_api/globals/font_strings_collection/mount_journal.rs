@@ -159,6 +159,13 @@ fn mount_get_info_extra_by_id(state: &mut LuaState) -> LuaResult<u32> {
             .find(|m| m.mount_id == mount_id)
             .map(|m| (m.mount_type as f64, m.source_text.clone()))
     };
+    push_mount_extra(state, info)
+}
+
+pub(crate) fn push_mount_extra(
+    state: &mut LuaState,
+    info: Option<(f64, String)>,
+) -> LuaResult<u32> {
     let Some((mount_type, source_text)) = info else {
         return Ok(0);
     };
@@ -181,6 +188,11 @@ fn register_mount_info(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetDisplayedMountInfo", mount_get_displayed_info)?
         .set_function("GetMountInfoByID", mount_get_info_by_id)?
         .set_function("GetMountInfoExtraByID", mount_get_info_extra_by_id)?;
+    #[cfg(feature = "client-retail")]
+    let tb = tb.set_function(
+        "GetDisplayedMountInfoExtra",
+        crate::c_api::c_mount_spell_lookup::displayed_mount_extra,
+    )?;
     crate::c_api::journal_collected::register_has_displayable_mount(tb)
 }
 
@@ -281,13 +293,11 @@ fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
     let tb = register_mount_filter_validity(tb)?;
     let tb = register_mount_filter_reads(tb)?;
     let tb = register_mount_filter_writes(tb)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        return tb.set_function("SetAllTypeFilters", |state| {
-            let checked = bool::from_stack(state, 1)?;
-            update_mount_filters(state, |f| f.all_types(checked))
-        });
-    }
-    Ok(tb)
+    // Forever MountJournalDocumentation.lua:546–552; INFERRED same bulk mask.
+    tb.set_function("SetAllTypeFilters", |state| {
+        let checked = bool::from_stack(state, 1)?;
+        update_mount_filters(state, |f| f.all_types(checked))
+    })
 }
 
 fn register_mount_filter_validity(tb: TableBuilder) -> LuaResult<TableBuilder> {
@@ -607,7 +617,7 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::journal_collected::register_dragonriding_mounts(tb)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::mount_pickup::register(tb)?;

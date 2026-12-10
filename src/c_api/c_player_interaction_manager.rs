@@ -43,10 +43,9 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         register_confirmation(state, ns)?;
     }
     #[cfg(feature = "client-wowforever")]
-    {
-        shard_transfer::register(state, ns)?;
-        table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
-    }
+    shard_transfer::register(state, ns)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
     Ok(())
 }
 
@@ -71,45 +70,52 @@ fn register_query_surface(
 }
 
 // PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
     use crate::lua_api::globals::real::gathering_loot::fishing::hook_bobber;
 
     let token = String::from_stack(state, 1)?;
     let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let loose = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
+    #[cfg(feature = "client-wowforever")]
     if token == "softinteract" && hook_bobber(state)? {
         state.push(rilua::Val::Bool(true));
         return Ok(1);
     }
-    let mut sim = borrow_state_mut(state)?;
-    let guid = interaction_guid(&sim, &token, exact, loose);
-    let success = guid.is_some();
-    if success {
-        sim.last_interacted_guid = guid;
+
+    let interaction = resolve_interaction(&*borrow_state(state)?, &token, exact, loose);
+    let Some(unit) = interaction else {
+        // Keep eligible units ahead of the fishing bobber for the broad alias.
+        #[cfg(feature = "client-wowforever")]
+        let success = token == "anyinteract" && hook_bobber(state)?;
+        #[cfg(not(feature = "client-wowforever"))]
+        let success = false;
+        state.push(rilua::Val::Bool(success));
+        return Ok(1);
+    };
+    borrow_state_mut(state)?.last_interacted_guid = Some(unit.guid);
+    #[cfg(feature = "client-wowforever")]
+    if unit.interaction.has_loot {
+        super::c_loot::auto_loot_interaction(state)?;
     }
-    drop(sim);
-    // Keep eligible units ahead of the fishing bobber for the broad alias.
-    let success = success || (token == "anyinteract" && hook_bobber(state)?);
-    state.push(rilua::Val::Bool(success));
+    state.push(rilua::Val::Bool(true));
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn interaction_guid(
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn resolve_interaction(
     sim: &crate::lua_api::SimState,
     token: &str,
     exact: bool,
     loose: bool,
-) -> Option<String> {
+) -> Option<crate::lua_api::game_data::TargetInfo> {
     use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
     let eligible = |token| {
-        resolve_unit_snapshot(sim, token)
-            .filter(|unit| {
-                unit.interaction.in_range
-                    && (unit.interaction.interactable || unit.interaction.has_loot)
-            })
-            .map(|unit| unit.guid)
+        resolve_unit_snapshot(sim, token).filter(|unit| {
+            unit.interaction.in_range
+                && (unit.interaction.interactable || unit.interaction.has_loot)
+        })
     };
     if token == "anyinteract" {
         return eligible("target").or_else(|| eligible("softinteract"));

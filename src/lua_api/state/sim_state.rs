@@ -140,6 +140,9 @@ pub struct SimState {
     pub raf_versions: Vec<crate::c_api::c_recruit_a_friend::RafVersionInfo>,
     pub(crate) raf_service: crate::c_api::c_recruit_a_friend::RafService,
     pub(crate) raf_linked_guids: std::collections::HashSet<String>,
+    /// Supplied recruit WoW account GUIDs, independent of character GUIDs.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub raf_recruit_accounts: HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
     pub raf_recruitment_refresh_pending: bool,
@@ -239,7 +242,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -389,7 +392,7 @@ pub struct SimState {
     pub equipped_item_durability: HashMap<i32, (u32, u32)>,
     /// Host-supplied socket metadata copied from a selected bag instance.
     pub item_tooltip_socket_projections:
-        HashMap<(i32, i32), Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
+        HashMap<u64, Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     /// Explicit test scenario only; no combat or spell-secrecy inference.
     #[cfg(feature = "client-wowforever")]
@@ -414,7 +417,7 @@ pub struct SimState {
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub afk_report_requests: Vec<String>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -514,6 +517,8 @@ pub struct SimState {
     /// Host-supplied SpellLabel IDs keyed by spell; empty when no label records are supplied.
     pub spell_labels: HashMap<i32, HashSet<i32>>,
     pub action_bars: HashMap<u32, u32>,
+    /// Supplied flyout assignments for original Retail action-bar consumers.
+    pub action_flyout_ids: HashMap<u32, u32>,
     pub action_collections: HashMap<u32, crate::lua_api::state_types::CollectionAction>,
     /// Pending unique PTR cooldown refresh; multiple slot changes coalesce per update.
     #[cfg(feature = "client-ptr")]
@@ -569,6 +574,14 @@ pub struct SimState {
     pub minimap_tracking_mask: Option<u32>,
     /// INFERRED host observation in world yards, independent of tracking settings.
     pub minimap_view_radius: f64,
+    /// Angular inset supplied by the landing-page overlay (min, max, scalar).
+    pub minimap_inset: Option<(f64, f64, f64)>,
+    /// Supplied item levels by category and active group-member name.
+    pub party_item_levels: HashMap<(i32, String), f64>,
+    /// Supplied inspect powers by unit token and equipment slot.
+    pub inspected_azerite_powers: HashMap<(String, i32), Vec<u32>>,
+    /// Equipped relic compatibility by (artifact item ID, relic item ID, slot), with unlock state.
+    pub equipped_relic_slots: HashMap<(i32, i32, i32), bool>,
     pub battleground_enlistment: crate::c_api::c_pvp::BattlegroundEnlistmentInputs,
     pub pvp_reward_caches: crate::c_api::c_pvp::reward_cache::PvpRewardCaches,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -590,6 +603,8 @@ pub struct SimState {
     /// INFERRED current-player object snapshot with host-supplied candidates.
     pub possession_object: Option<crate::c_api::c_tooltip_info_possession::PossessionObjectInput>,
     pub major_factions: HashMap<i64, MajorFactionData>,
+    #[cfg(feature = "client-retail")]
+    pub major_faction_weekly_renown_caps: HashMap<i64, i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_factions_hidden: HashSet<i64>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -744,6 +759,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spellbook_override_observations: HashMap<i32, i32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
+    pub trait_rank_descriptions: HashMap<(u32, u32), String>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
     pub aura_tooltip_inputs: HashMap<i32, crate::c_api::spell_tooltip::AuraTooltipInput>,
     pub spell_tooltip_cost_contexts:
@@ -827,8 +843,8 @@ pub struct SimState {
     /// INFERRED explicit spell flags only; no classification catalog or acquisition.
     pub aura_spell_classifications:
         crate::c_api::c_unit_aura_classification::AuraSpellClassifications,
-    /// INFERRED host-declared sound IDs only; no Add acquisition or playback model.
-    #[cfg(feature = "retail-12-0-5")]
+    /// INFERRED sound registrations and aura-change playback observations.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub private_aura_sound_registrations:
         crate::c_api::private_aura_sounds::PrivateAuraSoundRegistrations,
     /// Explicit recast metadata only; empty means unknown, never current aura duration.
@@ -935,11 +951,16 @@ pub struct SimState {
     pub soft_interact_target: Option<String>,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_interacted_guid: Option<String>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
+    #[cfg(feature = "client-retail")]
+    pub nearest_target_world: Option<crate::lua_api::game_data::NearestTargetWorld>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) nearest_target_list:
+        Option<crate::lua_api::globals::targeting_verbs::nearest::NearestTargetList>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.
@@ -1033,13 +1054,13 @@ pub struct SimState {
     pub cooldown_viewer_layout_data: String,
     /// Explicit supplied availability; independent of cooldown catalog and UI settings.
     pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub last_sound_request: Option<crate::c_api::c_sound::PlaySoundRequest>,
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
-    #[cfg(feature = "client-wowforever")]
-    pub indexed_urls: HashMap<(i32, Option<i32>), String>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub secure_attribute_drivers: HashMap<u64, HashMap<String, String>>,
     /// The current UI environment has installed the untainted secure state template.
@@ -1272,6 +1293,9 @@ pub struct SimState {
     pub lfg_queue_pop_delay_seconds: f64,
     pub lfg_queue_pop_due_at: Option<Instant>,
     pub lfg_active_proposal: Option<LfgProposalState>,
+    pub lfg_proposal_encounters: HashMap<i32, Vec<LfgProposalEncounter>>,
+    /// Supplied encounter mask and per-row bit selection, read at publication time.
+    pub lfg_encounter_masks: HashMap<i32, (u32, Vec<u32>)>,
     pub lfg_random_cooldown_units: std::collections::HashSet<String>,
     pub lfg_activity_groups: Vec<LfgActivityGroupInfo>,
     pub lfg_activities: Vec<LfgActivityInfo>,
@@ -1584,6 +1608,9 @@ pub struct SimState {
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignores: Vec<String>,
+    /// Supplied ignored character GUIDs; not derived from the name projection.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub social_ignored_guids: HashSet<String>,
     /// INFERRED host-supplied Battle.net block rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_blocked_entries: Vec<BnetBlockedEntry>,
@@ -1663,8 +1690,10 @@ pub struct SimState {
     /// Selected race and class in the character creation scene.
     pub character_create_selected_race_id: i64,
     pub character_create_selected_class_id: i64,
+    pub character_create_reset: crate::c_api::c_character_creation::CreationResetInput,
     /// Supplied racial traits for character creation, keyed by race ID.
-    pub character_create_racial_abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
+    pub character_create_racial_abilities:
+        HashMap<i64, crate::c_api::c_character_creation::CreationRacialAbilities>,
     /// Selected sex in the character creation scene (Enum.UnitSex).
     pub character_create_selected_sex: i64,
     /// Selected character creation type (Enum.CharacterCreateType).
@@ -1744,6 +1773,7 @@ pub struct SimState {
     pub battlefield_queue: BattlefieldQueue,
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
+    pub pending_chat_channel_invites: HashSet<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) selected_display_channel: Option<String>,
     pub macros: Vec<MacroInfo>,
@@ -1758,6 +1788,8 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     /// Host-supplied trade-money pickup restriction result.
     #[cfg(any(
@@ -1792,6 +1824,9 @@ pub struct SimState {
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
+    /// Supplied per-category flags on resolved units, separate from group membership.
+    #[cfg(feature = "client-retail")]
+    pub party_category_unit_flags: HashMap<i32, HashSet<String>>,
     /// Explicit solo-entry inputs; incomplete payload never publishes GROUP_FORMED.
     #[cfg(feature = "retail-12-0-7")]
     pub solo_follower_dungeon: bool,

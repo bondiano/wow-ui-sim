@@ -26,6 +26,8 @@ pub(crate) mod bnet_friend_index;
 pub(crate) mod break_up_large_numbers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
+#[cfg(feature = "client-retail")]
+pub(crate) mod channel_invites;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -138,6 +140,8 @@ pub(crate) mod instance_legacy;
 pub mod instanced_identity;
 #[cfg(feature = "interaction-dialogs")]
 pub mod interaction_dialogs;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod item_dialogs;
 pub mod item_legacy;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_gamma;

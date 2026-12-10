@@ -11,7 +11,7 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
-use parse::{HyperlinkRequest, Marker};
+use parse::{HyperlinkRequest, KeystoneLink, Marker};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 enum HyperlinkOutput {
@@ -57,7 +57,7 @@ fn route_hyperlink(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult
             state,
             request.spell_id,
         ))),
-        HyperlinkRequest::Keystone { item_id } => Ok(keystone_hyperlink_tooltip(state, item_id)?
+        HyperlinkRequest::Keystone(link) => Ok(keystone_hyperlink_tooltip(state, &link)?
             .map_or(HyperlinkOutput::Unknown, HyperlinkOutput::Tooltip)),
         HyperlinkRequest::Currency { id, quantity } => {
             Ok(currency_hyperlink_tooltip(state, id, quantity)?
@@ -96,15 +96,17 @@ fn route_special_hyperlink(
     Ok(output)
 }
 
-fn keystone_hyperlink_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<Option<Val>> {
+fn keystone_hyperlink_tooltip(state: &mut LuaState, link: &KeystoneLink) -> LuaResult<Option<Val>> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
         return Ok(None);
     }
-    // R88aw: the keystone route passes mode zero and leaves preview clear.
-    let item = items::get_item(item_id);
-    Ok(Some(tooltip_for_item_context_with_sell_price(
-        state, item_id, item,
-    )))
+    // VERIFIED R88aw: mode zero, with preview clear. Preserve common item rows.
+    let item = items::get_item(link.item_id);
+    let tooltip = tooltip_for_item_context_with_sell_price(state, link.item_id, item);
+    if let Some(item) = item {
+        super::c_tooltip_info_round7::append_linked_keystone_rows(state, tooltip, item, link)?;
+    }
+    Ok(Some(tooltip))
 }
 
 fn currency_hyperlink_tooltip(
@@ -163,7 +165,42 @@ fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Option<Va
     };
     let tooltip = compose_tooltip(state, 23.0, (id != 0).then_some(f64::from(id)));
     append_line(state, tooltip, 0.0, &title, None);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        append_quest_requirements(state, tooltip, id)?;
+    }
     Ok(Some(tooltip))
+}
+
+// VERIFIED R88h226: a positive requirements count adds a spacer and plain rows.
+// INFERRED: the model's supplied objective count and rows drive this branch.
+fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> LuaResult<()> {
+    use crate::c_api::quest_objectives::{objective_count, objectives_for_quest};
+    let Ok(id) = i32::try_from(id) else {
+        return Ok(());
+    };
+    let text = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        let count = objective_count(log, id);
+        if count <= 0 {
+            return Ok(());
+        }
+        objectives_for_quest(log, id)
+            .iter()
+            .take(count as usize)
+            .map(|row| format!(" - {}", row.text))
+            .collect::<Vec<_>>()
+    };
+    let heading = crate::c_api::global_val(state, "QUEST_TOOLTIP_REQUIREMENTS");
+    let heading = crate::lua_api::methods::val_to_string(state, heading)
+        .ok_or_else(|| rilua::runtime_error("Missing QUEST_TOOLTIP_REQUIREMENTS string"))?;
+    let color = crate::lua_api::global_colors::global_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
+    append_line(state, tooltip, 1.0, " ", None);
+    append_line(state, tooltip, 0.0, &heading, None);
+    for row in text {
+        append_line(state, tooltip, 0.0, &row, color);
+    }
+    Ok(())
 }
 
 fn quest_hyperlink_title(state: &LuaState, id: u32) -> LuaResult<Option<String>> {

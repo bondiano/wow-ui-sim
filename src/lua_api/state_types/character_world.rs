@@ -208,6 +208,7 @@ pub struct MovementState {
     pub manual_moving: bool,
     pub auto_running: bool,
     pub steering: bool,
+    /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     #[cfg(feature = "client-retail")]
     pub walking: bool,
@@ -229,8 +230,11 @@ impl MovementState {
     }
 
     pub fn refresh_translation(&mut self) {
-        self.moving = self.manual_moving || self.auto_running || self.steering || self.descending;
-        if self.moving {
+        let ground_input = self.manual_moving || self.auto_running || self.steering;
+        // INFERRED: only flight or swimming turns a descent request into translation.
+        let descent_moves = self.descending && (self.flying || self.swimming);
+        self.moving = ground_input || descent_moves;
+        if ground_input {
             self.sitting = false;
         }
     }
@@ -353,6 +357,8 @@ pub struct PlayerState {
     pub selected_stationery: Option<usize>,
     /// Items attached to outgoing mail (12 slots max).
     pub send_mail_items: [Option<MailDraftAttachment>; 12],
+    /// Canceled Forever attachments waiting for bag space, no longer sendable.
+    pub(crate) canceled_mail_returns: Vec<MailDraftAttachment>,
     /// Money attached to outgoing mail (copper).
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).
@@ -574,8 +580,24 @@ pub struct MirrorTimer {
     pub label: String,
     /// Spell id associated with the timer (0 when none).
     pub spell_id: i32,
-    /// Current progress reading. Drives `GetMirrorTimerProgress`.
+    /// Progress reading for a snapshot without a clock stamp.
     pub progress: f64,
+    /// Simulator clock at the last supplied start, in wrapping milliseconds.
+    pub clock_stamp_ms: Option<u32>,
+}
+
+impl MirrorTimer {
+    pub(crate) fn progress_at(&self, now_ms: u32) -> f64 {
+        let Some(stamp_ms) = self.clock_stamp_ms else {
+            return self.progress;
+        };
+        // VERIFIED (R88h246): multiply and add as wrapping 32-bit integers,
+        // then publish the result as signed. A deadline does not stop the timer.
+        let elapsed_ms = now_ms.wrapping_sub(stamp_ms) as i32;
+        let scale = self.scale as i32;
+        let value = (self.start_value as i32).wrapping_add(elapsed_ms.wrapping_mul(scale));
+        f64::from(value)
+    }
 }
 
 /// Host-selected Locale provider; the active flavor is a separate input.
@@ -600,7 +622,8 @@ pub struct WorldState {
     pub lfg_locale_provider: Option<LfgLocaleProvider>,
     pub lfg_locale_flavor: Option<u8>,
     pub modified_instances: HashMap<u32, crate::c_api::modified_instance::ModifiedInstanceInfo>,
-    pub mount_creature_display_ids: HashMap<u32, Vec<u32>>,
+    pub mount_display_rows: HashMap<u32, Vec<super::MountDisplayRow>>,
+    pub retail_mount_link: super::RetailMountLinkInputs,
     pub zone_name: String,
     /// Host-supplied archaeology survey eligibility at the player's current location.
     #[cfg(feature = "client-wowforever")]
@@ -694,8 +717,8 @@ pub struct WorldState {
     pub collected_mounts: HashSet<i32>,
     pub mounts: Vec<MountData>,
     pub favorite_mounts: HashSet<u32>,
-    #[cfg(feature = "client-retail")]
-    pub(crate) dragonriding_mounts: HashSet<u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub dragonriding_mounts: HashSet<u32>,
     pub active_mount_id: Option<u32>,
     /// Current mount journal search text. Drives displayed mount APIs.
     pub mount_search_text: String,
@@ -836,8 +859,8 @@ pub struct GuildPerk {
 }
 
 /// One row of `GetGuildChallengeInfo(orderIndex)`: returns
-/// `(challengeType, current, max, gold, maxGold)`. `challenge_type` matches
-/// `GUILD_CHALLENGE_TYPE`*N* / `GUILD_CHALLENGE_LABEL`*N* in `GlobalStrings`.
+/// `(challengeType, current, max, gold, maxGold)`. Forever uses `challenge_type`
+/// as the physical slot ID, not the active-slot ordinal (R88h257).
 #[derive(Debug, Clone, Default)]
 pub struct GuildChallenge {
     pub challenge_type: i32,
@@ -929,6 +952,23 @@ pub struct GuildLogo {
     pub tabard_metadata: Option<crate::c_api::c_guild_info::GuildTabardMetadata>,
 }
 
+/// Supplied group loot texture; a file ID and a scenario path are distinct.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LootRollTexture {
+    FileId(u32),
+    Path(String),
+}
+
+/// Supplied eligibility and requirement values for results 9–13.
+#[derive(Debug, Clone, Default)]
+pub struct LootRollEligibility {
+    pub reason_need: Option<i32>,
+    pub reason_greed: Option<i32>,
+    pub reason_disenchant: Option<i32>,
+    pub disenchant_skill_required: i32,
+    pub can_transmog: bool,
+}
+
 /// An active loot roll (group loot item pending a player decision).
 #[derive(Debug, Clone)]
 pub struct LootRollInfo {
@@ -939,9 +979,9 @@ pub struct LootRollInfo {
     /// Duration in milliseconds supplied with START_LOOT_ROLL.
     pub roll_time: f64,
     /// Item texture path/ID.
-    pub texture: String,
-    /// Item display name.
-    pub name: String,
+    pub texture: Option<LootRollTexture>,
+    /// Item or currency display name; nil and empty are distinct.
+    pub name: Option<String>,
     /// Stack count.
     pub count: i32,
     /// Item quality (0=Poor..4=Epic).
@@ -954,8 +994,7 @@ pub struct LootRollInfo {
     pub can_greed: bool,
     /// Whether disenchant roll is allowed.
     pub can_disenchant: bool,
-    /// Disenchant required skill level.
-    pub disenchant_level: i32,
+    pub eligibility: LootRollEligibility,
     /// Item level.
     pub item_level: i32,
     /// Item link string.

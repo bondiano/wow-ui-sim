@@ -31,6 +31,69 @@ pub struct StartingZoneChoicesInput {
     pub restricted_to_npe: Option<bool>,
 }
 
+/// Supplied candidate data and 32-bit draws for a character creation reset.
+#[derive(Clone, Debug, Default)]
+pub struct CreationResetInput {
+    pub races: Vec<u8>,
+    pub race_draw: u32,
+    pub classes_by_race: std::collections::HashMap<u8, CreationResetClasses>,
+    pub class_draw: u32,
+}
+
+/// The accepted default candidate, or the qualifying alternatives, for one race.
+#[derive(Clone, Debug, Default)]
+pub struct CreationResetClasses {
+    pub accepted_default: Option<u8>,
+    pub candidates: Vec<u8>,
+}
+
+const HUMAN_RACE_ID: u8 = 1;
+const WARRIOR_CLASS_ID: u8 = 1;
+
+impl CreationResetInput {
+    pub(crate) fn offline_fixture() -> Self {
+        Self {
+            races: vec![HUMAN_RACE_ID],
+            classes_by_race: std::collections::HashMap::from([(
+                HUMAN_RACE_ID,
+                CreationResetClasses {
+                    accepted_default: Some(WARRIOR_CLASS_ID),
+                    candidates: Vec::new(),
+                },
+            )]),
+            ..Default::default()
+        }
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod class_catalog;
+#[cfg(feature = "client-retail")]
+mod class_visual_requests;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod race_catalog;
+
+/// One racial ability row and its signed DB2 comparison key.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct CreationRacialAbility {
+    pub order: i32,
+    #[serde(flatten)]
+    pub ability: crate::lua_api::state::AlliedRaceRacialAbility,
+}
+
+/// Host-supplied replacement for a race's base rows, split into primary and extra lists.
+#[derive(Clone, Debug, Default)]
+pub struct CreationRacialAbilities {
+    pub primary: Vec<CreationRacialAbility>,
+    pub extra: Vec<CreationRacialAbility>,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_female_creation_sex(sex: i64) -> bool {
+    // Enum.UnitSex.Female in the pinned generated documentation.
+    sex == 1
+}
+
 /// Host-supplied fields read by the Retail class eligibility tooltip.
 #[derive(Clone, Debug)]
 pub struct ClassRaceInput {
@@ -91,63 +154,29 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     )?;
     table_set_rust_fn_static(state, ns, "GetSelectedRace", query_creation_race)?;
     table_set_rust_fn_static(state, ns, "SetSelectedRace", set_creation_race)?;
-    table_set_rust_fn_static(state, ns, "GetSelectedClass", query_creation_class)?;
+    register_class_catalog(state, ns)?;
     table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
-    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, ns, "ResetCharCustomize", reset_character_creation)?;
     register_racial_traits_input(state)?;
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
+    let globals = state.global;
     table_set_rust_fn_static(
         state,
-        state.global,
+        globals,
         "__wow_character_create_racial_traits",
-        query_racial_traits,
-    )
-}
-
-#[cfg(feature = "client-wowforever")]
-fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::FromStack;
-    let race = i64::from_stack(state, 1)?;
-    let abilities = borrow_state(state)?
-        .character_create_racial_abilities
-        .get(&race)
-        .cloned()
-        .unwrap_or_default();
-    if abilities
-        .iter()
-        .any(|trait_row| i32::try_from(trait_row.icon).is_err())
-    {
-        return Err(rilua::runtime_error(
-            "character creation racial trait icon must be a signed 32-bit number",
-        ));
-    }
-    let rows = super::c_allied_races::build_sequence(state, &abilities, build_racial_trait);
-    state.push(rows);
-    Ok(1)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn build_racial_trait(
-    state: &mut LuaState,
-    ability: &crate::lua_api::state::AlliedRaceRacialAbility,
-) -> Val {
-    use crate::lua_api::methods::create_table_with_fields;
-    let name = create_string(state, &ability.name);
-    let description = create_string(state, &ability.description);
-    let icon = if ability.icon == 0 {
-        Val::Nil
-    } else {
-        Val::Num(f64::from(ability.icon as i32))
-    };
-    create_table_with_fields(
+        race_catalog::publish_racial_traits,
+    )?;
+    table_set_rust_fn_static(
         state,
-        &[("name", name), ("description", description), ("icon", icon)],
+        globals,
+        "__wow_character_create_race_text",
+        race_catalog::publish_race_text,
     )
 }
 
@@ -184,6 +213,49 @@ fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn reset_character_creation(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let input = &sim.character_create_reset;
+    let race = pick_reset_candidate(&input.races, input.race_draw).unwrap_or(HUMAN_RACE_ID);
+    let class = pick_reset_class(input, race, sim.game_rules.active_game_mode);
+    let race_id = i64::from(race as i8);
+    if sim.character_create_selected_race_id != race_id
+        || !sim.character_create_altered_form_races.contains(&race_id)
+    {
+        sim.character_create_viewing_altered_form = false;
+    }
+    sim.character_create_selected_race_id = race_id;
+    sim.character_create_selected_class_id = i64::from(class as i8);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pick_reset_candidate(candidates: &[u8], draw: u32) -> Option<u8> {
+    // VERIFIED (70688/70707): use the high half of the unsigned product.
+    let index = (u64::from(draw) * candidates.len() as u64) >> u32::BITS;
+    candidates.get(index as usize).copied()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn pick_reset_class(input: &CreationResetInput, race: u8, game_mode: i32) -> u8 {
+    use super::game_mode::{PLUNDERSTORM, WOWHACK};
+    // VERIFIED (70688/70707): these two modes write class bytes directly.
+    const PLUNDERSTORM_CLASS_ID: u8 = 14;
+    const WOWHACK_CLASS_ID: u8 = 15;
+    match game_mode {
+        PLUNDERSTORM => return PLUNDERSTORM_CLASS_ID,
+        WOWHACK => return WOWHACK_CLASS_ID,
+        _ => {}
+    }
+    input.classes_by_race.get(&race).map_or(0, |classes| {
+        classes
+            .accepted_default
+            .or_else(|| pick_reset_candidate(&classes.candidates, input.class_draw))
+            .unwrap_or(0)
+    })
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn query_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.character_create_selected_race_id;
     state.push(Val::Num(id as f64));
@@ -206,16 +278,19 @@ fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn query_creation_class(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::methods::{call_function_state, table_get};
-    let id = borrow_state(state)?.character_create_selected_class_id;
-    let namespace = LuaApiMut::get_global_val(state, "C_CharacterCreation");
-    let get_classes = table_get(state, namespace, "GetAvailableClasses");
-    let classes = call_function_state(state, get_classes, &[])?;
-    let class = find_creation_catalog_row(state, classes, "classID", Val::Num(id as f64))
-        .unwrap_or_else(|| catalog_row(state, classes, 1));
-    state.push(class);
-    Ok(1)
+fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetSelectedClass",
+        class_catalog::publish_selected_class,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetAvailableClasses",
+        class_catalog::publish_available_classes,
+    )
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -512,6 +587,8 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     super::c_character_creation_naming::update_validation_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
+    #[cfg(feature = "client-retail")]
+    class_visual_requests::update_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)

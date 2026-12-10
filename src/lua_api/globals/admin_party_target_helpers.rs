@@ -136,68 +136,97 @@ pub(super) fn set_target_interactable(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_target_power(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_power(state, |st| st.current_target.as_mut())
+    if let Some((power_type, max_changed)) =
+        set_selected_unit_power(state, |st| st.current_target.as_mut())?
+    {
+        super::admin::dispatch_power_events(state, "target", power_type, max_changed)?;
+    }
+    Ok(0)
 }
 
 pub(super) fn set_focus_power(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_power(state, |st| st.current_focus.as_mut())
+    set_selected_unit_power(state, |st| st.current_focus.as_mut()).map(|_| 0)
 }
 
 fn set_selected_unit_power(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
-) -> LuaResult<u32> {
+) -> LuaResult<Option<(i32, bool)>> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
     let power_type = Option::<i32>::from_stack(state, 3)?;
     let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = select_unit(&mut st) {
+    Ok(select_unit(&mut st).map(|unit| {
+        let max_changed = unit.power_max != max;
         unit.power = cur;
         unit.power_max = max;
         if let Some(pt) = power_type {
             unit.power_type = pt;
         }
-    }
-    Ok(0)
+        (unit.power_type, max_changed)
+    }))
 }
 
 pub(super) fn set_target_type(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_type(state, |st| st.current_target.as_mut())
+    let changed = update_selected_unit_type(state, |sim| sim.current_target.as_mut())?;
+    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+    // INFERRED (R88h248): publish the supplied change without replacing the target.
+    if forever && changed {
+        let unit = crate::lua_api::methods::create_string(state, "target");
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "UNIT_CLASSIFICATION_CHANGED",
+            &[unit],
+        )?;
+    }
+    Ok(0)
 }
 
 pub(super) fn set_focus_type(state: &mut LuaState) -> LuaResult<u32> {
-    set_selected_unit_type(state, |st| st.current_focus.as_mut())
+    update_selected_unit_type(state, |sim| sim.current_focus.as_mut())?;
+    Ok(0)
 }
 
-fn set_selected_unit_type(
+fn update_selected_unit_type(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
-) -> LuaResult<u32> {
+) -> LuaResult<bool> {
     let classification = Option::<String>::from_stack(state, 1)?;
     let creature_type = Option::<String>::from_stack(state, 2)?;
     let reaction = Option::<i32>::from_stack(state, 3)?;
-    let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = select_unit(&mut st) {
-        if let Some(c) = classification {
-            unit.classification = c;
-        }
-        if let Some(ct) = creature_type {
-            unit.creature_type = ct;
-        }
-        if let Some(r) = reaction {
-            unit.reaction = r;
-        }
+    let mut sim = borrow_state_mut(state)?;
+    let Some(unit) = select_unit(&mut sim) else {
+        return Ok(false);
+    };
+    if let Some(creature_type) = creature_type {
+        unit.creature_type = creature_type;
     }
-    Ok(0)
+    if let Some(reaction) = reaction {
+        unit.reaction = reaction;
+    }
+    Ok(classification.is_some_and(|classification| {
+        let previous = std::mem::replace(&mut unit.classification, classification);
+        previous != unit.classification
+    }))
 }
 
 pub(super) fn set_focus_health(state: &mut LuaState) -> LuaResult<u32> {
     let cur = i32::from_stack(state, 1)?;
     let max = i32::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if let Some(unit) = st.current_focus.as_mut() {
-        unit.health = cur;
-        unit.health_max = max;
+    let changed = {
+        let mut st = borrow_state_mut(state)?;
+        st.current_focus.as_mut().map(|unit| {
+            let changed = unit.health_max != max;
+            unit.health = cur;
+            unit.health_max = max;
+            changed
+        })
+    };
+    // INFERRED: Forever focus health uses the same supplied-health notifications as target.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(changed) = changed
+    {
+        super::admin::dispatch_health_events(state, "focus", changed)?;
     }
     Ok(0)
 }
@@ -348,21 +377,8 @@ pub(super) fn set_party_member_connected(state: &mut LuaState) -> LuaResult<u32>
 
     let index = i32::from_stack(state, 1)?;
     let connected = bool::from_stack(state, 2)?;
-    if index <= 0 {
+    if !store_party_member_connection(state, index, connected)? {
         return Ok(0);
-    }
-    {
-        let mut st = borrow_state_mut(state)?;
-        if !st.party_group_active {
-            return Ok(0);
-        }
-        let Some(member) = st.party_members.get_mut((index - 1) as usize) else {
-            return Ok(0);
-        };
-        if member.connected == connected {
-            return Ok(0);
-        }
-        member.connected = connected;
     }
     let unit_target = create_string(state, &format!("party{index}"));
     dispatch_event_now(
@@ -370,7 +386,22 @@ pub(super) fn set_party_member_connected(state: &mut LuaState) -> LuaResult<u32>
         "UNIT_CONNECTION",
         &[unit_target, Val::Bool(connected)],
     )?;
+    // INFERRED R88h236: the Forever roster refresh reaches the portrait painter.
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
+    }
     Ok(0)
+}
+
+fn store_party_member_connection(state: &LuaState, index: i32, connected: bool) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    if index <= 0 || !sim.party_group_active {
+        return Ok(false);
+    }
+    let Some(member) = sim.party_members.get_mut((index - 1) as usize) else {
+        return Ok(false);
+    };
+    Ok(std::mem::replace(&mut member.connected, connected) != connected)
 }
 
 pub(super) fn set_party_member_health(state: &mut LuaState) -> LuaResult<u32> {

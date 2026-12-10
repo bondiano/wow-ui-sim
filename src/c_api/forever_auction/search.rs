@@ -393,19 +393,23 @@ fn commodity_result(offer: &Offer, player_name: &str) -> CommoditySearchResultIn
 
 fn item_result(offer: &Offer, player_name: &str) -> ItemSearchResultInfo {
     let own = offer.owner.as_deref() == Some(player_name);
+    let buyout = match offer.price {
+        Price::Item { buyout, .. } => buyout,
+        Price::Commodity { .. } => offer.buyout(),
+    };
     ItemSearchResultInfo {
         owners: offer.owner.iter().cloned().collect(),
         time_left: offer.time_left as i32,
         auction_id: offer.auction_id as i64,
         quantity: offer.quantity as i32,
-        item_link: offer.item_link.clone().unwrap_or_default(),
+        item_link: offer.item_link.clone().filter(|link| !link.is_empty()),
         contains_owner_item: own,
         contains_account_item: own || offer.account_owned,
         contains_socketed_item: false,
         bidder: offer.high_bidder.clone(),
-        min_bid: offer.min_bid() as i64,
-        bid_amount: offer.bid_amount as i64,
-        buyout_amount: offer.buyout().unwrap_or_default() as i64,
+        min_bid: Some(offer.min_bid() as i64),
+        bid_amount: Some(offer.bid_amount as i64),
+        buyout_amount: buyout.map(|price| price as i64),
         time_left_seconds: i64::from(offer.time_left_seconds),
     }
 }

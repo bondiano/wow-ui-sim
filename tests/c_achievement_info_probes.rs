@@ -368,11 +368,25 @@ fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
         assert_eq!(actual,("|cffffff00|Hachievement:64030:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Conqueror of the Lair]|h|r".into(),"|cffffff00|Hachievement:776:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Explore Elwynn Forest]|h|r".into()));
         return;
     }
+    if cfg!(feature = "client-retail") {
+        assert_retail_achievement_link(&env);
+        return;
+    }
     let link: String = env.eval("return GetAchievementLink(6)").unwrap();
     assert_eq!(
         link,
         "|cffffff00|Hachievement:6:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Level 10]|h|r"
     );
+}
+
+fn assert_retail_achievement_link(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetAchievementEarned(6, false)").unwrap();
+    let unearned: String = env.eval("return GetAchievementLink(6)").unwrap();
+    assert_eq!(unearned, "|cffffff00|Hachievement:6:Player-1-00000001:0:0:0:-1:0:0:0:0|h[Level 10]|h|r");
+    env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+    env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
+    let earned: String = env.eval("return GetAchievementLink(6)").unwrap();
+    assert_eq!(earned, "|cffffff00|Hachievement:6:Player-1-00000001:1:3:7:2026:0:0:0:0|h[Level 10]|h|r");
 }
 
 #[test]
@@ -385,10 +399,11 @@ fn get_achievement_link_returns_nil_for_unknown_id() {
 }
 
 #[test]
-fn get_achievement_link_uses_state_seeded_name() {
+fn get_achievement_link_uses_state_seeded_name_and_player_guid() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
+        state.player.guid = "Player-1-0000ABCD".into();
         state.achievements.insert(
             12345,
             AchievementInfo {
@@ -410,13 +425,13 @@ fn get_achievement_link_uses_state_seeded_name() {
         link.contains("[Custom Title]"),
         "expected bracketed name in link, got {link}"
     );
-    assert!(link.contains("Hachievement:12345:"));
+    assert!(link.contains("Hachievement:12345:Player-1-0000ABCD:"));
 }
 
 #[test]
 fn get_achievement_guild_rep_returns_defaults_for_unseeded_id() {
     let env = env();
-    let (requires_rep, has_rep, rep_level_is_nil): (bool, bool, bool) = env
+    let (requires_rep, has_rep, rep_level_is_nil): (bool, Option<bool>, bool) = env
         .eval(
             r#"
             local r, h, lvl = GetAchievementGuildRep(6)
@@ -425,7 +440,8 @@ fn get_achievement_guild_rep_returns_defaults_for_unseeded_id() {
         )
         .unwrap();
     assert!(!requires_rep);
-    assert!(!has_rep);
+    let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    assert_eq!(has_rep, if modern { None } else { Some(false) });
     assert!(rep_level_is_nil);
 }
 
@@ -472,12 +488,13 @@ fn get_achievement_guild_rep_signals_locked_when_player_lacks_rep() {
 }
 
 #[test]
-fn get_achievement_guild_rep_returns_three_values() {
+fn get_achievement_guild_rep_absent_requirement_arity() {
     let env = env();
     let nret: i32 = env
         .eval("return select('#', GetAchievementGuildRep(6))")
         .unwrap();
-    assert_eq!(nret, 3);
+    let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    assert_eq!(nret, if modern { 1 } else { 3 });
 }
 
 #[test]

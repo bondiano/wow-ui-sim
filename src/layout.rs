@@ -1,6 +1,10 @@
 //! Layout computation helpers for WoW frame positioning.
 
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashMap;
+
+#[path = "layout_cache.rs"]
+mod layout_cache;
+pub use layout_cache::{CachedFrameLayout, LayoutCache};
 
 #[path = "iced_app/layout_line.rs"]
 mod layout_line;
@@ -52,6 +56,7 @@ pub fn apply_scroll_offsets(
 #[derive(Default)]
 pub struct ScrollOffsetCache {
     offsets: FxHashMap<u64, (f32, f32)>,
+    missing: Vec<u64>,
 }
 
 impl ScrollOffsetCache {
@@ -61,21 +66,8 @@ impl ScrollOffsetCache {
         id: u64,
         mut rect: LayoutRect,
     ) -> LayoutRect {
-        let mut missing = Vec::new();
-        let mut current_id = id;
-        while !self.offsets.contains_key(&current_id) {
-            let Some(frame) = registry.get(current_id) else {
-                break;
-            };
-            missing.push(current_id);
-            let Some(parent_id) = frame.parent_id else {
-                break;
-            };
-            current_id = parent_id;
-        }
-
-        let mut total = self.offsets.get(&current_id).copied().unwrap_or_default();
-        for frame_id in missing.into_iter().rev() {
+        let mut total = self.collect_uncached_ancestors(registry, id);
+        for frame_id in self.missing.drain(..).rev() {
             let frame = registry
                 .get(frame_id)
                 .expect("frame collected from registry");
@@ -90,49 +82,22 @@ impl ScrollOffsetCache {
         rect.y -= total.1;
         rect
     }
-}
 
-/// Cached layout result: computed rect, validity and effective scale.
-#[derive(Clone, Copy)]
-pub struct CachedFrameLayout {
-    pub rect: LayoutRect,
-    pub rect_valid: bool,
-    pub anchor_invalidated: bool,
-    pub eff_scale: f32,
-}
-
-/// Memoization cache for frame layout computation.
-///
-/// Each frame is computed at most once per cache lifetime; siblings share
-/// the cached parent result instead of redundantly walking the parent chain.
-/// `FxHashMap` keeps the lookup cost low — `u64` frame IDs don't need a
-/// DOS-resistant hash, and the default siphash dominated the layout
-/// profile (~1% of total wall time).
-#[derive(Default)]
-pub struct LayoutCache {
-    resolved: FxHashMap<u64, CachedFrameLayout>,
-    /// Frames whose stored rect was already rewritten during this pass.
-    recomputed: FxHashSet<u64>,
-}
-
-impl LayoutCache {
-    fn get(&self, id: u64) -> Option<CachedFrameLayout> {
-        self.resolved.get(&id).copied()
-    }
-
-    fn insert(&mut self, id: u64, layout: CachedFrameLayout) {
-        self.resolved.insert(id, layout);
-    }
-
-    pub fn remove(&mut self, id: &u64) {
-        self.resolved.remove(id);
-    }
-
-    /// Claim `id` for a stored-rect rewrite in this pass. Rects depend only on
-    /// registry state, never on stored `layout_rect`s, so a second rewrite in
-    /// the same pass would produce the same result.
-    pub(crate) fn claim_recompute(&mut self, id: u64) -> bool {
-        self.recomputed.insert(id)
+    fn collect_uncached_ancestors(&mut self, registry: &WidgetRegistry, id: u64) -> (f32, f32) {
+        let mut current_id = id;
+        loop {
+            if let Some(&offset) = self.offsets.get(&current_id) {
+                return offset;
+            }
+            let Some(frame) = registry.get(current_id) else {
+                return (0.0, 0.0);
+            };
+            self.missing.push(current_id);
+            let Some(parent_id) = frame.parent_id else {
+                return (0.0, 0.0);
+            };
+            current_id = parent_id;
+        }
     }
 }
 
@@ -465,7 +430,17 @@ pub fn compute_frame_rect_cached(
     // without recursing forever; the unresolved edge falls back to zero rect
     // for the recursive leg, then the outer frame result overwrites it.
     cache.insert(id, missing_frame_layout());
+    compute_frame_rect_with_sentinel(registry, id, screen_width, screen_height, cache)
+}
 
+/// Resolve a frame after its in-progress cycle sentinel is installed.
+pub(crate) fn compute_frame_rect_with_sentinel(
+    registry: &WidgetRegistry,
+    id: u64,
+    screen_width: f32,
+    screen_height: f32,
+    cache: &mut LayoutCache,
+) -> CachedFrameLayout {
     let result = if id == crate::widget::clamp_geometry::COORDINATE_ROOT as u64
         && crate::widget::clamp_geometry::uses_retail_clamp_producers()
     {
@@ -560,7 +535,7 @@ fn cached_target_rect_status(
     let Some(target) = cache.get(target_id) else {
         return (false, false);
     };
-    let anchor_invalidated = registry.is_rect_dirty(target_id) && target.anchor_invalidated;
+    let anchor_invalidated = target.anchor_invalidated && registry.is_rect_dirty(target_id);
     (target.rect_valid && !anchor_invalidated, anchor_invalidated)
 }
 

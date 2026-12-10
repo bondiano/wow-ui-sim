@@ -8,9 +8,6 @@ ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNCheckBattleTagInviteToGuildMember # not-yet
 BNCheckBattleTagInviteToUnit # not-yet
-BNGetFOFInfo # not-yet
-BNGetNumFOF # not-yet
-BNRequestFOFInfo # not-yet
 BNRequestInviteFriend # not-yet
 BNSendFriendInviteByID # not-yet
 BNSummonFriendByIndex # not-yet
@@ -564,8 +561,6 @@ C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
-C_Spell.IsClassTalentSpell # not-yet
-C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
@@ -786,8 +781,6 @@ GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
-GetGuildRecipeInfoPostQuery # not-yet
-GetGuildRecipeMember # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildRosterLastOnline # not-yet
 GetGuildRosterSelection # not-yet
@@ -852,12 +845,6 @@ GetRaidProfileSavedPosition # not-yet
 GetRatedBattleGroundInfo # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRewardNumSkillUps # not-yet
-GetRewardPackArtifactPower # not-yet
-GetRewardPackCurrencies # not-yet
-GetRewardPackItems # not-yet
-GetRewardPackMoney # not-yet
-GetRewardPackTitle # not-yet
-GetRewardPackTitleName # not-yet
 GetRewardSkillLineID # not-yet
 GetRuneCount # not-yet
 GetRunningMacro # not-yet
@@ -1052,8 +1039,6 @@ TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
 TargetNearest # not-yet
-TargetPriorityHighlightEnd # not-yet
-TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet

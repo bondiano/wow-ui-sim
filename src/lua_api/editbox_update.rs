@@ -93,10 +93,12 @@ fn flush_state_at_host_boundary_with_mode(
 /// state borrow, so callers may keep reading `SimState` across `eval`.
 fn has_pending_text_changes(sim: &SimState, defer_user_input: bool) -> bool {
     sim.widgets.iter_editbox_ids().any(|id| {
+        if !sim.widgets.is_ancestor_visible(id) {
+            return false;
+        }
         sim.widgets
             .get(id)
-            .and_then(|frame| frame.editbox_presentation.as_ref())
-            .is_some_and(|presentation| presentation.has_text_change(defer_user_input))
+            .is_some_and(|frame| frame.has_editbox_text_change(defer_user_input))
     })
 }
 
@@ -339,7 +341,7 @@ fn commit_presentation(
     presentation.shaped_text = layout.map(|layout| layout.buffer);
     presentation.cursor_geometry = cursor;
     let text_changed = if visible {
-        presentation.take_text_change(false)
+        frame.take_editbox_text_change(false)
     } else {
         None
     };
@@ -367,9 +369,7 @@ fn take_visible_text_change(sim: &mut SimState, id: u64, defer_user_input: bool)
     if !sim.widgets.is_ancestor_visible(id) {
         return None;
     }
-    let frame = sim.widgets.get_mut(id)?;
-    frame
-        .editbox_presentation
-        .as_mut()?
-        .take_text_change(defer_user_input)
+    sim.widgets
+        .get_mut(id)?
+        .take_editbox_text_change(defer_user_input)
 }

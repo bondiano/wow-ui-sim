@@ -91,9 +91,26 @@ assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
 assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
 "#;
 
+// Retail repair arithmetic (R88h214) requires supplied row keys and rates.
+// These are synthetic host observations, matching retail_visible_ui_43.
+fn replay_repair(script: &str) {
+    replay_with_setup(|env| {
+        if cfg!(feature = "client-retail") {
+            use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairItemKeys, RepairPricing};
+            let mut pricing = RepairPricing::default();
+            pricing.item_keys.insert(1728, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
+            let mut row = RepairCostRow::default();
+            row.weapon[7] = 0.5;
+            pricing.costs.insert(20, row);
+            pricing.quality.insert(30, 1.0);
+            env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+        }
+    }, script);
+}
+
 #[test]
 fn original_repair_all_enables_and_settles_distinct_damage() {
-    replay(REPAIR_ALL);
+    replay_repair(REPAIR_ALL);
 }
 
 const REPAIR_ALL: &str = r#"
@@ -116,7 +133,7 @@ end
 
 #[test]
 fn original_repair_hammer_repairs_bag_items_without_pickup() {
-    replay(REPAIR_ITEM);
+    replay_repair(REPAIR_ITEM);
 }
 
 const REPAIR_ITEM: &str = r#"
@@ -225,7 +242,7 @@ const BAG_CANDIDATES: &str = r#"
 
 #[test]
 fn original_bag_tooltip_displays_modeled_repair_quote() {
-    replay(REPAIR_QUOTE);
+    replay_repair(REPAIR_QUOTE);
 }
 
 const REPAIR_QUOTE: &str = r#"
@@ -1205,6 +1222,11 @@ mod resource_notifications {
         );
     }
 
+    #[test]
+    fn focus_mana_range_and_polling() {
+        replay_with_initial_state("A_Admin.SetPlayerClass(8)", include_str!("fixtures/keep_models_76/focus.lua"));
+    }
+
     fn player_mana(current: i32, maximum: i32) {
         check_bar(
             "local bar = PlayerFrame_GetManaBar()",
@@ -1246,4 +1268,15 @@ mod resource_notifications {
     fn combo_points_2() { combo_points(2); }
     #[test]
     fn combo_points_4() { combo_points(4); }
+}
+
+#[test]
+fn quest_line_reader_preserves_signed_order() {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
+    replay_with_setup(|env| {
+        env.supply_quest_scenario(QuestScenario {
+            entries: vec![QuestLogEntry::new_supplied(80101, "First quest".into(), false), QuestLogEntry::new_supplied(80104, "Second quest".into(), false)],
+            ..QuestScenario::default()
+        }).unwrap();
+    }, include_str!("fixtures/keep_models_76/quest_line.lua"));
 }

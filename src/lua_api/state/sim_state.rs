@@ -603,7 +603,7 @@ pub struct SimState {
     /// INFERRED current-player object snapshot with host-supplied candidates.
     pub possession_object: Option<crate::c_api::c_tooltip_info_possession::PossessionObjectInput>,
     pub major_factions: HashMap<i64, MajorFactionData>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_faction_weekly_renown_caps: HashMap<i64, i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub major_factions_hidden: HashSet<i64>,
@@ -940,6 +940,9 @@ pub struct SimState {
     /// Host-supplied GUIDs owned or controlled by the player.
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
+    /// R88h260: active priority-highlight request, independent of selection.
+    pub target_priority_highlight:
+        crate::lua_api::globals::targeting_verbs::PriorityHighlightRequest,
     pub(crate) previous_hostile_guid: Option<String>,
     pub(crate) previous_friendly_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
@@ -1480,6 +1483,7 @@ pub struct SimState {
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,
+    pub title_display_formats: HashMap<i32, String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

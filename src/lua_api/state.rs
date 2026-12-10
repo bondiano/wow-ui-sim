@@ -531,7 +531,7 @@ macro_rules! build_empty_sim_state {
             possession_spell_id: None,
             possession_object: None,
             major_factions: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             major_faction_weekly_renown_caps: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             major_factions_hidden: HashSet::new(),
@@ -789,6 +789,7 @@ macro_rules! build_empty_sim_state {
             unit_guid_overrides: HashMap::new(),
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
+            target_priority_highlight: Default::default(),
             previous_hostile_guid: None,
             previous_friendly_guid: None,
             current_focus: $runtime.current_focus,
@@ -1221,6 +1222,7 @@ macro_rules! build_empty_sim_state {
             gossip: GossipState::default(),
             torghast: TorghastState::default(),
             titles: Vec::new(),
+            title_display_formats: HashMap::new(),
             current_title: -1,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             runes: Default::default(),
@@ -1690,7 +1692,8 @@ mod ui_reload;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub use super::state_types::CraftingOrderMail;
 pub use super::state_types::{
-    LfgLocaleProvider, MountDisplayRow, MountLinkAppearance, RetailMountLinkInputs,
+    FriendOfFriend, GuildRecipeMember, LfgLocaleProvider, MountDisplayRow, MountLinkAppearance,
+    RetailMountLinkInputs, RewardPack,
 };
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
@@ -2055,6 +2058,29 @@ impl SimState {
         self.player.buffs = default_player_buffs();
         #[cfg(feature = "client-wowforever")]
         self.update_class_stances();
+        self.seed_titles();
+        #[cfg(feature = "client-mists")]
+        {
+            self.engraving =
+                crate::c_api::engraving_inputs::EngravingInputs::mists_native_defaults();
+        }
+    }
+
+    fn seed_titles(&mut self) {
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+            // R88h261 VERIFIED 70783 enUS CharTitles mask IDs and formats.
+            let records = [
+                (47, "%s the Explorer"),
+                (98, "Ambassador %s"),
+                (137, "%s the Patient"),
+            ];
+            self.titles.resize(137, String::new());
+            for (mask, format) in records {
+                self.titles[mask as usize - 1] = format.replace("%s", "").trim().to_owned();
+                self.title_display_formats.insert(mask, format.to_owned());
+            }
+            return;
+        }
         self.titles = vec![
             "the Patient".to_string(),
             "the Explorer".to_string(),
@@ -2062,11 +2088,6 @@ impl SimState {
             "Hand of A'dal".to_string(),
             "the Argent Champion".to_string(),
         ];
-        #[cfg(feature = "client-mists")]
-        {
-            self.engraving =
-                crate::c_api::engraving_inputs::EngravingInputs::mists_native_defaults();
-        }
     }
 
     fn build_empty_state(

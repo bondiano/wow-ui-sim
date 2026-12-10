@@ -3,7 +3,16 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(script: &str) {
+    replay_with_initial_state("", script);
+}
+
+fn replay_with_initial_state(initial_state: &str, script: &str) {
+    replay_with_setup(|env| env.exec(initial_state).unwrap(), script);
+}
+
+fn replay_with_setup(setup: impl FnOnce(&WowLuaEnv), script: &str) {
     let env = WowLuaEnv::new().unwrap();
+    setup(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -561,22 +570,49 @@ fn original_repair_all_clears_broken_equipment_warning() {
 #[cfg(feature = "client-wowforever")]
 const REPAIR_ALL_ALERT: &str = r#"
 A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
-for _, item in ipairs({1728,7005}) do
-    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+for _, case in ipairs({{16,1728,9,DurabilityWeapon}, {1,211993,1,DurabilityHead}}) do
+    local slot, item, alertIndex, icon = unpack(case)
+    A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
     A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
-    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken)
+    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken and icon:IsVisible())
+    assert(GetInventoryAlertStatus(alertIndex)==2)
     A_Admin.SetMouseOverFrame(DurabilityFrame)
     DurabilityFrame:GetScript('OnEnter')(DurabilityFrame)
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
     local money, cost=GetMoney(), GetRepairAllCost()
     assert(cost>0 and MerchantRepairAllButton:IsEnabled())
     MerchantRepairAllButton:Click(); A_Admin.AdvanceTime(.9)
-    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
-    assert(GetRepairAllCost()==0 and GetInventoryAlertStatus(9)==nil)
+    assert(GetInventoryItemDurability(slot)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0)
     assert(not DurabilityFrame:IsVisible() and not DurabilityFrame.anyItemBroken, 'stale broken warning')
+    assert(select('#',GetInventoryAlertStatus(alertIndex))==1 and GetInventoryAlertStatus(alertIndex)==0,
+           'restored slot must return one numeric zero: '..alertIndex)
     HideUIPanel(MerchantFrame)
 end
 "#;
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_SLOT_DURABILITY: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+MerchantRepairItemButton:Click(); assert(InRepairMode())
+for _, case in ipairs({{16,1728,CharacterMainHandSlot}, {1,12640,CharacterHeadSlot}}) do
+    local slot, item, button = unpack(case)
+    A_Admin.EquipItem(slot,item); A_Admin.SetEquippedItemDurability(slot,0,100)
+    local current, maximum = GetInventoryItemDurability(slot)
+    assert(select('#',GetInventoryItemDurability(slot))==2 and current==0 and maximum==100)
+    assert(PaperDollFrame:GetFirstRepairableItem()==button, 'broken item not selected: '..slot)
+    A_Admin.UnequipItem(slot)
+    assert(PaperDollFrame:GetFirstRepairableItem()==nil, 'empty item selected: '..slot)
+    assert(select('#',GetInventoryItemDurability(slot))==0, 'empty slot returned a value: '..slot)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_paper_doll_repair_distinguishes_broken_and_empty_slots() {
+    replay(REPAIR_SLOT_DURABILITY);
+}
 
 #[cfg(feature = "client-wowforever")]
 #[test]
@@ -615,13 +651,22 @@ fn original_stance_cooldown_reads_resolved_spell_timer() {
     let output = stance_process::output(
         90,
         std::process::Command::new(env!("CARGO_BIN_EXE_wow-sim")).args([
-            "--no-addons", "--no-saved-vars", "--class", "Druid", "--exec-lua",
-            STANCE_COOLDOWN, "lua-errors",
+            "--no-addons",
+            "--no-saved-vars",
+            "--class",
+            "Druid",
+            "--exec-lua",
+            STANCE_COOLDOWN,
+            "lua-errors",
         ]),
-    ).unwrap();
+    )
+    .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"), "{stdout}\n{stderr}");
+    assert!(
+        output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"),
+        "{stdout}\n{stderr}"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -721,7 +766,9 @@ const MOUNT_FILTER_MENU: &str = r#"
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_ownership_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('1039')
         toggle(COLLECTED); rows(all)
         toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,183,363,280,407,460,656')
@@ -730,36 +777,47 @@ fn original_mount_ownership_menu_filters_rows() {
         assert(MountJournal_GetCollectedFilter() and not MountJournal_GetNotCollectedFilter() and not MountJournal_GetUnusableFilter())
         rows('6,91,107,183,363,280,407,460,656')
         SetCVar('onlyShowCollectedItemsInJournal','0'); C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_type_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('183,363,407')
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows(all)
         toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows('6,91,107,280,460,656,1039')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_source_menu_filters_rows() {
-    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+    replay(&format!(
+        "{MOUNT_FILTER_MENU}{}",
+        r#"
         toggle(BATTLE_PET_SOURCE_1,true); assert(not C_MountJournal.IsSourceChecked(1)); rows('6,91,107,280,407,460,656,1039')
         toggle(BATTLE_PET_SOURCE_1,true); rows(all)
         toggle(BATTLE_PET_SOURCE_2,true); assert(not C_MountJournal.IsSourceChecked(2)); rows('6,91,107,183,363,280,407,460,1039')
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
-    "#));
+    "#
+    ));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_totem_icon_and_hover_share_remaining_time() {
-    replay(r#"
+    replay(TOTEM_REMAINING_TIME);
+}
+
+#[cfg(feature = "client-wowforever")]
+const TOTEM_REMAINING_TIME: &str = r#"
         A_Admin.SetPlayerClass(7)
         for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
             local startTime=GetTime()
@@ -785,5 +843,407 @@ fn original_totem_icon_and_hover_share_remaining_time() {
             A_Admin.AdvanceTime(duration-8); assert(not GetTotemInfo(slot), 'expired totem retained')
             GameTooltip:Hide()
         end
-    "#);
+    "#;
+
+#[cfg(feature = "client-wowforever")]
+fn replay_fix_50(inputs: &str, script: &str) {
+    replay(&format!("{inputs}\n{script}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_watched_bar_switches_to_stormwind() {
+    replay_fix_50(
+        "local selected = 2",
+        include_str!("fixtures/forever_fix_50/reputation.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_watched_bar_switches_to_ironforge() {
+    replay_fix_50(
+        "local selected = 1",
+        include_str!("fixtures/forever_fix_50/reputation.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_group_loot_expires_sword_on_deadline() {
+    replay_fix_50(
+        "local ending = 77",
+        include_str!("fixtures/forever_fix_50/loot.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_group_loot_expires_copper_on_deadline() {
+    replay_fix_50(
+        "local ending = 78",
+        include_str!("fixtures/forever_fix_50/loot.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_party1_portrait_follows_connection() {
+    replay_fix_50(
+        "local member = 1",
+        include_str!("fixtures/forever_fix_50/party.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_party2_portrait_follows_connection() {
+    replay_fix_50(
+        "local member = 2",
+        include_str!("fixtures/forever_fix_50/party.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_recap_melee_75_shows_spell_hover() {
+    replay_fix_50(
+        "local recap, health, damage = 102, 5, 75",
+        include_str!("fixtures/forever_fix_50/recap.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_recap_melee_121_shows_spell_hover() {
+    replay_fix_50(
+        "local recap, health, damage = 103, 37, 121",
+        include_str!("fixtures/forever_fix_50/recap.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 1",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_hover_requires_totem_spell() {
+    replay_fix_50(
+        "local slot = 2",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_searing_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 1, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_earthbind_swipe_and_duration_use_distinct_rates() {
+    replay_fix_50(
+        "local slot, checkDuration = 2, true",
+        include_str!("fixtures/forever_fix_50/totem.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_swaps_roar_onto_kill_command() {
+    replay_fix_50(
+        "local source, destination, firstID, secondID = 1, 3, 53480, 34026",
+        include_str!("fixtures/forever_fix_51/pet_drag.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_swaps_kill_command_onto_roar() {
+    replay_fix_50(
+        "local source, destination, firstID, secondID = 2, 4, 34026, 53480",
+        include_str!("fixtures/forever_fix_51/pet_drag.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_pet_drag_control(action: &str) {
+    let fixture = include_str!("fixtures/forever_fix_51/pet_drag_controls.lua");
+    replay(&format!("{fixture}\n{action}\nassertUnchanged()"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_drag_requires_modifier_when_locked() {
+    replay_pet_drag_control("assertLockedDrag()");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_release_does_not_pick_up_an_action_from_empty_cursor() {
+    replay_pet_drag_control("assertEmptyRelease()");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_release_preserves_a_spell_cursor() {
+    replay_pet_drag_control("assertNonPetRelease()");
+}
+
+#[cfg(feature = "client-wowforever")]
+const POSSESS_INPUTS: &str = r#"
+local frost = {116, [[Interface\Icons\Spell_Frost_FrostBolt02]], 135846, 'Frostbolt'}
+local fire = {133, [[Interface\Icons\Spell_Fire_FlameBolt]], 135812, 'Fireball'}
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn hover_possess_in_order(inputs: &str) {
+    let fixture = include_str!("fixtures/forever_fix_51/possess.lua");
+    replay(&format!("{POSSESS_INPUTS}\n{inputs}\n{fixture}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_possess_hover_replaces_frostbolt_with_fireball() {
+    hover_possess_in_order("local inputs = {frost, fire}");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_possess_hover_replaces_fireball_with_frostbolt() {
+    hover_possess_in_order("local inputs = {fire, frost}");
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_visible_level_change(before: u32, after: u32) {
+    let fixture = include_str!("fixtures/forever_fix_51/level.lua");
+    replay_with_initial_state(
+        &format!("A_Admin.SetPlayerLevel({before})"),
+        &format!("local before, after = {before}, {after}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_level_labels_refresh_from_17_to_18() {
+    replay_visible_level_change(17, 18);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_level_labels_refresh_from_29_to_30() {
+    replay_visible_level_change(29, 30);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_portrait_rest_change(before: bool) {
+    let fixture = include_str!("fixtures/forever_fix_51/rest.lua");
+    replay_with_initial_state(
+        &format!("A_Admin.SetResting({before})"),
+        &format!("local before = {before}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_starts_rest_loop_when_entering_rest() {
+    replay_portrait_rest_change(false);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_stops_rest_loop_when_leaving_rest() {
+    replay_portrait_rest_change(true);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_portrait_keeps_combat_precedence_during_rest() {
+    replay(include_str!("fixtures/forever_fix_51/rest_combat.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_journal_names_default_forever_pet_species() {
+    let tick = "local function tick() A_Admin.AdvanceTime(.4) end";
+    let pet = include_str!("fixtures/ui_fix_65/pet.lua");
+    let species = include_str!("fixtures/ui_fix_65/species.lua");
+    replay(&format!("{tick}\n{pet}\n{species}"));
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_pet_command(slot: usize, command: [&str; 4], active: bool) {
+    let [name, texture, title, body] = command;
+    let fixture = include_str!("fixtures/forever_fix_51/pet_command.lua");
+    let inputs = format!(
+        "local slot, nameKey, textureKey, title, body, expectedActive = {slot}, {name:?}, {texture:?}, {title:?}, {body:?}, {active}"
+    );
+    replay_with_setup(
+        |env| {
+            env.state().borrow_mut().pet_actions[slot - 1] =
+                wow_ui_sim::lua_api::state::PetActionSlot {
+                    has_action: true,
+                    name: Some(name.into()),
+                    texture: Some(texture.into()),
+                    is_token: true,
+                    is_active: active,
+                    ..Default::default()
+                };
+        },
+        &format!("{inputs}\n{fixture}"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_follow_command_shows_localized_tooltip() {
+    replay_pet_command(
+        1,
+        [
+            "PET_ACTION_FOLLOW",
+            "PET_FOLLOW_TEXTURE",
+            "Follow",
+            "Orders your pet to follow you.",
+        ],
+        true,
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_stay_command_shows_localized_tooltip() {
+    replay_pet_command(
+        2,
+        [
+            "PET_ACTION_WAIT",
+            "PET_WAIT_TEXTURE",
+            "Stay",
+            "Orders your pet to stay at its current location.",
+        ],
+        false,
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_pet_cursor(slot: usize, spell_id: u32, action_word: u32) {
+    let setup = |env: &WowLuaEnv| {
+        env.exec(&format!("local spell = C_Spell.GetSpellInfo({spell_id}); A_Admin.SetPetActionSlot({slot}, spell.name, tostring(spell.iconID), {spell_id})")).unwrap();
+        env.state().borrow_mut().pet_actions[slot - 1].packed_action = action_word;
+    };
+    let fixture = include_str!("fixtures/forever_fix_51/pet_cursor.lua");
+    replay_with_setup(
+        setup,
+        &format!(
+            "local slot, actionID = {slot}, {}\n{fixture}",
+            action_word & 0x00ff_ffff
+        ),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_roar_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(1, 53480, 0x0100_d0e8);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_kill_command_drag_publishes_four_pet_cursor_values() {
+    replay_pet_cursor(2, 34026, 0xc100_84ea);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_stance_bar_keeps_refreshing_after_a_level_change() {
+    replay_with_initial_state(
+        "A_Admin.SetPlayerLevel(29); A_Admin.SetPlayerClass(1)",
+        include_str!("fixtures/forever_fix_51/level_stance.lua"),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+mod resource_notifications {
+    use super::replay_with_initial_state;
+
+    fn check_bar(setup: &str, apply: &str, current: i32, maximum: i32) {
+        replay_with_initial_state("A_Admin.SetPlayerClass(8)", &format!(r#"
+            {setup}
+            A_Admin.AdvanceTime(.3)
+            assert(bar:IsVisible())
+            local _, initialMax = bar:GetMinMaxValues()
+            assert(initialMax ~= {maximum}, 'initial range must differ')
+            {apply}
+            A_Admin.AdvanceTime(.6)
+            assert(bar:IsVisible())
+            local minimum, maximum = bar:GetMinMaxValues()
+            assert(minimum == 0 and maximum == {maximum}, 'stale maximum: '..maximum)
+            assert(bar:GetValue() == {current}, 'wrong current value')
+        "#));
+    }
+
+    fn focus_health(current: i32, maximum: i32) {
+        check_bar(
+            "A_Admin.SetFocus('Audit Observer',20,8,false); local bar = FocusFrame.healthbar",
+            &format!("A_Admin.SetFocusHealth({current},{maximum})"), current, maximum,
+        );
+    }
+
+    fn target_mana(current: i32, maximum: i32) {
+        check_bar(
+            "A_Admin.SetTarget('Audit Caster',20,8,false); local bar = TargetFrame.manabar",
+            &format!("A_Admin.SetTargetPower({current},{maximum},0)"), current, maximum,
+        );
+    }
+
+    fn player_mana(current: i32, maximum: i32) {
+        check_bar(
+            "local bar = PlayerFrame_GetManaBar()",
+            &format!("A_Admin.SetPlayerPower({current},{maximum},0)"), current, maximum,
+        );
+    }
+
+    fn combo_points(count: i32) {
+        replay_with_initial_state("A_Admin.SetPlayerClass(4); SetCVar('comboPointLocation','1')", &format!(r#"
+            A_Admin.SetTarget('Audit Training Dummy',20,1,true)
+            A_Admin.AdvanceTime(.3)
+            assert(not ComboFrame:IsVisible())
+            assert(GetComboPoints('player','target') == 0)
+            A_Admin.SetPlayerPower({count},5,4)
+            A_Admin.AdvanceTime(.6)
+            assert(GetComboPoints('player','target') == {count})
+            assert(ComboFrame:IsVisible(), 'combo frame remains hidden')
+            local filled = 0
+            for _, point in ipairs(ComboFrame.ComboPoints) do
+                if point:IsVisible() and point.isFull then filled = filled + 1 end
+            end
+            assert(filled == {count}, 'wrong displayed combo count: '..filled)
+        "#));
+    }
+
+    #[test]
+    fn focus_health_27() { focus_health(27, 100); }
+    #[test]
+    fn focus_health_63() { focus_health(63, 200); }
+    #[test]
+    fn target_mana_27() { target_mana(27, 100); }
+    #[test]
+    fn target_mana_63() { target_mana(63, 200); }
+    #[test]
+    fn player_mana_27() { player_mana(27, 100); }
+    #[test]
+    fn player_mana_63() { player_mana(63, 200); }
+    #[test]
+    fn combo_points_2() { combo_points(2); }
+    #[test]
+    fn combo_points_4() { combo_points(4); }
 }

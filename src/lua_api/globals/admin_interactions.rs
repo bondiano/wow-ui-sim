@@ -12,6 +12,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
+    if ACTIVE == ClientProfile::WowForever {
+        super::mail_verbs::publish_canceled_mail_returns(state)?;
+    }
     let interaction_type = MAIL_INFO_INTERACTION;
     let opened = borrow_state_mut(state)?
         .active_player_interactions

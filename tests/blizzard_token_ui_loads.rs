@@ -124,6 +124,127 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn load_currency_transfer(currency: i32) -> WowLuaEnv {
+    let env = load_full_game_ui();
+    env.exec(&format!(
+        r#"
+        A_Admin.SetAccountCurrencyTransferEnabled(true)
+        A_Admin.SetCurrencyTransferRules({currency}, {{
+            award_condition_met = true, quantity_cap_reached = false, weekly_cap_reached = false,
+        }})
+        C_CurrencyInfo.RequestCurrencyDataForAccountCharacters()
+        A_Admin.SetAccountCharacterCurrencyData({currency}, {{{{
+            characterGUID = 'Player-2-00000002', characterName = 'Source',
+            fullCharacterName = 'Source-Realm', quantity = 100,
+        }}}})
+        "#,
+    ))
+    .unwrap();
+    #[cfg(feature = "client-retail")]
+    env.complete_account_currency_request(Vec::new()).unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("A_Admin.CompleteAccountCurrencyData()").unwrap();
+    open_currency_transfer_input(&env, currency);
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
+    let env = load_currency_transfer(currency);
+    assert_currency_input_clamp(&env, currency, expected);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CREATE_TRANSFER_INPUT: &str = r#"
+    TransferProbe = CreateFrame('EditBox', nil, UIParent, 'CurrencyTransferAmountInputEditBoxTemplate')
+    assert(TransferProbe:IsVisible() and TransferProbe:GetText() == '')
+    TransferEdits = {}
+    TransferProbe:HookScript('OnTextSet', function(self)
+        TransferEdits[#TransferEdits + 1] = 'set:' .. self:GetText()
+    end)
+    TransferProbe:HookScript('OnTextChanged', function(self, origin)
+        TransferEdits[#TransferEdits + 1] = 'changed:' .. self:GetText() .. ':' .. tostring(origin)
+    end)
+    TransferProbe:SetText('')
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_transfer_editbox_notifies_for_changes_not_empty_or_equal_writes() {
+    let env = load_currency_transfer(1560);
+    env.exec(CREATE_TRANSFER_INPUT).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let initial: (String, Option<i32>, String) = env.eval(
+        "return TransferProbe:GetText(), TransferProbe.currentValue, table.concat(TransferEdits, ',')",
+    ).unwrap();
+    for number in [11, 29] {
+        assert_transfer_edit(&env, number);
+    }
+    assert_eq!(initial, (String::new(), None, String::new()), "fresh empty write ran the original consumer");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_transfer_edit(env: &WowLuaEnv, number: i32) {
+    env.exec(&format!(
+        "TransferEdits = {{}}; TransferProbe:SetNumber({number}); \
+        TransferProbe:SetText('{number}'); TransferProbe:SetNumber({number})"
+    )).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let observed: (i32, String) = env
+        .eval("return TransferProbe.currentValue, table.concat(TransferEdits, ',')")
+        .unwrap();
+    assert_eq!(observed, (number, format!("set:{number},changed:{number}:false")));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn open_currency_transfer_input(env: &WowLuaEnv, currency: i32) {
+    env.exec(&format!(
+        r#"
+        local menu = CurrencyTransferMenu
+        menu:OnCurrencyTransferRequested({currency})
+        assert(menu:IsVisible() and menu:GetCurrencyID() == {currency})
+        assert(menu:GetSourceCharacterCurrencyQuantity() == 100)
+        local input = menu.Content.AmountSelector.InputBox
+        input:SetFocus()
+        input:HighlightText()
+        "#,
+    ))
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_currency_input_clamp(env: &WowLuaEnv, currency: i32, expected: i32) {
+    for digit in ["9", "9", "9"] {
+        env.send_key_press(digit, Some(digit)).unwrap();
+    }
+    let (amount, enabled): (i32, bool) = env
+        .eval(
+            "local content = CurrencyTransferMenu.Content; \
+             return content.AmountSelector.InputBox:GetNumber(), content.ConfirmButton:IsEnabled()",
+        )
+        .unwrap();
+    assert_eq!((amount, enabled), (expected, true), "currency {currency}");
+    let state = env.state().borrow();
+    assert!(
+        !state.lua_errors.iter().any(|error| error.contains("GetMaxTransferableAmountFromQuantity")),
+        "currency {currency}: hidden startup or typed input logged a Usage error: {:?}",
+        state.lua_errors
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_currency_transfer_input_clamps_war_resources() {
+    assert_original_currency_input_clamp(1560, 76);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_currency_transfer_input_clamps_honor() {
+    assert_original_currency_input_clamp(1792, 79);
+}
+
 #[cfg(feature = "client-wowforever")]
 fn load_forever_game_ui() -> WowLuaEnv {
     use wow_ui_sim::loader::{StartupAddonLoadKind, load_startup_addon};
@@ -944,3 +1065,52 @@ fn forever_pvp_rank_panel_displays_current_season() {
         assert(not field:IsShown())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_pvp_rank_detail_uses_reputation_difference() {
+    let env = load_forever_game_ui();
+    env.exec("A_Admin.SetManualClock(1000)").unwrap();
+    for (previous, current, week) in [(280, 730, 7), (280, 280, 107), (100, 900, 107)] {
+        let mut row = pvp_rank_fixture(1, 33);
+        row.renown_level_threshold = 44;
+        let caps = row.progression.as_mut().unwrap();
+        caps.week_number = week;
+        caps.total_reputation_by_level.insert(3, previous);
+        caps.total_reputation_by_level.insert(4, current);
+        env.state().borrow_mut().major_factions.insert(2800, row);
+        env.exec(&format!("local increase, week = {}, {week}; {PVP_CAP_DETAILS}", current - previous)).unwrap();
+    }
+    let mut row = pvp_rank_fixture(2, 12);
+    row.renown_level_threshold = 120;
+    env.state().borrow_mut().major_factions.insert(2800, row);
+    env.exec(PVP_BAR_ONLY).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const PVP_CAP_DETAILS: &str = r#"
+    PVPRankFrame:Update()
+    local row = C_MajorFactions.GetMajorFactionProgressionInfo(2800)
+    local count=0; for _ in pairs(row) do count=count+1 end
+    assert(count==7 and row.weekNumber==week)
+    assert(row.renownLevel==1 and row.previousWeekProgressiveMaxLevel==3 and row.currentWeekProgressiveMaxLevel==4 and row.maxLevel==5)
+    assert(row.renownReputationEarned==33 and row.renownLevelThreshold==44)
+    local found = false
+    local expected = format(PVP_RANK_WEEKLY_CAP_INCREASE, increase)
+    local pool = PVPRankFrame.DetailFrame.rowPools:GetPool('CharacterFrameSidePaneWrappedRowTemplate')
+    for frame in pool:EnumerateActive() do
+        if frame.Label:GetText() == expected then found=true end
+    end
+    assert(found == (increase>0), 'weekly reputation point increase')
+    assert(PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()==format(PVP_RANK_CURRENT_PROGRESS,33,44))
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const PVP_BAR_ONLY: &str = r#"
+    local bar = PVPRankFrame.MainInfoFrame.RankProgressBarDisplay
+    bar:Update()
+    assert(bar.NextRewardLevel.LevelLabel:GetText()=='2')
+    local start, duration=bar:GetCooldownTimes()
+    assert(math.abs(start-(GetTime()-10)*1000)<1 and duration==100000)
+    assert(PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()==format(PVP_RANK_CURRENT_PROGRESS,33,44))
+"#;

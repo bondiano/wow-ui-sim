@@ -251,7 +251,49 @@ fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1);
-    let action = slot.and_then(|slot| action_cursor_at_slot(state, slot));
+    if let Some(id) = slot.and_then(|slot| action_flyout_at_slot(state, slot)) {
+        push_cursor_kind_id(state, "flyout", id)?;
+        state.push(Val::Nil);
+        return Ok(3);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(id) = slot.and_then(|slot| read_macro_cast_spell(state, slot)) {
+        push_cursor_kind_id(state, "macro", id)?;
+        let subtype = create_string(state, "spell");
+        state.push(subtype);
+        return Ok(3);
+    }
+    push_action_info(
+        state,
+        slot.and_then(|slot| action_cursor_at_slot(state, slot)),
+    )
+}
+
+// INFERRED: project the spell for a single unconditional /cast command.
+#[cfg(feature = "client-wowforever")]
+fn read_macro_cast_spell(state: &LuaState, slot: u32) -> Option<u32> {
+    let sim = borrow_state(state).ok()?;
+    let body = &crate::c_api::action_macros::macro_at_action_slot(&sim, slot)?.body;
+    let mut commands = body
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with('/'));
+    let (verb, name) = commands.next()?.split_once(char::is_whitespace)?;
+    if !verb.eq_ignore_ascii_case("/cast") || commands.next().is_some() {
+        return None;
+    }
+    super::combat_verbs::resolve_spell_id_by_name(state, name.trim())
+}
+
+fn action_flyout_at_slot(state: &LuaState, slot: u32) -> Option<u32> {
+    borrow_state(state)
+        .ok()?
+        .action_flyout_ids
+        .get(&slot)
+        .copied()
+}
+
+fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResult<u32> {
     match action {
         Some(CursorInfo::TransmogOutfit { outfit_id }) => {
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
@@ -407,7 +449,26 @@ fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `ClearCursor()` — clear any cursor payload and fire `CURSOR_CHANGED`.
 fn clear_cursor(state: &mut LuaState) -> LuaResult<u32> {
-    clear_cursor_payload(state)
+    #[cfg(feature = "client-retail")]
+    cancel_cursor_payload(state)?;
+    #[cfg(not(feature = "client-retail"))]
+    clear_cursor_payload(state)?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn cancel_cursor_payload(state: &mut LuaState) -> LuaResult<bool> {
+    let restored = crate::c_api::container_inventory::return_bag_cursor_to_source(
+        &mut *borrow_state_mut(state)?,
+    );
+    let Ok(bag) = restored else {
+        return Ok(false);
+    };
+    clear_cursor_payload(state)?;
+    if let Some(bag) = bag {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    Ok(true)
 }
 
 pub(crate) fn clear_cursor_payload(state: &mut LuaState) -> LuaResult<u32> {
@@ -584,14 +645,18 @@ fn push_spell_cursor(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
 /// Mode 4: ("petaction", low 24 bits, pet-book slot or nil, override or nil)
 /// (WM46, WM56). The unordered pet-book model cannot resolve a slot or override,
 /// so category 1 returns 0/nil. PTR categories 6 and 7 also return 0/nil (R29);
-/// Retail returns nil/nil for those categories.
+/// Retail returns nil/nil for those categories. R88h241 verifies Forever's
+/// book-miss result of zero for both pet spells and commands.
 fn push_pet_action_cursor(state: &mut LuaState, packed_action: u32) -> LuaResult<u32> {
     const CATEGORY_SPELL: u32 = 1;
     let category = (packed_action >> 24) & 63;
     push_cursor_kind_number(state, "petaction", f64::from(packed_action & 0x00FF_FFFF))?;
-    let book = if category == CATEGORY_SPELL
-        || (ACTIVE == ClientProfile::Ptr && matches!(category, 6 | 7))
-    {
+    let searches_book = match ACTIVE {
+        ClientProfile::WowForever => true,
+        ClientProfile::Ptr => matches!(category, CATEGORY_SPELL | 6 | 7),
+        _ => category == CATEGORY_SPELL,
+    };
+    let book = if searches_book {
         Val::Num(0.0)
     } else {
         Val::Nil
@@ -711,8 +776,12 @@ fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) 
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(false);
     }
-    if let CursorInfo::Mount { spell_id, .. } = cursor
-        && ACTIVE == ClientProfile::WowForever
+    // Camelot's dragonriding tutorial matches the mount ID on summonmount actions.
+    #[cfg(feature = "client-wowforever")]
+    if let CursorInfo::Mount {
+        mount_id, spell_id, ..
+    } = cursor
+        && !sim.world.dragonriding_mounts.contains(mount_id)
     {
         crate::c_api::action_macros::clear_slot(sim, slot);
         sim.action_bars.insert(slot, *spell_id);
@@ -748,7 +817,9 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             item_id,
             origin: crate::lua_api::state_types::CursorItemOrigin::Bag { .. },
             ..
-        } if ACTIVE == ClientProfile::WowForever => Some(CollectionAction::Item(*item_id)),
+        } if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
+            Some(CollectionAction::Item(*item_id))
+        }
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
@@ -860,7 +931,7 @@ fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let CursorInfo::Item {
         origin:
             crate::lua_api::state_types::CursorItemOrigin::Bag {

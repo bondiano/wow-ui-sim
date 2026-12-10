@@ -91,26 +91,31 @@ pub(super) fn push_tooltip_line(
     state.push(lines);
     let line = create_table(state);
     set_table_array(state, lines, index, line);
-    let line_type = if uses_modern_tooltip_data() {
-        remap_line_type(state, line_type, left_color)
-    } else {
-        line_type
-    };
+    let line_type = remap_line_type(state, line_type, left_color, 1.0);
     table_set(state, line, "type", Val::Num(line_type));
     if uses_modern_tooltip_data() {
-        let rgb = left_color
-            .or_else(|| global_color(state, b"NORMAL_FONT_COLOR"))
-            .unwrap_or((1.0, 0.82, 0.0));
-        let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
-        crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
-        crate::c_api::tooltip_data::publish_side(state, line, false, Some(left_text), color);
-        if wrap {
-            table_set(state, line, "wrapText", Val::Bool(true));
-        }
-        state.top = saved_top;
-        return line;
+        publish_modern_line(state, line, left_text, left_color);
+    } else {
+        publish_legacy_line(state, line, left_text, left_color);
     }
-    let parsed = tooltip_line_text_and_color(state, left_text, left_color);
+    if wrap {
+        table_set(state, line, "wrapText", Val::Bool(true));
+    }
+    state.top = saved_top;
+    line
+}
+
+fn publish_modern_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
+    let rgb = rgb
+        .or_else(|| global_color(state, b"NORMAL_FONT_COLOR"))
+        .unwrap_or((1.0, 0.82, 0.0));
+    let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
+    crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
+    crate::c_api::tooltip_data::publish_side(state, line, false, Some(text), color);
+}
+
+fn publish_legacy_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
+    let parsed = tooltip_line_text_and_color(state, text, rgb);
     let left_text_val = create_string(state, &parsed.text);
     table_set(state, line, "leftText", left_text_val);
     if let Some((r, g, b)) = parsed.color {
@@ -121,11 +126,6 @@ pub(super) fn push_tooltip_line(
         let segments = color_segment_table(state, parsed.segments);
         table_set(state, line, "leftColorSegments", segments);
     }
-    if wrap {
-        table_set(state, line, "wrapText", Val::Bool(true));
-    }
-    state.top = saved_top;
-    line
 }
 
 pub(super) fn uses_modern_tooltip_data() -> bool {
@@ -140,17 +140,19 @@ pub(super) fn stamp_data_instance(state: &mut LuaState, tooltip: Val) {
     crate::c_api::tooltip_data::stamp_instance(state, tooltip);
 }
 
-fn remap_line_type(state: &mut LuaState, line_type: f64, color: Option<(f64, f64, f64)>) -> f64 {
-    if line_type != 0.0 || color.is_none() {
+fn remap_line_type(
+    state: &mut LuaState,
+    line_type: f64,
+    color: Option<(f64, f64, f64)>,
+    alpha: f64,
+) -> f64 {
+    if !uses_modern_tooltip_data()
+        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+    {
         return line_type;
     }
-    if color == global_color(state, b"ERROR_COLOR") {
-        41.0
-    } else if color == global_color(state, b"DISABLED_FONT_COLOR") {
-        42.0
-    } else {
-        line_type
-    }
+    let rgba = color.map(|(r, g, b)| (r, g, b, alpha));
+    crate::c_api::tooltip_data::classify_line_type(state, line_type, rgba)
 }
 
 fn color_segment_table(state: &mut LuaState, segments: Vec<TooltipColorSegment>) -> Val {
@@ -251,7 +253,12 @@ fn push_supplied_item_interaction_line(
     state.push(lines);
     let line = create_table(state);
     set_table_array(state, lines, index, line);
-    let line_type = remap_line_type(state, row.line_type, row.left_color);
+    let line_type = remap_line_type(
+        state,
+        row.line_type,
+        row.left_color,
+        row.left_color_alpha.unwrap_or(1.0),
+    );
     table_set(state, line, "type", Val::Num(line_type));
     let color = row.left_color.map_or(Val::Nil, |(r, g, b)| {
         let color = color_table(state, r, g, b, 1.0);
@@ -875,11 +882,28 @@ pub(super) fn tooltip_for_bag_item_id(
     let Some(item) = items::get_item(item_id) else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
+    let item = with_owned_item_level(item, current_level);
+    build_item_tooltip(state, item_id, &item, request, Some(projection))
+}
+
+pub(super) fn tooltip_for_socket_description(
+    state: &mut LuaState,
+    item_id: u32,
+    level: Option<u32>,
+) -> Val {
+    let Some(item) = items::get_item(item_id) else {
+        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
+    };
+    let item = with_owned_item_level(item, level);
+    tooltip_for_item_info(state, item_id, &item)
+}
+
+fn with_owned_item_level(item: &items::ItemInfo, level: Option<u32>) -> items::ItemInfo {
     let mut item = item.clone();
-    if let Some(level) = current_level.and_then(|level| u16::try_from(level).ok()) {
+    if let Some(level) = level.and_then(|level| u16::try_from(level).ok()) {
         item.item_level = level;
     }
-    build_item_tooltip(state, item_id, &item, request, Some(projection))
+    item
 }
 
 pub(super) fn tooltip_for_item_info(

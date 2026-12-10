@@ -1,6 +1,59 @@
+## [2026-12-09] implementation | Forever mail, currency, and unit-frame refresh
+
+Recorded [Audit 50 routes and R88h248 evidence limits](investigations/forever-visible-ui-audit50.md).
+
+## [2026-12-09] implementation | Retail equipment, Wardrobe, loot slots and mail
+
+Recorded [Audit 50 original consumers and R88h243 evidence limits](investigations/retail-visible-ui-audit50.md).
+
+## [2026-12-09] implementation | Forever audit 49
+
+Recorded the [selected consumers and producer boundaries](investigations/forever-visible-ui-audit49.md) and the [supplied mirror timer contract](../specs/mirror-timer-events.md).
+## [2026-12-09] implementation | Forever gamepad, item confirmations, and score links
+
+Recorded the selected routes and R88h245 evidence limits in [[consumer-selection-and-red-proof]].
+
+## [2026-12-09] implementation | Retail Mount Journal chat links
+
+Recorded the [stock modified-click route](investigations/consumer-selection-and-red-proof.md#retail-mount-journal-chat-links) and the three distinct link results. R88h244 now defines ordered row acceptance and the exact-one model gate. The same entry links to the Retail pet and palette preservation cases.
+
+## [2026-12-09] investigation | Retail and Forever EditBox text dispatch
+
+Updated the [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up) and [event system](systems/event-system.md#onupdate-tick) to distinguish native R88h233 dispatch from simulator host-boundary policy.
+## [2026-12-09] implementation | Retail score and Wardrobe chat links
+
+Recorded the [Audit 49 original consumers and R88h242 limits](investigations/retail-visible-ui-audit49.md).
+
+## [2026-12-09] implementation | Retail equip prompts, choice rewards, and graphics presets
+
+Recorded original Game load routes, conversion popup reuse, and native evidence limits for pending-item and selector queries.
+## [2026-12-09] implementation | Retail inventory, Calendar and Toy Box
+
+Recorded [Audit 48 original consumers and R88h237 evidence limits](investigations/retail-visible-ui-audit48.md).
+## [2026-12-09] implementation | Forever pet bar, possession, and portrait refresh
+
+Recorded the [original consumer routes and R88h241 evidence limits](investigations/consumer-selection-and-red-proof.md#forever-pet-bar-possession-and-portrait-refresh).
+
+## [2026-12-09] implementation | Retail macro, repair, keystone and merchant routes
+
+Recorded [Audit 47 original consumers and producer boundaries](investigations/retail-macro-repair-and-merchant-cursors.md).
+
+## [2026-12-08] implementation | Glue creation reset and Retail spatial targeting
+
+Recorded the selected Glue and Game routes in [[consumer-selection-and-red-proof]].
+## [2026-12-08] implementation | Retail display, social and local action consumers
+
+Recorded ten selected Game consumer routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+## [2026-12-08] implementation | Forever Black Market, repair, and bindings
+
+Recorded the [stock consumer routes and native limits](investigations/consumer-selection-and-red-proof.md#forever-black-market-repair-and-original-bindings).
+
 ## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
 
 Recorded the original ten binding routes and the 70688/70783 evidence boundary in [[consumer-selection-and-red-proof]].
+## [2026-12-08] implementation | Retail companion, auction, and flight feedback
+
+Recorded [Audit 46 original consumers and producer boundaries](investigations/retail-companion-auction-flight-feedback.md).
 
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
@@ -81,6 +134,10 @@ Recorded selected original consumers and the R88h196 evidence boundary in [[cons
 ## [2026-12-06] implementation | Forever island, Sanctum and spell observations
 
 Recorded the original selected consumers and native limits in [[consumer-selection-and-red-proof]].
+
+## [2026-12-09] implementation | Forever watched reputation, loot, portraits, recap and totems
+
+Recorded original routes and their native limits in [[forever-reputation-loot-party-recap]].
 
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
@@ -369,7 +426,7 @@ Added [the investigation](investigations/mythic-plus-map-request-reentrancy.md) 
 
 ## [2026-11-23] implementation | EditBox host-boundary notifications and currency transfer queries
 
-Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **INFERRED (R88et-c):** text-change handlers drain after the outermost Lua call returns, separately from cursor layout. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
+Updated the [event system](systems/event-system.md), [Lua API system](systems/lua-api.md#retailforever-account-currency-transfer), and [EditBox contract](../specs/editbox-text-position-selection.md#cursor-geometry-follow-up); the [currency transfer contract](../specs/currency-transfer-eligibility.md) now covers amount/source queries. **VERIFIED (simulator):** text-change handlers can drain at host return separately from cursor layout. R88h233 leaves that native timing UNKNOWN. **VERIFIED (simulator):** the exact Retail TokenFrame amount-selector path passes after real ScrollBox layout; the Retail/Forever startup captures contain only the approved CurrencyTransfer required-argument error and its ScriptErrors echo. Startup is not clean.
 
 ## [2026-11-22] system | Script execution watchdog
 
@@ -4679,3 +4736,15 @@ Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [
 
 - 2026-12-02 — Documented Forever class trainer purchases, spellbook slots and the 71139 action-button rank check in [[forever-camelot-spellbook]].
 - 2026-12-03: Record [Forever macro audit 14](investigations/forever-visible-ui-audit14.md) and [console presentation](systems/console-presentation.md) producer boundaries.
+
+## [2026-12-09] implementation | Retail audit 52
+
+[Owned item and action tooltip routes](investigations/retail-visible-ui-audit52.md) record the four original consumer failures and inference limits.
+
+## [2026-12-09] investigation | Pet Journal, LFG reward hover and Adventure Map insets
+
+Recorded the selected consumers and handoff evidence for separate species/instance flags, Retail LFG encounter masks, Forever rank progression and Adventure Map inset projection.
+
+## [2026-12-09] implementation | Retail audit 56 pet ability links
+
+Updated [the collection investigation](investigations/retail-visible-ui-audit8.md#collections) with proc-turn ordering and hint-flag boundaries from R88h258.

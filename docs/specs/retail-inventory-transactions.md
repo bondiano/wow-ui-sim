@@ -4,13 +4,22 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 
 ## What it must do
 
+- [ ] VERIFIED (R88h247, Retail 70688 publication): `GetInventoryItemDurability` returns no values if the equipped item is absent or the prepared maximum is zero. A nonzero maximum publishes `(current, maximum)` even when current is zero. The original EquipmentManager exposes the pair for Head and Main Hand. Exact native swap event timing is UNKNOWN.
+
+
 - [ ] Return cancelled trade offers to their source slots with their original quantities. INFERRED: if a different stack occupies the source slot, use a vacant general bag slot; keep the trade when the return cannot complete.
 - [ ] Move a successfully posted auction's quantity out of its source stack, into escrow, and debit the displayed deposit once. Do not publish a confirmation request for an immediate local post. INFERRED: a cancelled local listing returns its item to a vacant general bag slot without minting a bid refund.
 - [ ] Debit attached copper and the displayed postage before creating local inbox mail. Keep the draft and balance unchanged if the wallet cannot pay the total. Claiming the attachment credits exactly its copper.
 - [ ] Move an entire right-clicked Character Bank stack between a purchased bank tab and player bags. Warband bulk deposit must respect host item restrictions and the original Include Reagents checkbox. An unavailable destination must not consume the source stack.
 - [ ] Personal Repair All must quote the damaged equipment and player bags, debit the same quote, and restore durability only when the merchant can repair and the wallet can pay.
+- [x] VERIFIED (Retail R88h234): An eligible equipped repair click takes priority over ordinary equipment pickup, including an over-budget refusal. INFERRED: Locally settle the existing positive per-item quote in place if affordable; a missing quote consumes the click without transferring the item or changing durability or balance. VERIFIED (R88h235): the native shortfall reports ID 47, `ERR_NOT_ENOUGH_MONEY`. INFERRED: the simulator sends the shipped Lua message type and localized text through `UI_ERROR_MESSAGE`. The original Lua payload, sound and acknowledgment remain UNKNOWN.
 - [ ] Merchant right-click sale must remove the priced stack, credit its vendor value, and record the stack for buyback. Buying it back must debit the buyback price and return the stack once.
 - [ ] Left-clicking an empty, permitted Guild Bank slot with an owned bag stack must store the stack and clear the cursor. A denied deposit must not move either payload.
+
+- [x] INFERRED (R88h247): An owned Trade offer shows the offered copy’s level and supplied socket rows. This does not determine native trade eligibility or partner-side presentation.
+- [x] INFERRED (R88h247): A manual Paper Doll swap retains both copies’ supplied durability. The ordinary alert refresh reflects the newly equipped copy. The native event order and unset durability encoding are UNKNOWN.
+
+- [x] INFERRED (R88h247): A collected heirloom’s original row creates one copy in the first free general carried slot. An uncollected item is not created. Native full-storage feedback and destination priority are UNKNOWN.
 
 ## How it works
 
@@ -31,6 +40,9 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 
 - `tests/retail_visible_ui_9_transactions.rs`: original UI routes, with two distinct amounts, stacks or durability inputs per case.
 - `tests/retail_visible_ui_43.rs`: original equipment hover and bag quote with supplied repair rates and discount.
+- `tests/ui_fix_66.rs`: original Paper Doll repair click with an affordable quote, short funds, and no quote.
+
+- `tests/ui_fix_70.rs`: original Trade hovers, Paper Doll swaps and heirloom creation.
 
 ## Known gaps (current cycle)
 

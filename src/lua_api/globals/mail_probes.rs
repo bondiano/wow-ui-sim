@@ -10,7 +10,9 @@ use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
-use crate::lua_api::state_types::{AuctionMailInvoiceKind, MailAttachment, MailMessage};
+use crate::lua_api::state_types::{
+    AuctionMailInvoice, AuctionMailInvoiceKind, BuyerInvoice, MailAttachment, MailMessage,
+};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -312,24 +314,43 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(empty_sender);
     state.push(empty_subject);
     state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
-    state.push(Val::Bool(mail.invoice.is_some()));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(
+        mail.invoice.is_some() || mail.buyer_invoice.is_some(),
+    ));
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let is_crafting_order = mail.crafting_order.is_some();
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let is_crafting_order = false;
+    state.push(Val::Bool(is_crafting_order));
     Ok(6)
 }
 
 fn get_inbox_invoice_info(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
-    let Some(index) = mailbox_index(raw_index) else {
-        return Ok(0);
+    let invoices = {
+        let sim = borrow_state(state)?;
+        mailbox_index(raw_index)
+            .and_then(|index| sim.player.inbox.get(index))
+            .map(|mail| (mail.invoice.clone(), mail.buyer_invoice))
     };
-    let invoice = borrow_state(state)?
-        .player
-        .inbox
-        .get(index)
-        .and_then(|mail| mail.invoice.clone());
-    let Some(invoice) = invoice else {
-        return Ok(0);
-    };
+    match invoices {
+        Some((Some(invoice), _)) => push_auction_invoice(state, invoice),
+        Some((None, Some(invoice))) if ACTIVE == ClientProfile::Retail => {
+            push_buyer_invoice(state, invoice);
+        }
+        _ if ACTIVE == ClientProfile::Retail => {
+            // VERIFIED R88h231: the rejected row returns three nils and four zeros.
+            for value in [Val::Nil; 3].into_iter().chain([Val::Num(0.0); 4]) {
+                state.push(value);
+            }
+            return Ok(7);
+        }
+        _ => return Ok(0),
+    }
+    Ok(12)
+}
+
+fn push_auction_invoice(state: &mut LuaState, invoice: AuctionMailInvoice) {
     let kind = match invoice.kind {
         AuctionMailInvoiceKind::Buyer => "buyer",
         AuctionMailInvoiceKind::Seller => "seller",
@@ -348,7 +369,20 @@ fn get_inbox_invoice_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(invoice.eta_minute)));
     state.push(Val::Num(f64::from(invoice.count)));
     state.push(Val::Bool(invoice.commerce_auction));
-    Ok(12)
+}
+
+fn push_buyer_invoice(state: &mut LuaState, invoice: BuyerInvoice) {
+    let item_name = items::get_item(invoice.item_id).map_or("Unknown", |item| item.name);
+    let kind = create_string_static(state, "buyer");
+    let name = create_string_static(state, item_name);
+    state.push(kind);
+    state.push(name);
+    state.push(Val::Nil);
+    // The reader uses bid (#4) for Amount Paid and count (#11) for stack size.
+    for number in [invoice.paid, 0, 0, 0, 0, 0, 0, i64::from(invoice.count)] {
+        state.push(Val::Num(number as f64));
+    }
+    state.push(Val::Bool(false));
 }
 
 fn has_inbox_item(state: &mut LuaState) -> LuaResult<u32> {

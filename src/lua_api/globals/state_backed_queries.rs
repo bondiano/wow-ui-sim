@@ -10,7 +10,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_listeners};
-use crate::lua_api::state::LootSlot;
+use crate::lua_api::state::{LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use crate::{c_api::item_spell::item_link_for_id, items};
 use rilua::vm::gc::arena::GcRef;
@@ -23,7 +23,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetGuildInfo", get_guild_info)?;
     LuaApiMut::register_function(lua, "GetAverageItemLevel", get_average_item_level)?;
     LuaApiMut::register_function(lua, "FireEvent", fire_event)?;
-    LuaApiMut::register_function(lua, "ReloadUI", crate::c_api::c_ui::request_reload)?;
+    crate::c_api::c_ui::register_globals(lua)?;
     LuaApiMut::register_function(lua, "GetLootRollItemInfo", get_loot_roll_item_info)?;
     LuaApiMut::register_function(lua, "GetLootRollItemLink", get_loot_roll_item_link)?;
     LuaApiMut::register_function(lua, "GetLootRollTimeLeft", get_loot_roll_time_left)?;
@@ -34,6 +34,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitSexBase", unit_sex)?;
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
     LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
+    register_cursor_globals(lua)?;
+    register_legacy_guild_globals(lua)?;
+    Ok(())
+}
+
+fn register_cursor_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
     LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
     if matches!(
@@ -44,6 +50,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         super::real::cursor_presentation::register_all(lua)?;
     }
+    Ok(())
+}
+
+fn register_legacy_guild_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Camelot uses C_SpecializationInfo; its deprecated alias addon is excluded.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         LuaApiMut::register_function(lua, "GetSpecialization", get_specialization)?;
@@ -140,9 +150,31 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(info) = borrow_state(state)?.world.loot_rolls.get(&roll_id).cloned() else {
         return Ok(0);
     };
-    let texture = create_string(state, &info.texture);
-    let name = create_string(state, &info.name);
+    push_loot_roll_item_fields(state, &info);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        push_loot_roll_eligibility(state, &info.eligibility);
+        return Ok(13);
+    }
+    state.push(Val::Num(info.eligibility.disenchant_skill_required as f64));
+    state.push(Val::Num(info.item_level as f64));
+    Ok(10)
+}
+
+fn push_loot_roll_item_fields(state: &mut LuaState, info: &LootRollInfo) {
+    let texture = match &info.texture {
+        Some(LootRollTexture::FileId(id)) => Val::Num(f64::from(*id)),
+        Some(LootRollTexture::Path(path)) => create_string(state, path),
+        None => Val::Nil,
+    };
     state.push(texture);
+    let name = info
+        .name
+        .as_deref()
+        .map_or(Val::Nil, |name| create_string(state, name));
     state.push(name);
     state.push(Val::Num(info.count as f64));
     state.push(Val::Num(info.quality as f64));
@@ -150,9 +182,19 @@ fn get_loot_roll_item_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(info.can_need));
     state.push(Val::Bool(info.can_greed));
     state.push(Val::Bool(info.can_disenchant));
-    state.push(Val::Num(info.disenchant_level as f64));
-    state.push(Val::Num(info.item_level as f64));
-    Ok(10)
+}
+
+/// VERIFIED (70688/70707): skill is result 12, Transmog is result 13.
+fn push_loot_roll_eligibility(state: &mut LuaState, eligibility: &LootRollEligibility) {
+    for reason in [
+        eligibility.reason_need,
+        eligibility.reason_greed,
+        eligibility.reason_disenchant,
+    ] {
+        state.push(reason.map_or(Val::Nil, |reason| Val::Num(f64::from(reason))));
+    }
+    state.push(Val::Num(f64::from(eligibility.disenchant_skill_required)));
+    state.push(Val::Bool(eligibility.can_transmog));
 }
 
 fn get_loot_roll_item_link(state: &mut LuaState) -> LuaResult<u32> {
@@ -321,13 +363,19 @@ fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
     let roll_type = i32::from_stack(state, 2)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        let roll = sim.world.loot_rolls.remove(&roll_id);
-        // INFERRED (R88h209): a completed roll cannot accept a late choice.
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-            && roll.is_none()
-        {
-            return Ok(0);
+        // INFERRED R88h209/R88h236: accept only a live Forever roll, even
+        // before the tick that publishes its cancellation.
+        if cfg!(feature = "client-wowforever") {
+            let active = sim
+                .world
+                .loot_rolls
+                .get(&roll_id)
+                .is_some_and(|roll| roll.remaining_ms(sim.clock_now()) > 0.0);
+            if !active {
+                return Ok(0);
+            }
         }
+        sim.world.loot_rolls.remove(&roll_id);
         sim.last_loot_roll_choice = Some(roll_type);
     }
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])?;

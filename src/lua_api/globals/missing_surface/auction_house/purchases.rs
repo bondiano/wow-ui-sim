@@ -2,9 +2,9 @@ use super::{SECONDS_48_HOURS, TIME_LEFT_BAND_VERY_LONG, read_optional_money_arg}
 #[cfg(feature = "client-wowforever")]
 use crate::c_api::forever_auction::purchase;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get};
 use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, SimState};
-use crate::lua_api::state_types::{MailAttachment, MailMessage};
+use crate::lua_api::state_types::{BuyerInvoice, MailAttachment, MailMessage};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -188,10 +188,17 @@ pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> 
 // INFERRED R88h149: purchase settlement is local and mail delivery is immediate.
 // Queue the completion reply so the original popup can install its event handler.
 fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaResult<bool> {
-    let key = {
-        let mut sim = borrow_state_mut(state)?;
-        complete_item_buyout(&mut sim, auction_id, price)
-    };
+    if borrow_state(state)?.player.money < price {
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+            crate::lua_api::timer_layout::defer_rust_event(
+                state,
+                publish_buyout_insufficient_funds,
+                "C_AuctionHouse.ItemPurchaseRejected",
+            )?;
+        }
+        return Ok(false);
+    }
+    let key = complete_item_buyout(&mut *borrow_state_mut(state)?, auction_id, price);
     let Some(key) = key else { return Ok(false) };
     borrow_state_mut(state)?
         .auction_item_purchase_replies
@@ -202,6 +209,16 @@ fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaR
         "C_AuctionHouse.ItemPurchaseCompleted",
     )?;
     Ok(true)
+}
+
+// INFERRED R88h231: use the declared error payload that maps to the wallet error.
+// The original Buyout dialog installs its event handler after PlaceBid returns.
+fn publish_buyout_insufficient_funds(state: &mut LuaState) -> LuaResult<u32> {
+    let enums = crate::c_api::global_val(state, "Enum");
+    let errors = table_get(state, enums, "AuctionHouseError");
+    let insufficient_funds = table_get(state, errors, "NotEnoughMoney");
+    dispatch_event_now(state, "AUCTION_HOUSE_SHOW_ERROR", &[insufficient_funds])?;
+    Ok(0)
 }
 
 fn publish_item_purchase_replies(state: &mut LuaState) -> LuaResult<u32> {
@@ -222,9 +239,6 @@ fn publish_item_purchase_replies(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Option<ItemSearchKey> {
-    if sim.player.money < price {
-        return None;
-    }
     let (key, position) = sim.auction_item_searches.iter().find_map(|(key, bucket)| {
         let index = bucket
             .entries
@@ -239,7 +253,7 @@ fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Opti
     sim.auction_bids
         .retain(|row| i64::from(row.auction_id) != auction_id);
     update_browse_after_buyout(sim, key);
-    deliver_purchase_mail(sim, key.0 as u32, listing.quantity);
+    deliver_purchase_mail(sim, key.0 as u32, listing.quantity, price);
     Some(key)
 }
 
@@ -258,9 +272,9 @@ fn update_browse_after_buyout(sim: &mut SimState, key: ItemSearchKey) {
     });
 }
 
-fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32) {
+fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i64) {
     let quality = crate::items::get_item(item_id).map_or(0, |item| item.quality as i32);
-    let mail = MailMessage::new(
+    let mut mail = MailMessage::new(
         "Auction House".into(),
         "Auction won".into(),
         String::new(),
@@ -272,6 +286,14 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32) {
             hyperlink: None,
         }],
     );
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        // INFERRED R88h231: retain the purchase terms without asserting seller disclosure.
+        mail.buyer_invoice = Some(BuyerInvoice {
+            item_id,
+            count,
+            paid: price,
+        });
+    }
     sim.player.deliver_inbox_mail(mail);
 }
 

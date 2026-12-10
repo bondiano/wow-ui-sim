@@ -220,7 +220,7 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+pub(super) fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
     spellbook_data::find_player_spell_by_name(&*borrow_state(state).ok()?, name)
 }
 
@@ -331,6 +331,10 @@ fn execute_spell(
         return Ok(());
     }
 
+    #[cfg(feature = "client-wowforever")]
+    if crate::c_api::c_spell::auto_repeat::start_auto_repeat_if_capable(state, spell_id)? {
+        return Ok(());
+    }
     if start_timed_spell_cast(state, spell_id, recipient) {
         return Ok(());
     }
@@ -469,6 +473,29 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 }
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && dispatch_placed_macro(state, slot)?
+    {
+        return Ok(true);
+    }
+    dispatch_nonmacro_action_slot(state, slot)
+}
+
+// INFERRED (R88h234): use the existing macro-body executor. The tooltip is independent.
+fn dispatch_placed_macro(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let body = {
+        let sim = borrow_state(state)?;
+        crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
+            .map(|entry| entry.body.clone())
+    };
+    let Some(body) = body else {
+        return Ok(false);
+    };
+    super::spell_macro_verbs::execute_macro_text(state, &body)?;
+    Ok(true)
+}
+
+fn dispatch_nonmacro_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     use crate::lua_api::state_types::CollectionAction;
     let (collection, spell_id) = {
         let sim = borrow_state(state)?;
@@ -478,6 +505,10 @@ fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
         )
     };
     match collection {
+        #[cfg(feature = "client-retail")]
+        Some(CollectionAction::BattlePet(guid)) => {
+            return crate::c_api::c_pet_journal::activate_owned_pet(state, guid);
+        }
         Some(CollectionAction::EquipmentSet(id)) => {
             return crate::c_api::item_spell::use_equipment_set_by_id(state, id);
         }

@@ -287,18 +287,17 @@ pub fn get_quest_item_info(state: &mut LuaState) -> LuaResult<u32> {
     if reward_type == "required" && quest_objectives::ENABLED {
         return read_required_progress_item_info(state, reward_index);
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if reward_type == "choice" {
-        let quest = crate::c_api::c_tooltip_info_item_sources::active_dialog_quest_id(state)?;
-        return crate::lua_api::globals::real::quest_reward_reads::push_choice_info(
-            state,
-            quest,
-            reward_index - 1,
-        );
+        return crate::c_api::c_quest_offer::choices::read_choice_item(state, reward_index);
     }
     if reward_type != "reward" {
         return Ok(0);
     }
+    read_legacy_fixed_reward_item(state, reward_index)
+}
+
+fn read_legacy_fixed_reward_item(state: &mut LuaState, reward_index: usize) -> LuaResult<u32> {
     let quest_id = selected_quest_id(state)?;
     let item = reward_items_for_quest(state, quest_id)?
         .get(reward_index - 1)

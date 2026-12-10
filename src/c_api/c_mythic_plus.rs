@@ -30,7 +30,7 @@
 
 use std::time::Duration;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod score_links;
 
 use super::helpers::{ensure_namespace, set_table_array};
@@ -74,7 +74,9 @@ const AFFIX_NAMES: &[(i32, &str)] = &[
 ];
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "client-wowforever")]
+    let builder = super::c_dungeon_score_rarity::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = score_links::register_admin(builder)?;
     if uses_tracked_season_maps() {
         builder
@@ -102,7 +104,7 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
     register_mythic_plus_status_handlers(state, ns)?;
     register_mythic_plus_request_handlers(state, ns)?;
     register_challenge_mode_surface(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     score_links::register(state)?;
     if uses_tracked_season_maps() {
         table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
@@ -560,7 +562,7 @@ fn get_affix_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-fn affix_name(affix_id: i32) -> Option<&'static str> {
+pub(crate) fn affix_name(affix_id: i32) -> Option<&'static str> {
     AFFIX_NAMES
         .iter()
         .find_map(|(id, name)| (*id == affix_id).then_some(*name))

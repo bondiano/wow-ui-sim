@@ -118,6 +118,65 @@ fn legacy_draft_preserves_attachment_link_across_relogin() {
 }
 
 #[test]
+fn canceled_draft_waiting_for_bag_space_survives_relogin() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let sender = login(root, "Supplier");
+    sender
+        .exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 159, 2)")
+        .unwrap();
+    let link = "|cffffffff|Hitem:159:0:0:0:0:0:-19|h[Refreshing Spring Water]|h|r";
+    {
+        let state = sender.state();
+        let mut sim = state.borrow_mut();
+        let item = sim.bag_items.get_mut(&(0, 1)).unwrap();
+        item.hyperlink = Some(link.into());
+        item.owned_identity = Some(42);
+    }
+    sender
+        .exec(
+            r#"
+        A_Admin.OpenMailbox()
+        C_Container.PickupContainerItem(0, 1)
+        ClickSendMailItemButton(1)
+        assert(HasSendMailItem(1))
+        for bag = 0, 5 do
+            for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                A_Admin.AddBagItem(bag, slot, 6948, 1)
+            end
+        end
+        CloseMail()
+        assert(not HasSendMailItem(1))
+    "#,
+        )
+        .unwrap();
+    {
+        let state = sender.state();
+        let sim = state.borrow();
+        let [pending] = sim.player.canceled_mail_returns.as_slice() else {
+            panic!("expected exactly one canceled attachment awaiting space");
+        };
+        assert_eq!(pending.item.owned_identity, Some(42));
+        sim.save_mail_account().unwrap();
+    }
+    drop(sender);
+
+    let sender = login(root, "Supplier");
+    sender
+        .exec("A_Admin.OpenMailbox(); A_Admin.RemoveBagItem(0, 2); A_Admin.OpenMailbox()")
+        .unwrap();
+    let state = sender.state();
+    let sim = state.borrow();
+    assert!(sim.player.canceled_mail_returns.is_empty());
+    assert_eq!(sim.bag_items[&(0, 1)].item_id, 6948);
+    let item = &sim.bag_items[&(0, 2)];
+    assert_eq!(item.item_id, 159);
+    assert_eq!(item.stack_count, 2);
+    assert_eq!(item.hyperlink.as_deref(), Some(link));
+    assert_eq!(item.owned_identity, None);
+}
+
+#[test]
 fn legacy_inbox_without_copy_fields_preserves_its_contents() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

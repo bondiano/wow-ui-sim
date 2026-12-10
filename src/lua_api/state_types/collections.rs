@@ -39,6 +39,37 @@ pub struct GreatVaultActivityReward {
     pub item_db_id: Option<u64>,
 }
 
+/// Inputs from the selected mount-link route, not the preview display list.
+#[derive(Debug, Default, Clone)]
+pub struct MountLinkSelection {
+    pub creature_display_id: u32,
+    pub replacement: u32,
+    pub customization_text: String,
+}
+
+/// A supplied MountXDisplay row. None means that the condition field is unknown.
+#[derive(Debug, Clone, Copy)]
+pub struct MountDisplayRow {
+    pub display_id: u32,
+    pub condition_id: Option<u32>,
+}
+
+/// Resolved player customization data for a primary creature display.
+#[derive(Debug, Default, Clone)]
+pub struct MountLinkAppearance {
+    pub replacement_display_id: u32,
+    pub customization_text: String,
+}
+
+/// Supplied inputs at the Retail link selector's condition/model lookup boundaries.
+#[derive(Debug, Default, Clone)]
+pub struct RetailMountLinkInputs {
+    pub display_mask: u8,
+    pub passing_conditions: std::collections::HashSet<u32>,
+    pub model_match_counts: std::collections::HashMap<u32, usize>,
+    pub appearances: std::collections::HashMap<u32, MountLinkAppearance>,
+}
+
 /// A mount in the mount journal.
 #[derive(Debug, Clone)]
 pub struct MountData {
@@ -52,6 +83,7 @@ pub struct MountData {
     pub filter_type: i32,
     pub source_type: i32,
     pub source_text: String,
+    pub link_selection: Option<MountLinkSelection>,
 }
 
 /// A battle pet in the pet journal.
@@ -73,10 +105,20 @@ pub struct PetData {
     pub is_favorite: bool,
     /// Supplied release eligibility, not a species-derived restriction.
     pub release_allowed: bool,
+    /// Supplied primary species flag word; None retains existing scenario metadata.
+    pub journal_species_flags: Option<u32>,
+    /// Supplied instance-only restrictions and separate species lookup key.
+    pub journal_owned_flags: Option<PetJournalOwnedFlags>,
     /// Species may be assigned to housing decor (12.1.0 `canAttachToDecor`).
     pub can_attach_to_decor: bool,
     /// Species model scale (12.1.0 `creatureModelScale`); `None` when unset.
     pub creature_model_scale: Option<f64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PetJournalOwnedFlags {
+    pub instance_flags: u32,
+    pub secondary_species_id: Option<u32>,
 }
 
 impl PetData {
@@ -759,6 +801,18 @@ impl MailDraftAttachment {
     }
 }
 
+/// Purchase terms retained independently of the claimable attachment.
+#[derive(Debug, Clone, Copy)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
+pub struct BuyerInvoice {
+    pub item_id: u32,
+    pub count: i32,
+    pub paid: i64,
+}
+
 /// A mail message in the player's inbox.
 #[derive(Debug, Clone)]
 #[cfg_attr(
@@ -773,6 +827,17 @@ pub struct MailMessage {
     pub money: u64,
     pub cod_amount: u64,
     pub items: Vec<MailAttachment>,
+    #[cfg_attr(
+        feature = "client-wowforever",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub buyer_invoice: Option<BuyerInvoice>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg_attr(
+        feature = "client-wowforever",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub crafting_order: Option<CraftingOrderMail>,
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
@@ -803,6 +868,9 @@ impl MailMessage {
             money,
             cod_amount: 0,
             items,
+            buyer_invoice: None,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            crafting_order: None,
             days_left: 30.0,
             was_read: false,
             was_returned: false,
@@ -814,6 +882,23 @@ impl MailMessage {
             invoice: None,
         }
     }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[derive(Debug, Clone, Default)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    derive(serde::Serialize, serde::Deserialize)
+)]
+pub struct CraftingOrderMail {
+    pub reason: i32,
+    pub recipe_name: String,
+    pub commission_paid: Option<u64>,
+    pub crafter_note: Option<String>,
+    pub crafter_guid: Option<String>,
+    pub crafter_name: Option<String>,
+    pub customer_guid: Option<String>,
+    pub customer_name: Option<String>,
 }
 
 impl MailMessage {

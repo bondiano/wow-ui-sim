@@ -2,6 +2,8 @@
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod account;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod crafting_order;
 
 use crate::c_api::bag_info::plan_bag_placement;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -19,6 +21,8 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "IsCommandPending", is_command_pending)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    crafting_order::register(state)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "IsCODEnabled", is_cod_enabled)?;
     Ok(())
@@ -119,6 +123,11 @@ struct InboxTransfer {
     attachment_item_id: Option<u32>,
 }
 
+enum InboxClaimRefusal {
+    Unavailable,
+    BagsFull { cod: bool },
+}
+
 fn settle_claim(state: &mut LuaState, claim: InboxClaim) -> LuaResult<()> {
     execute_retrieval(state, |state| settle_claim_and_notify(state, claim))
 }
@@ -145,20 +154,32 @@ fn settle_claim_and_notify(state: &mut LuaState, claim: InboxClaim) -> LuaResult
             let result = account::claim(&mut sim, claim);
             drop(sim);
             match result {
-                Ok(transfer) => transfer,
+                Ok(transfer) => transfer.ok_or(InboxClaimRefusal::Unavailable),
                 Err(error) => {
                     dispatch_event_now(state, "MAIL_FAILED", &[])?;
                     return Err(rilua::runtime_error(error.to_string()));
                 }
             }
         } else {
-            apply_claim(&mut sim, claim)
+            apply_claim_with_refusal(&mut sim, claim)
         }
     };
     #[cfg(not(feature = "client-wowforever"))]
-    let transfer = apply_claim(&mut *borrow_state_mut(state)?, claim);
-    let Some(transfer) = transfer else {
-        return dispatch_event_now(state, "MAIL_FAILED", &[]);
+    let transfer = apply_claim_with_refusal(&mut *borrow_state_mut(state)?, claim);
+    let transfer = match transfer {
+        Ok(transfer) => transfer,
+        Err(refusal) => {
+            if ACTIVE == ClientProfile::Retail
+                && matches!(claim.part, InboxClaimPart::Attachment(_))
+                && matches!(refusal, InboxClaimRefusal::BagsFull { cod: false })
+            {
+                // INFERRED R88h243: use the shipped inventory error for this refusal.
+                let code = crate::c_api::global_val(state, "LE_GAME_ERR_INV_FULL");
+                let message = crate::c_api::global_val(state, "ERR_INV_FULL");
+                dispatch_event_now(state, "UI_ERROR_MESSAGE", &[code, message])?;
+            }
+            return dispatch_event_now(state, "MAIL_FAILED", &[]);
+        }
     };
 
     if transfer.money_changed {
@@ -178,36 +199,52 @@ fn settle_claim_and_notify(state: &mut LuaState, claim: InboxClaim) -> LuaResult
     dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])
 }
 
+#[cfg(feature = "client-wowforever")]
 fn apply_claim(sim: &mut SimState, claim: InboxClaim) -> Option<InboxTransfer> {
+    apply_claim_with_refusal(sim, claim).ok()
+}
+
+fn apply_claim_with_refusal(
+    sim: &mut SimState,
+    claim: InboxClaim,
+) -> Result<InboxTransfer, InboxClaimRefusal> {
+    use InboxClaimRefusal::{BagsFull, Unavailable};
     let mail_index = sim
         .player
         .inbox
         .iter()
-        .position(|mail| mail.id == claim.mail_id)?;
+        .position(|mail| mail.id == claim.mail_id)
+        .ok_or(Unavailable)?;
     let mail = &sim.player.inbox[mail_index];
     let (claimed_money, attachments) = match claim.part {
         InboxClaimPart::Money => (mail.money, &[][..]),
-        InboxClaimPart::Attachment(slot) => (0, std::slice::from_ref(mail.items.get(slot)?)),
+        InboxClaimPart::Attachment(slot) => (
+            0,
+            std::slice::from_ref(mail.items.get(slot).ok_or(Unavailable)?),
+        ),
         InboxClaimPart::All => (mail.money, mail.items.as_slice()),
     };
     if claimed_money == 0 && attachments.is_empty() {
-        return None;
+        return Err(Unavailable);
     }
     let cod = if attachments.is_empty() {
         0
     } else {
-        i64::try_from(mail.cod_amount).ok()?
+        i64::try_from(mail.cod_amount).map_err(|_| Unavailable)?
     };
     let money_before = sim.player.money;
     if cod > 0 && money_before < cod {
-        return None;
+        return Err(Unavailable);
     }
-    let money_after = (money_before - cod).checked_add(i64::try_from(claimed_money).ok()?)?;
+    let money_after = (money_before - cod)
+        .checked_add(i64::try_from(claimed_money).map_err(|_| Unavailable)?)
+        .ok_or(Unavailable)?;
     let placed = plan_bag_placement(
         sim,
         &sim.bag_items,
         attachments.iter().map(attachment_in_bag),
-    )?;
+    )
+    .ok_or(BagsFull { cod: cod > 0 })?;
     let attachment_item_id = (attachments.len() == 1).then(|| attachments[0].item_id);
 
     let mail = &mut sim.player.inbox[mail_index];
@@ -229,7 +266,7 @@ fn apply_claim(sim: &mut SimState, claim: InboxClaim) -> Option<InboxTransfer> {
     for (slot, item) in placed {
         sim.insert_new_bag_item(slot, item);
     }
-    Some(InboxTransfer {
+    Ok(InboxTransfer {
         money_changed: money_after != money_before,
         bags,
         attachment_item_id,

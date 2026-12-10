@@ -225,8 +225,64 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             filter_type: seed.filter_type,
             source_type: seed.source_type,
             source_text: seed.source_text.to_owned(),
+            link_selection: None,
         })
         .collect()
+}
+
+// VERIFIED (70688 R88h244 / mount-journal-links handoff): these are retained
+// base rows, not a live player's appearance. The zero mask is demo policy.
+pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
+    let displays = include_str!("../../data/db2/retail-12.1.5.70688/MountLinkDisplays.tsv");
+    for (mount_id, display_id) in mount_link_data_pairs(displays) {
+        world
+            .mount_display_rows
+            .entry(mount_id)
+            .or_default()
+            .push(MountDisplayRow {
+                display_id,
+                condition_id: None,
+            });
+    }
+    let counts = include_str!("../../data/db2/retail-12.1.5.70688/MountLinkModelCounts.tsv");
+    world.retail_mount_link.model_match_counts.extend(
+        mount_link_data_pairs(counts).map(|(display_id, count)| (display_id, count as usize)),
+    );
+}
+
+// INFERRED for 70707: use the user-approved, readable 71139 association
+// rows as demo selections. The encrypted rows and native selection order are unknown.
+pub(super) fn seed_forever_mount_links(world: &mut WorldState) {
+    let rows = include_str!("../../data/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv");
+    for row in rows.lines().skip(1) {
+        let columns: Vec<u32> = row
+            .split('\t')
+            .map(|value| value.parse().expect("Forever mount link data value"))
+            .collect();
+        let [mount_id, spell_id, _, display_id, condition_id] = columns[..] else {
+            panic!("Forever mount link data columns");
+        };
+        assert_eq!(condition_id, 0, "demo mount display must be unconditional");
+        let mount = world
+            .mounts
+            .iter_mut()
+            .find(|mount| mount.mount_id == mount_id && mount.spell_id == spell_id)
+            .expect("Forever mount link data must match a demo mount");
+        mount.link_selection = Some(MountLinkSelection {
+            creature_display_id: display_id,
+            ..Default::default()
+        });
+    }
+}
+
+fn mount_link_data_pairs(rows: &str) -> impl Iterator<Item = (u32, u32)> + '_ {
+    rows.lines().skip(1).map(|row| {
+        let (key, value) = row.split_once('\t').expect("mount link data columns");
+        (
+            key.parse().expect("mount link data key"),
+            value.parse().expect("mount link data value"),
+        )
+    })
 }
 
 type PetSeed = (u32, &'static str, u32, i32, i32, i32, bool);
@@ -250,6 +306,7 @@ pub(super) fn default_pets() -> Vec<PetData> {
 fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
     let (species, name, icon, pet_type, level, quality, collected) = seed;
     let (species_id, icon, pet_type) = retail_pet_identity(species, icon, pet_type);
+    let name = companion_species_name(species_id, name);
     PetData {
         pet_id: format!("BattlePet-0-{:08X}", index + 1),
         species_id,
@@ -263,9 +320,34 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
         custom_name: None,
         is_favorite: false,
         release_allowed: false,
+        journal_species_flags: None,
+        journal_owned_flags: None,
         can_attach_to_decor: false,
         creature_model_scale: Some(1.0),
     }
+}
+
+fn companion_species_name(species: u32, scenario_name: &'static str) -> &'static str {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::WowForever => forever_companion_name(species).unwrap_or(scenario_name),
+        // R88h226/R88h230: Retail species 87 is Sprite Darter, not Phoenix (175).
+        ClientProfile::Retail if species == 87 => "Sprite Darter Hatchling",
+        _ => scenario_name,
+    }
+}
+
+fn forever_companion_name(species: u32) -> Option<&'static str> {
+    const ROWS: &str =
+        include_str!("../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
+    ROWS.lines().skip(2).find_map(|row| {
+        let mut fields = row.splitn(3, '\t');
+        let id = fields.next()?.parse::<u32>().ok()?;
+        if id != species {
+            return None;
+        }
+        fields.nth(1)
+    })
 }
 
 // Retail 70783 BattlePetSpecies joined to SpellName by SummonSpellID.

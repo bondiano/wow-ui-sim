@@ -2,11 +2,10 @@
 
 use crate::c_api::c_pet_journal::{
     PET_MAX_XP, PET_XP, custom_name_val, displayed_pets, find_pet_by_pet_id,
-    find_pet_by_species_id, pet_stats, set_search_filter,
+    find_pet_by_species_id, journal_trade_flags, pet_stats, set_search_filter,
 };
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, table_set, table_set_num,
-    val_to_string,
+    borrow_state, create_string, create_table, table_set, table_set_num, val_to_string,
 };
 use crate::lua_api::state_types::PetData;
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder, stack_val};
@@ -51,7 +50,6 @@ fn push_pet_info_by_index(state: &mut LuaState, pet: &PetData) -> u32 {
         } else {
             create_string(state, &pet.pet_id)
         };
-    let name = create_string(state, &pet.name);
     let custom_name = custom_name_val(state, pet);
     state.push(pet_id);
     state.push(Val::Num(pet.species_id as f64));
@@ -60,52 +58,83 @@ fn push_pet_info_by_index(state: &mut LuaState, pet: &PetData) -> u32 {
     state.push(Val::Num(pet.level as f64));
     state.push(Val::Bool(pet.is_favorite));
     state.push(Val::Bool(false));
-    state.push(name);
-    state.push(Val::Num(pet.icon as f64));
-    state.push(Val::Num(f64::from(pet.pet_type_index())));
+    if cfg!(feature = "client-wowforever") {
+        return 7 + push_forever_species(state, pet, pet.is_collected);
+    }
+    push_species_name_icon_type(state, pet);
     10
 }
 
-fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
+fn push_species_name_icon_type(state: &mut LuaState, pet: &PetData) {
     let name = create_string(state, &pet.name);
-    let empty = create_string_static(state, "");
+    state.push(name);
+    state.push(Val::Num(pet.icon as f64));
+    state.push(Val::Num(f64::from(pet.pet_type_index())));
+}
+
+fn push_forever_species(state: &mut LuaState, pet: &PetData, owned: bool) -> u32 {
+    // INFERRED: a zero species key models a found instance without a species row.
+    if pet.species_id == 0 {
+        return 0;
+    }
+    push_species_name_icon_type(state, pet);
+    state.push(Val::Num(pet.species_id as f64));
+    // VERIFIED base texts for 39 and 40 are empty. Other Forever texts and
+    // flags are UNKNOWN; retain the supplied scenario defaults, not Retail rows.
+    push_species_text_and_flags(state, pet, None, owned);
+    state.push(Val::Bool(true));
+    11
+}
+
+fn push_species_text_and_flags(
+    state: &mut LuaState,
+    pet: &PetData,
+    metadata: Option<&crate::c_api::c_pet_item::PetItem>,
+    owned: bool,
+) {
+    let (source, description) = metadata.map_or(("", ""), |row| {
+        (row.source.as_str(), row.description.as_str())
+    });
+    let (tradeable, unique) = journal_trade_flags(state, pet, metadata, owned);
+    let source = create_string(state, source);
+    let description = create_string(state, description);
+    state.push(source);
+    state.push(description);
+    for value in [false, pet.quality > 0, tradeable, unique] {
+        state.push(Val::Bool(value));
+    }
+}
+
+fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
+    use crate::c_api::c_pet_item::species_metadata;
+    let metadata = species_metadata(pet.species_id);
     let custom_name = custom_name_val(state, pet);
     state.push(Val::Num(pet.species_id as f64));
     state.push(custom_name);
     state.push(Val::Num(pet.level as f64));
     state.push(Val::Num(PET_XP));
     state.push(Val::Num(PET_MAX_XP));
-    state.push(
-        pet.journal_display_id()
-            .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
-    );
+    let display = pet.journal_display_id();
+    state.push(display.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     state.push(Val::Bool(pet.is_favorite));
-    state.push(name);
-    state.push(Val::Num(pet.icon as f64));
-    state.push(Val::Num(f64::from(pet.pet_type_index())));
+    if cfg!(feature = "client-wowforever") {
+        return 7 + push_forever_species(state, pet, true);
+    }
+    push_species_name_icon_type(state, pet);
     state.push(Val::Num(pet.species_id as f64));
-    state.push(empty);
-    state.push(empty);
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(pet.quality > 0));
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    push_species_text_and_flags(state, pet, metadata, true);
     17
 }
 
 fn push_pet_info_by_species_id(state: &mut LuaState, pet: &PetData) -> u32 {
+    use crate::c_api::c_pet_item::species_metadata;
+    let metadata = species_metadata(pet.species_id);
     let name = create_string(state, &pet.name);
-    let empty = create_string_static(state, "");
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
     state.push(Val::Num(f64::from(pet.pet_type_index())));
     state.push(Val::Num(pet.species_id as f64));
-    state.push(empty);
-    state.push(empty);
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(pet.quality > 0));
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    push_species_text_and_flags(state, pet, metadata, false);
     state.push(Val::Bool(true));
     state.push(Val::Num(pet.species_id as f64));
     12
@@ -138,6 +167,11 @@ fn pet_index_from_stack(state: &mut LuaState, stack_index: i32) -> Option<i32> {
 }
 
 fn pet_get_info_by_pet_id(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(feature = "client-wowforever") {
+        return Ok(
+            find_forever_pet_by_id(state).map_or(0, |pet| push_pet_info_by_pet_id(state, &pet))
+        );
+    }
     let value = stack_val(state, 1);
     let pet = match value {
         Val::Str(_) => {
@@ -157,6 +191,12 @@ fn pet_get_info_by_pet_id(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     Ok(push_pet_info_by_pet_id(state, &pet))
+}
+
+fn find_forever_pet_by_id(state: &LuaState) -> Option<PetData> {
+    let value = stack_val(state, 1);
+    let pet_id = val_to_string(state, value)?;
+    find_pet_by_pet_id(state, &pet_id)
 }
 
 fn pet_get_info_by_species_id(state: &mut LuaState) -> LuaResult<u32> {

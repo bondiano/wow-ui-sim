@@ -7,6 +7,8 @@ pub struct MajorFactionData {
     pub highlights: Vec<RenownHighlightInfo>,
     pub bounty_set_id: i32,
     pub use_journey_unlock_toast: bool,
+    /// Forever-only supplied toast visibility policy.
+    pub hide_renown_level_up_toast: bool,
     pub renown_track_level_effect_id: Option<i32>,
     pub player_companion_id: Option<i32>,
     pub faction_id: i64,
@@ -26,10 +28,14 @@ pub struct MajorFactionData {
     pub celebration_sound_kit: i32,
     pub renown_fanfare_sound_kit_id: i32,
     pub texture_kit: String,
-    /// `DBColorExport.color` (RGB in 0..1 range). The simulator wraps it in
-    /// `CreateColor` so `factionFontColor.color:GetRGB()` works in
-    /// `JourneysProgressBarMixin:RefreshBar`.
-    pub faction_font_color: (f32, f32, f32),
+    /// Optional GlobalColor row, including a present zero packed word.
+    pub faction_font_color: Option<FactionFontColor>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FactionFontColor {
+    pub base_tag: String,
+    pub argb: u32,
 }
 
 #[derive(Clone, Debug, Default)]

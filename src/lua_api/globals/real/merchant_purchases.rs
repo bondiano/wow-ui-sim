@@ -12,6 +12,8 @@
 //! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
+#[cfg(feature = "client-retail")]
+use super::cursor_model;
 use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
 use crate::c_api::c_player_interaction_manager::MERCHANT_INTERACTION;
@@ -220,7 +222,12 @@ fn fire_purchase(state: &mut LuaState, bag: i32, currency: bool) -> LuaResult<()
 
 /// Pays for and stores `quantity` of the offer; returns the bag and whether a
 /// currency was spent.
-fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)> {
+fn purchase(
+    sim: &mut SimState,
+    index: i64,
+    quantity: u32,
+    destination: Option<(i32, i32)>,
+) -> Option<(i32, bool)> {
     if ACTIVE == ClientProfile::WowForever && !sim.merchant_frame_open {
         return None;
     }
@@ -238,7 +245,10 @@ fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)
         applied_transmog: None,
         owned_identity: None,
     };
-    let location = find_purchase_slot(sim, &incoming)?;
+    let location = match destination {
+        Some(slot) => empty_purchase_slot(sim, slot)?,
+        None => find_purchase_slot(sim, &incoming)?,
+    };
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
     store_purchase(sim, location, incoming);
@@ -246,14 +256,68 @@ fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)
     Some((location.0, currency))
 }
 
+fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, i32)> {
+    if !(0..=4).contains(&bag) || !(1..=sim.bag_num_slots(bag)).contains(&slot) {
+        return None;
+    }
+    (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
+}
+
 fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
+    #[cfg(feature = "client-retail")]
+    if !cancel_cursor_for_generic_checkout(state)? {
+        return Ok(0);
+    }
     let quantity = Option::<u32>::from_stack(state, 2)?.unwrap_or(1);
-    let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity);
+    let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity, None);
     if let Some((bag, currency)) = bought {
         fire_purchase(state, bag, currency)?;
     }
     Ok(0)
+}
+
+// VERIFIED (R88h234/R88h235): discard the armed offer or cancel an owned
+// pickup before resolving the requested offer, even if that offer is absent.
+#[cfg(feature = "client-retail")]
+fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
+    match cursor_model::current_mode(state)? {
+        cursor_model::MODE_ITEM => {
+            crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
+        }
+        cursor_model::MODE_MERCHANT => {
+            cursor_model::clear(state)?;
+            Ok(true)
+        }
+        _ => Ok(true),
+    }
+}
+
+/// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
+/// INFERRED: settle locally in an empty carried slot, or leave inventory unchanged.
+#[cfg(feature = "client-retail")]
+pub(crate) fn checkout_held_offer_at(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let bought = {
+        use crate::lua_api::state::{CursorInfo, CursorItemOrigin};
+        let mut sim = borrow_state_mut(state)?;
+        let Some(CursorInfo::Item {
+            origin: CursorItemOrigin::Merchant { index },
+            ..
+        }) = sim.cursor_item
+        else {
+            return Ok(false);
+        };
+        if sim.merchant_frame_open {
+            purchase(&mut sim, i64::from(index), 1, Some(slot))
+        } else {
+            None
+        }
+    };
+    cursor_model::clear(state)?;
+    if let Some((bag, currency)) = bought {
+        fire_purchase(state, bag, currency)?;
+    }
+    Ok(true)
 }
 
 pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
@@ -270,17 +334,25 @@ pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> Lu
 }
 
 pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
-    use super::merchant_buyback::BuybackItem;
     let item = sim.bag_items.get(&slot)?;
+    let (quantity, price) = sale_value(sim, item)?;
+    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    let item = sim.remove_bag_item(slot)?;
+    record_sale(sim, item, quantity, price, balance);
+    Some(())
+}
+
+fn sale_value(sim: &SimState, item: &BagItem) -> Option<(u32, u64)> {
     let info = sim.item_info(item.item_id)?;
     let quantity = u32::try_from(item.stack_count)
         .ok()
         .filter(|&count| count > 0)?;
-    let price = u64::from(info.sell_price)
-        .checked_mul(u64::from(quantity))
-        .filter(|&price| price > 0)?;
-    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
-    let item = sim.remove_bag_item(slot)?;
+    let price = u64::from(info.sell_price).checked_mul(u64::from(quantity))?;
+    (price > 0).then_some((quantity, price))
+}
+
+fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, balance: i64) {
+    use super::merchant_buyback::BuybackItem;
     sim.player.money = balance;
     append_sale(
         sim,
@@ -294,7 +366,38 @@ pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
             owned_item: Some(item),
         },
     );
-    Some(())
+}
+
+// Retail and Forever GameCursorDocumentation.lua:102. INFERRED: sell a held player bag item.
+fn sell_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let bag = sell_held_bag_stack(&mut *borrow_state_mut(state)?);
+    if let Some(bag) = bag {
+        crate::lua_api::globals::inventory_verbs::clear_cursor_payload(state)?;
+        fire_purchase(state, bag, false)?;
+    }
+    Ok(0)
+}
+
+fn sell_held_bag_stack(sim: &mut SimState) -> Option<i32> {
+    use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
+    if !sim.merchant_frame_open {
+        return None;
+    }
+    let CursorInfo::Item {
+        origin: CursorItemOrigin::Bag { bag, .. },
+        ..
+    } = *sim.cursor_item.as_ref()?
+    else {
+        return None;
+    };
+    if !(0..=5).contains(&bag) {
+        return None;
+    }
+    let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
+    let (quantity, price) = sale_value(sim, &item)?;
+    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    record_sale(sim, item, quantity, price, balance);
+    Some(bag)
 }
 
 fn append_sale(sim: &mut SimState, entry: super::merchant_buyback::BuybackItem) {
@@ -364,6 +467,13 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetMerchantItemCostItem", get_merchant_item_cost_item)?;
     LuaApiMut::register_function(lua, "GetMerchantItemMaxStack", get_merchant_item_max_stack)?;
     LuaApiMut::register_function(lua, "BuyMerchantItem", buy_merchant_item)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "SellCursorItem", sell_cursor_item)?;
+    }
     LuaApiMut::register_function(lua, "BuybackItem", buyback_item)
 }
 

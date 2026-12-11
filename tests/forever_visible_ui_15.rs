@@ -470,6 +470,7 @@ fn boolean_mount_collection_changes_original_button() {
         "{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}",
         r#"
         A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(1039,true)
+        SetCVar('onlyShowCollectedItemsInJournal', '0')
         C_MountJournal.SetCollectedFilterSetting(1,true)
         C_MountJournal.SetCollectedFilterSetting(2,true)
         C_MountJournal.SetCollectedFilterSetting(3,true)

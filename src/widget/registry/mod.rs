@@ -1,6 +1,7 @@
 //! Global widget registry for tracking all widgets.
 
 mod anchor;
+mod anchor_dependents;
 mod anchor_edits;
 mod frame_storage;
 mod pixel_scale;
@@ -52,7 +53,7 @@ pub struct WidgetRegistry {
     /// Current source context for dirty attribution.
     current_dirty_source: RefCell<Option<RenderDirtySource>>,
     /// Reverse index: target_id -> set of frame IDs anchored to it.
-    pub(super) anchor_dependents: FxHashMap<u64, FxHashSet<u64>>,
+    anchor_dependents: anchor_dependents::AnchorDependents,
     /// Retail notification/propagation order, separate from the dirty index.
     pub(super) ordered_anchor_dependents: FxHashMap<u64, Vec<u64>>,
     /// Forward index: frame_id -> set of target IDs it is anchored to.
@@ -79,7 +80,7 @@ impl WidgetRegistry {
     /// Pre-allocated capacity for typical Blizzard UI load (~45k frames measured
     /// 2026-04 via `dump-tree` with --no-addons --no-saved-vars). Sized to avoid
     /// the 3k→6k→12k→24k→48k rehash cascade that dominated startup page faults.
-    const INITIAL_CAPACITY: usize = 65536;
+    pub(super) const INITIAL_CAPACITY: usize = 65536;
 
     pub fn new() -> Self {
         Self {
@@ -93,7 +94,7 @@ impl WidgetRegistry {
             render_dirty_ids: RefCell::new(Self::initial_render_dirty_ids()),
             render_dirty_sources: RefCell::new(Self::reserved_widget_map(64)),
             current_dirty_source: RefCell::new(None),
-            anchor_dependents: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
+            anchor_dependents: anchor_dependents::AnchorDependents::default(),
             ordered_anchor_dependents: FxHashMap::default(),
             frame_anchor_targets: Self::reserved_widget_map(Self::INITIAL_CAPACITY),
             rect_dirty_ids: Self::initial_id_set(),
@@ -470,9 +471,12 @@ impl WidgetRegistry {
         self.widgets.keys().copied()
     }
 
-    /// Iterate registry entries without a second hash lookup per frame.
-    pub(crate) fn iter_frames(&self) -> impl Iterator<Item = (u64, &Frame)> + '_ {
-        self.widgets.iter().map(|(&id, frame)| (id, frame))
+    /// Scan contiguous frame storage; render roots sort independently of scan order.
+    pub(crate) fn iter_frames_in_insertion_order(&self) -> impl Iterator<Item = (u64, &Frame)> {
+        self.ordered_ids
+            .iter()
+            .copied()
+            .zip(self.widgets.frames_in_insertion_order())
     }
 
     /// The span of creation IDs, used to size a dense bulk-layout cache.
@@ -835,6 +839,9 @@ impl WidgetRegistry {
 
     /// Check if a frame or any ancestor is rect-dirty.
     pub fn is_rect_dirty(&self, id: u64) -> bool {
+        if self.rect_dirty_ids.is_empty() {
+            return false;
+        }
         let mut current = Some(id);
         while let Some(cid) = current {
             if self.rect_dirty_ids.contains(&cid) {

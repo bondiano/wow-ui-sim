@@ -493,7 +493,7 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
     #[cfg(feature = "client-retail")]
     let builder = super::real::lfd_deserter::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
@@ -570,6 +570,8 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_friend_list::register_admin_legacy_mode(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lfg_info::register_admin(builder)?;
+    #[cfg(feature = "client-ptr")]
+    let builder = super::real::ptr_party_lfg_backfill::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_black_market::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

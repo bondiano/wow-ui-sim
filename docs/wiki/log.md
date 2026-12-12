@@ -1,3 +1,11 @@
+## [2026-12-12] documentation | Session TOC locale
+
+Recorded the [locale input and cache lifetime](systems/addon-loading.md#session-toc-locale-and-cache), including XML and secure dependency selection. The [regional locale contract](../specs/toc-regional-text-locale.md) distinguishes profile rules from pending execution proof.
+
+## [2026-12-12] documentation | Retail UI audit 63
+
+Recorded [the five UI changes and their evidence limits](investigations/consumer-selection-and-red-proof.md#retail-ui-audit-63-primary-stats-tooltips-and-queue-entries) from merge `2af49134fc`.
+
 ## [2026-12-10] investigation | Retail release layout timing
 
 Recorded the timing boundaries and a cycles, cache and page-fault baseline in the [layout profile](investigations/layout-profile.md#retail-release-gate-follow-up-december-10-2026).

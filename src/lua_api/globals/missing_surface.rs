@@ -61,9 +61,6 @@ const LINE_TYPE_EQUIP_SLOT: f64 = 21.0;
 const LINE_TYPE_ITEM_NAME: f64 = 22.0;
 const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
 const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
-const WORLD_LOOT_TOOLTIP_SPELL_ID: u32 = 19750;
-const WORLD_LOOT_TOOLTIP_INVENTORY_TYPE: f64 = 13.0;
-const WORLD_CURSOR_GUID: &str = "WorldLootObject-0000-0000C0DE";
 
 pub(crate) fn item_link_for_id(item_id: u32) -> Option<String> {
     item_spell::item_link_for_id(item_id)
@@ -87,7 +84,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
     register_group_activity_surfaces(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_api::c_lobby_matchmaker_info::register(state)?;
     c_api::external_event_url::register(state)?;
     c_api::forever_startup::register(state)

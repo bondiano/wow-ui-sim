@@ -11,8 +11,8 @@ fn game_env() -> WowLuaEnv {
     env
 }
 
-fn run_consumer(script: &'static str) {
-    crate::common::with_timeout(120, move || game_env().exec(script).unwrap());
+fn run_consumer(script: impl AsRef<str> + Send + 'static) {
+    crate::common::with_timeout(120, move || game_env().exec(script.as_ref()).unwrap());
 }
 
 const LOOT: &str = r#"
@@ -275,27 +275,38 @@ fn bid_confirmation_preserves_original_bid_item_display() {
 }
 
 const DESCRIPTION: &str = r#"
-local function hover(spell, amount)
+local function hover(spell, amount, obsoleteAmount)
     A_Admin.SetActionSlot(1,spell)
     local f=ActionButton1
     assert(f:IsVisible())
     f:GetScript('OnEnter')(f,true)
+    assert(GameTooltip:NumLines() > 0, 'original action tooltip missing for '..spell)
     local found=false
     for i=1,GameTooltip:NumLines() do
         local text=_G['GameTooltipTextLeft'..i]:GetText() or ''
-        assert(not text:find(amount..amount,1,true))
-        if text:find(amount,1,true) then found=true end
+        assert(not text:find(obsoleteAmount,1,true), 'obsolete heal amount for '..spell)
+        if amount then assert(not text:find(amount..amount,1,true)) end
+        if amount and text:find(amount,1,true) then found=true end
     end
-    assert(found,'original action tooltip missing heal amount '..amount)
+    if amount then assert(found,'original action tooltip missing heal amount '..amount) end
     GameTooltip:Hide()
 end
-hover(19750,'20000')
-hover(82326,'35000')
+hover(19750, FLASH_AMOUNT, '20000')
+-- R88h271 VERIFIED (70707): 82326 has no SpellEffect row; amount is omitted.
+hover(82326, nil, '35000')
 "#;
+
+// Forever resolves 19750 through its evidenced effect row (R88h269/R88h271)
+// and shows its heal figure; Retail has no modelled amount row for 19750
+// and omits the token, so it passes no expected figure.
+#[cfg(feature = "client-wowforever")]
+const FLASH_AMOUNT: &str = "88.9";
+#[cfg(feature = "client-retail")]
+const FLASH_AMOUNT: &str = "nil";
 
 #[test]
 fn action_tooltip_selects_one_healing_alternative() {
-    run_consumer(DESCRIPTION);
+    run_consumer(DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT));
 }
 
 const GUILD_SEARCH: &str = r#"

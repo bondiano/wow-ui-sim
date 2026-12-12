@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager, ExitStack, redirect_stdout
 import fcntl
+from functools import cache
 import hashlib
 import json
 import os
@@ -343,6 +344,9 @@ def with_lane_jobs(cargo):
             kept.append(arg)
     if not enables_optional_tests(kept):
         requested = []
+    elif kept[1:2] == ["test"] and "--lib" in kept and "--no-default-features" not in kept:
+        # Retail optional library tests reached the 9 GiB limit even with --test integration.
+        requested = ["1"]
     jobs = min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
@@ -445,6 +449,44 @@ def read_content_changes(worktree, identity, dirty, previous):
     hashes = read_input_hashes(worktree, candidates)
     return {name for name in candidates
             if name not in recorded or hashes[name] != recorded[name]}
+
+
+def unchanged_retry_outputs(slot, attempt):
+    removed = attempt.get("evicted_artifacts", [])
+    if len(set(removed)) != 3 or any(os.path.lexists(slot / name) for name in removed):
+        return False
+    records = attempt.get("reported_artifacts", [])
+    outputs = {Path(path) for record in records for path in record.get("filenames", [])}
+    rejected = attempt.get("rejected_artifacts", [])
+    if (len(rejected) != 1 or Path(rejected[0]) not in outputs
+            or os.path.relpath(rejected[0], slot) not in removed
+            or not attempt.get("artifacts") or not all(r.get("fresh") is True for r in records)):
+        return False
+    outputs.remove(Path(rejected[0]))
+    hashes = hash_artifacts(slot, outputs)
+    return len(hashes) == len(outputs) and all(
+        attempt["artifacts"].get(name) == digest for name, digest in hashes.items())
+
+
+def can_retry_dylib(request, previous, attempt, roots):
+    if not previous or not attempt or not attempt.get("dylib_retry_baseline_ns"):
+        return False
+    if (previous.get("result") != "success"
+            or previous.get("finished_ns") != attempt["dylib_retry_baseline_ns"]
+            or attempt.get("result") != "stale-artifacts" or attempt.get("returncode") != 0
+            or attempt.get("cargo") != request["cargo"] or not roots
+            or not previous.get("source_hashes", {}).get("Cargo.lock")):
+        return False
+    for state in (previous, attempt):
+        if (state.get("dirty_paths") != [] or state.get("worktree") != request["worktree"]
+                or state.get("slot") != request["slot"] or state.get("package_roots") != roots
+                or state.get("identity") != previous.get("identity")
+                or state.get("source_hashes") != previous["source_hashes"]):
+            return False
+    slot, tree = Path(request["slot"]), Path(request["worktree"])
+    if source_identity(tree) != (previous["identity"], []) or not unchanged_retry_outputs(slot, attempt):
+        return False
+    return snapshot_source_hashes(attempt, read_dep_info_snapshot(slot, tree)) == previous["source_hashes"]
 
 
 def prepare_source(worktree, previous, attempted=None):
@@ -848,7 +890,7 @@ def lock_closure_digest(lock_bytes, package_id):
     return hashlib.sha256(json.dumps(sorted(content), separators=(",", ":")).encode()).hexdigest()
 
 
-def certify_record(current, record, previous, source_before, artifacts, snapshot):
+def certify_record(current, record, previous, source_before, artifacts, snapshot, digest):
     path = artifact_path(record)
     compiler_inputs = target_dep_inputs(record, snapshot)
     required = repo_relative_inputs(current, compiler_inputs)
@@ -884,7 +926,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         package_id = record.get("package_id", "")
         lock_path = Path(current["worktree"]) / "Cargo.lock"
         try:
-            certificate["lock_closure"] = lock_closure_digest(lock_path.read_bytes(), package_id)
+            certificate["lock_closure"] = digest(lock_path.read_bytes(), package_id)
         except (OSError, ValueError, KeyError) as error:
             raise LockClosureRejected(f"unverifiable lock closure for {output}: {error}") from error
         old = previous.get(name)
@@ -897,7 +939,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                         lock = git(Path(current["worktree"]), "show", f"{revision}:Cargo.lock") if revision else b""
                         if hashlib.sha256(lock).hexdigest() != old.get("inputs", {}).get("Cargo.lock"):
                             raise ValueError("legacy lock digest mismatch")
-                        comparable["lock_closure"] = lock_closure_digest(lock, package_id)
+                        comparable["lock_closure"] = digest(lock, package_id)
                     except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
                         raise LockClosureRejected(f"unverifiable legacy lock for {output}") from None
                 if comparable["lock_closure"] != certificate["lock_closure"]:
@@ -910,6 +952,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
 
 
 def certify_artifacts(current, previous, source_before, artifacts, snapshot):
+    digest = cache(lock_closure_digest)
     certificates = dict((previous or {}).get("artifact_certificates", {}))
     current["previous_revision"] = (previous or {}).get("identity", {}).get("head")
     current["closure_verified"] = []
@@ -922,13 +965,15 @@ def certify_artifacts(current, previous, source_before, artifacts, snapshot):
             continue
         try:
             certified = certify_record(
-                current, record, certificates, source_before, artifacts, snapshot)
+                current, record, certificates, source_before, artifacts, snapshot, digest)
             certificates.update(certified)
             if record.get("fresh") is not False and all(
                     "lock_closure" in cert for cert in certified.values()):
                 current["closure_verified"].append(artifact_path(record))
         except (OSError, ValueError, KeyError, tomllib.TOMLDecodeError) as error:
             errors.append(str(error))
+            if isinstance(error, UncertifiedFreshArtifact):
+                current["uncertified_output"] = artifact_path(record)
             if isinstance(error, (LockClosureRejected, UncertifiedFreshArtifact)):
                 current["rejected_artifacts"].append(artifact_path(record))
     return certificates, errors
@@ -1046,6 +1091,47 @@ def unread_package_paths(current):
                   if any(Path(name).is_relative_to(root) for root in roots))
 
 
+def artifact_package(record):
+    source, _, fragment = record.get("package_id", "").rpartition("#")
+    return (fragment.split("@", 1)[0] if "@" in fragment
+            else Path(source.removeprefix("path+file://")).name)
+
+
+def dylib_units(profile, package, target):
+    name = f"lib{target}.so"
+    for output in (profile / "build" / package).glob(f"*/out/{name}"):
+        unit = output.parents[1]
+        if cargo_v2_build_unit(unit):
+            yield output, unit / "fingerprint"
+    for output in (profile / "deps").glob(f"lib{target}-*.so"):
+        digest = output.stem.rsplit("-", 1)[1]
+        if re.fullmatch(r"[0-9a-f]{16}", digest) and output.name == f"lib{target}-{digest}.so":
+            yield output, profile / ".fingerprint" / f"{package}-{digest}"
+
+
+def promoted_dylib_unit(slot, record):
+    target = record.get("target", {})
+    name = target.get("name", "")
+    package = artifact_package(record)
+    if not (set(target.get("kind", [])) & {"dylib", "cdylib"} and name and package):
+        return None
+    uplift = Path(artifact_path(record))
+    profile = uplift.parent
+    if (profile.parent != slot or uplift.name != f"lib{name}.so"
+            or not uplift.is_file() or uplift.resolve() != uplift):
+        return None
+    # Cargo promotes a hard link. Equal bytes in another feature unit are not ownership.
+    matches = [(output, fingerprint) for output, fingerprint in dylib_units(profile, package, name)
+               if output.is_file() and output.resolve() == output and output.samefile(uplift)]
+    if len(matches) != 1:
+        return None
+    output, fingerprint = matches[0]
+    marker = fingerprint / f"lib-{name}"
+    if marker.is_file() and marker.resolve() == marker:
+        return output, fingerprint
+    return None
+
+
 def finish_build(slot, receipt, current, previous, artifacts, returncode):
     previous_artifacts = (previous or {}).get("artifacts", {})
     previous_certificates = (previous or {}).get("artifact_certificates", {})
@@ -1064,6 +1150,7 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
                 for path in current.get("rejected_artifacts", [])}
     evicted = []
     eviction_errors = []
+    dylib_eviction = set()
     for record in current["reported_artifacts"]:
         if os.path.relpath(artifact_path(record), slot) not in rejected:
             continue
@@ -1084,7 +1171,12 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
                         candidates.append(candidate)
                 if len(candidates) == 1:
                     outputs.add(candidates[0])
-        identified = False
+        dylib = promoted_dylib_unit(slot, record)
+        if dylib:
+            outputs.add(dylib[0])
+            fingerprints.add(dylib[1])
+            dylib_eviction = {str(path.relative_to(slot)) for path in (Path(artifact_path(record)), *dylib)}
+        identified = bool(fingerprints)
         for output in outputs:
             if output.parent.parent.name == "build":
                 fingerprint = output.parent.name
@@ -1092,10 +1184,7 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
             elif output.parent.name == "deps":
                 match = re.search(r"-([a-f0-9]+)(?:\.[^.]+)*$", output.name)
                 profile = output.parent.parent
-                package_id = record.get("package_id", "")
-                source, _, fragment = package_id.rpartition("#")
-                package = (fragment.split("@", 1)[0] if "@" in fragment
-                           else Path(source.removeprefix("path+file://")).name)
+                package = artifact_package(record)
                 fingerprint = f"{package}-{match.group(1)}" if match and package else ""
             else:
                 fingerprint = ""
@@ -1120,6 +1209,13 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
     current = dict(current, artifacts=artifacts, returncode=returncode, result=result,
                    evicted_artifacts=evicted, unread_package_paths=unread_package_paths(current),
                    finished_ns=time.time_ns())
+    if (previous and dylib_eviction and set(evicted) == dylib_eviction and not eviction_errors
+            and not stale_paths and not missing_evidence and len(rejected) == 1
+            and not current["changed_paths"] and not current["content_changed_paths"]
+            and len(dep_info_errors) == 1
+            and current.get("uncertified_output") == current["rejected_artifacts"][0]
+            and all(r.get("fresh") is True for r in current["reported_artifacts"])):
+        current["dylib_retry_baseline_ns"] = previous.get("finished_ns")
     write_json(receipt, summarize_receipt(current))
     write_json(slot / ".source-identity.json", current)
     if result == "success":
@@ -1277,9 +1373,12 @@ def execute_build(request_path, cap_gib=44, recent_hours=2):
     worktree = Path(request["worktree"])
     stat_cache = slot / ".stat-cache.json"
     load_stat_cache(stat_cache)
+    roots = read_package_roots(worktree)
+    if can_retry_dylib(request, previous, attempted, roots):
+        attempted = previous
     current = prepare_source(worktree, previous, attempted)
     current.update(unit=request["unit"], cargo=request["cargo"], worktree=str(worktree),
-                   slot=str(slot), package_roots=read_package_roots(worktree))
+                   slot=str(slot), package_roots=roots)
     # Attempts can replace Cargo fingerprints, but cannot certify source content.
     # Only finish_build advances the separate verified baseline after acceptance.
     write_json(state, dict(current, artifacts={}, result="building"))

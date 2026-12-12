@@ -285,11 +285,20 @@ fn get_lfg_random_cooldown_expiration(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
-    let dungeon_id = stack_i32(state, 1).unwrap_or(0);
-    let encounter_index = stack_i32(state, 2).unwrap_or(0);
     if cfg!(feature = "client-retail") {
+        let dungeon_id = stack_i32(state, 1).unwrap_or(0);
+        let encounter_index = stack_i32(state, 2).unwrap_or(0);
         return retail_dungeon_encounter(state, dungeon_id, encounter_index);
     }
+    if cfg!(feature = "client-wowforever") {
+        return forever_dungeon_encounter(state);
+    }
+    legacy_dungeon_encounter(state)
+}
+
+fn legacy_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let dungeon_id = stack_i32(state, 1).unwrap_or(0);
+    let encounter_index = stack_i32(state, 2).unwrap_or(0);
     let known = borrow_state(state)?
         .lfd_dungeons
         .iter()
@@ -299,13 +308,60 @@ fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     }
-
     let name = format!("Encounter {encounter_index}");
     let name = create_string(state, &name);
     state.push(name);
     state.push(Val::Nil);
     state.push(Val::Bool(false));
     Ok(3)
+}
+
+// VERIFIED R88h277/R88h281 (Forever 70707): two numeric arguments;
+// missing or non-numeric takes the usage-error raise. Missing dungeon
+// and exhausted index rejoins the shared filler, which always publishes
+// four values (string-or-nil, opener, boolean, boolean). The filler field
+// values are UNKNOWN; only the count and position types are verified.
+fn forever_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let dungeon_id = stack_i32(state, 1).ok_or_else(|| {
+        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
+    })?;
+    let encounter_index = stack_i32(state, 2).ok_or_else(|| {
+        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
+    })?;
+    let row = borrow_state(state)?
+        .lfg_proposal_encounters
+        .get(&dungeon_id)
+        .and_then(|rows| {
+            encounter_index
+                .checked_sub(1)
+                .and_then(|slot| rows.get(slot as usize))
+        })
+        .cloned();
+    publish_forever_encounter(state, row)
+}
+
+fn publish_forever_encounter(
+    state: &mut LuaState,
+    row: Option<crate::lua_api::state::LfgProposalEncounter>,
+) -> LuaResult<u32> {
+    // VERIFIED types only (R88h277); nil name and false flags on the
+    // all-zero filler path are INFERRED from the Retail filler shape.
+    match row {
+        Some(row) => {
+            let name = create_string(state, &row.name);
+            state.push(name);
+            state.push(Val::Nil);
+            state.push(Val::Bool(row.killed));
+            state.push(Val::Bool(false));
+        }
+        None => {
+            state.push(Val::Nil);
+            state.push(Val::Nil);
+            state.push(Val::Bool(false));
+            state.push(Val::Bool(false));
+        }
+    }
+    Ok(4)
 }
 
 fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usize, usize)> {
@@ -319,7 +375,12 @@ fn retail_encounter_counts(state: &LuaState, dungeon_id: i32) -> LuaResult<(usiz
     Ok(counts)
 }
 
+// VERIFIED (R88h254): a missing dungeon returns zero values; an exhausted
+// index on an existing dungeon returns four explicit nils.
 fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -> LuaResult<u32> {
+    if !dungeon_exists(state, dungeon_id)? {
+        return Ok(0);
+    }
     let row = borrow_state(state)?
         .lfg_proposal_encounters
         .get(&dungeon_id)
@@ -330,6 +391,17 @@ fn retail_dungeon_encounter(state: &mut LuaState, dungeon_id: i32, index: i32) -
         })
         .cloned();
     publish_retail_encounter(state, dungeon_id, index, row)
+}
+
+fn dungeon_exists(state: &LuaState, dungeon_id: i32) -> LuaResult<bool> {
+    if dungeon_id <= 0 {
+        return Ok(false);
+    }
+    let sim = borrow_state(state)?;
+    // Supplied encounter records are valid dungeon inputs even when the
+    // dungeon is absent from the seeded lfd_dungeons list (2604 case).
+    Ok(sim.lfd_dungeons.iter().any(|d| d.dungeon_id == dungeon_id)
+        || sim.lfg_proposal_encounters.contains_key(&dungeon_id))
 }
 
 // VERIFIED R88h254: the selected row's fourth result tests the current mask;

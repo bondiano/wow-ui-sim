@@ -333,7 +333,7 @@ macro_rules! build_empty_sim_state {
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "client-retail")]
             ui_cinematics: Vec::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             playable_movies: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
@@ -1489,6 +1489,8 @@ macro_rules! build_empty_sim_state {
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
             party_lfg_slot: None,
+            #[cfg(feature = "client-ptr")]
+            ptr_party_lfg_backfill_allowed: false,
             #[cfg(feature = "client-retail")]
             lfg_backfill_dungeon_rows: Default::default(),
             #[cfg(feature = "client-retail")]
@@ -1668,7 +1670,7 @@ pub use super::state_types::{
     SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
     SavedInstanceRow, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
     SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
-    TokenAuctionInfo, WorldState, WowTokenState,
+    TokenAuctionInfo, ToyData, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};

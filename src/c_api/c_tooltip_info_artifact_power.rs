@@ -37,7 +37,7 @@
 use crate::c_api::tooltip_getter_args::signed;
 use crate::c_api::tooltip_power_catalog_data::{ARTIFACT_POWER_RANKS, ARTIFACT_POWERS};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
-    append_line, compose_tooltip, format_global_pair, named_color, spell_description_text,
+    append_line, compose_tooltip, format_global_pair, named_color,
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -95,7 +95,24 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
         append_line(state, tooltip, LINE_TYPE_PLAIN, &text, colour);
         append_line(state, tooltip, LINE_TYPE_BLANK, BLANK_TEXT, None);
     }
-    let description = spell_description_text(state, spell_id);
+    append_rank_description(state, tooltip, spell_id)?;
+    state.push(tooltip);
+    Ok(1)
+}
+
+// R88h280: missing spell data does not suppress the rank or spacer.
+fn append_rank_description(
+    state: &mut LuaState,
+    tooltip: rilua::Val,
+    spell_id: u32,
+) -> LuaResult<()> {
+    if crate::spells::get_spell(spell_id).is_none() {
+        return Ok(());
+    }
+    let description = {
+        let sim = borrow_state(state)?;
+        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, spell_id)
+    };
     if !description.is_empty() {
         let green = named_color(state, "GREEN_FONT_COLOR");
         append_line(
@@ -106,8 +123,7 @@ fn get_artifact_power_by_id(state: &mut LuaState) -> LuaResult<u32> {
             green,
         );
     }
-    state.push(tooltip);
-    Ok(1)
+    Ok(())
 }
 
 struct PowerRecord {

@@ -54,8 +54,14 @@ the FIFO rank. The RAM, disk and memory-pressure limits still apply (user decisi
 
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
-launcher refuses a launch while `MemAvailable` is below 12 GiB, and it replaces
-any `-j`/`--jobs` before `--` with `-j 3`, so each lane build runs three Cargo jobs (lowered from 4 on 2026-12-06 after memory-pressure peaks).
+launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
+it sets three Cargo jobs for ordinary builds and honors lower job counts for
+`optional-tests`. To avoid concurrent links that hit the 9 GiB limit on Retail,
+the launcher forces `-j 1` for `cargo test --lib` when the Cargo arguments enable
+`optional-tests` (including through `--all-features`) and do not contain
+`--no-default-features`. An explicit job count or an additional target selector
+such as `--tests` or `--test integration` does not override this rule.
+The request records the effective job count. Arguments after `--` are unchanged.
 
 ```sh
 scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run
@@ -173,7 +179,15 @@ verified receipt's `source_hashes`, or that receipt has no digest for the path.
 The hashes are the pre-build source snapshot already used by certification;
 old receipts without these hashes remain conservative. Thus editing one file in
 a primed dirty tree does not classify every unchanged dirty file as new content.
-An unknown baseline or unsuccessful previous attempt derives input roots from
+An exact retry skips the full timestamp refresh only if Cargo reported every
+artifact fresh and the sole failure was an uncertified promoted dylib. The
+launcher must have removed the promotion, unique unit output and fingerprint.
+All three must remain absent. The verified baseline, clean worktree, input
+hashes, package roots, remaining Cargo outputs and command must still match.
+The retry runs the normal certification checks against the last successful
+build. Mixed builds and incomplete evidence require the full refresh.
+
+Otherwise, an unknown baseline or unsuccessful previous attempt derives input roots from
 offline `cargo metadata --no-deps`:
 package manifest directories and path dependency directories, plus root
 `build.rs`, `Cargo.toml`, and `Cargo.lock`. All tracked files under those roots
@@ -196,9 +210,11 @@ paths (`changed_paths`, the mtime refresh set), content changes
 also record `dylib_sha256`, a map from slot-relative dylib path to the bytes this
 build produced. Cargo writes one unhashed dylib name per profile, so a later build
 with another feature set replaces the library a finished test binary loads. A
-runner must compare `dylib_sha256` with the files under `debug/deps` before it
-starts a unit and refuse on a mismatch; otherwise the binary fails at runtime with
-an undefined-symbol error. Each unit also writes
+runner must check each slot-relative path in `dylib_sha256` before it starts a
+unit and refuse on a hash mismatch. Put the verified library directory first in
+`LD_LIBRARY_PATH`, followed by the output of `rustc --print target-libdir`.
+If Cargo reports `debug/libwow_ui_sim_dylib.so`, a same-named file in
+`debug/deps` can belong to another build or Rust toolchain. Each unit also writes
 `slot-N/receipts/UNIT.cargo.jsonl` (the complete Cargo stdout) and
 `slot-N/receipts/UNIT.cargo.stderr` (the complete Cargo stderr). The receipt
 records both absolute paths as `cargo_stdout_file` and `cargo_stderr_file`. These
@@ -291,15 +307,30 @@ Certificates for unreported
 outputs retain their original input hashes across unrelated builds. A `fresh=true`
 record must match its own certificate, including its complete input set and output
 bytes, even when the slot-wide content diff is empty. A missing certificate fails
-closed. Certificates also record the lock closure digest. For a legacy certificate,
+closed. Certificates also record the lock closure digest. The worker rereads
+`Cargo.lock` for each requested repository output that reaches lock validation.
+Within one certification pass it reuses a digest
+only for identical lock bytes and the same package ID. It discards the cache
+before the next pass. For a legacy certificate,
 the worker reads `Cargo.lock` from the recorded revision and uses it only when its
 SHA256 matches the certificate's lock input. A missing revision, failed Git read,
 or digest mismatch rejects the fresh artifact. A changed closure also rejects it.
-For lock-closure rejections and uncertified fresh artifacts, the worker evicts the rejected record's outputs
-and matching fingerprint entries and records them in `evicted_artifacts` in the
-receipt. For an uplifted executable, the worker identifies its matching hashed `deps` artifact and evicts it with its fingerprint. If the fingerprint cannot be identified, the worker deletes only the reported rejected outputs and fails with an explicit error; it does not wipe unrelated fingerprints. Other rejection behavior is unchanged. A `fresh=false` record with valid
-dep-info and output hashes can establish a certificate. Changing receipt identities
-does not provide proof.
+For lock-closure rejections and uncertified fresh artifacts, the worker evicts the
+rejected record's outputs and matching fingerprint entries and records them in
+`evicted_artifacts` in the receipt. For an uplifted executable, the worker
+identifies its matching hashed `deps` artifact and evicts it with its fingerprint.
+For a rejected `dylib` or `cdylib` promoted as `<profile>/lib<target>.so`, the
+worker evicts the backing output and its fingerprint only when exactly one
+candidate is a hard link to the promoted file and that candidate's fingerprint
+contains the matching `lib-<target>` marker. Candidates are the package's
+`build/<package>/<hash>/out/` units and the hashed libraries in `deps/`.
+Identical bytes alone do not identify the backing output. If the fingerprint
+cannot be identified, the worker deletes only the reported rejected outputs and
+fails with an explicit error. It does not delete unrelated fingerprints.
+
+Eviction does not change the certification rules or make the rejected build
+acceptable. A `fresh=false` record with valid dep-info and output hashes can
+establish a certificate. Changing receipt identities does not provide proof.
 
 Directory dep-info inputs are certified as recursive content trees. Entries are
 sorted by relative name and hashed with length-delimited names and content digests;

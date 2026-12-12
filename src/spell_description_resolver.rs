@@ -32,6 +32,23 @@ fn spell_description(sim: &SimState, spell_id: u32) -> Option<String> {
     if forever_effects::is_holy_shock_description(spell_id) {
         return Some(forever_effects::holy_shock_description(sim));
     }
+    // Camelot 70707 templates for these spells use token forms the shared
+    // Retail-oriented pass cannot resolve (own-effect triggers, $m/$M/$<..>);
+    // spell them from their VERIFIED Forever rows instead. Drink uses its
+    // VERIFIED template through the shared expression resolver.
+    #[cfg(feature = "client-wowforever")]
+    if forever_effects::is_modeled_description(spell_id) {
+        return Some(forever_effects::modeled_description(sim, spell_id));
+    }
+    #[cfg(feature = "client-wowforever")]
+    if spell_id == 430 {
+        return Some(resolve_text(
+            sim,
+            spell_id,
+            forever_effects::DRINK_TEMPLATE,
+            0,
+        ));
+    }
     let raw = crate::spell_descriptions::get_spell_description(spell_id)?;
     Some(resolve_text(sim, spell_id, raw, 0))
 }
@@ -42,6 +59,16 @@ pub fn resolve_aura_description(sim: &SimState, spell_id: u32) -> String {
     if let Some(raw) = retail_effects::aura_description(spell_id) {
         let text = select_aura_amount_conditionals(sim, spell_id, raw);
         return resolve_text(sim, spell_id, &text, 0);
+    }
+    // Forever (R88h276 corrected): active-aura hover uses the selected
+    // cache `AuraDescription_lang` when present; `$s`/`$w` letters are
+    // authored per field. Cast-only spells keep the cast description.
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(raw) = crate::forever_spell_runtime::aura_description(spell_id)
+        && !raw.trim().is_empty()
+    {
+        return resolve_text(sim, spell_id, raw, 0);
     }
     resolve_spell_description(sim, spell_id)
 }
@@ -202,6 +229,10 @@ fn replace_expressions(sim: &SimState, spell_id: u32, text: &str) -> String {
         let numeric = replace_expression_variables(sim, spell_id, expression);
         match evaluate_number_expression(&numeric) {
             Some(value) => out.push_str(&format_tooltip_value(value)),
+            // Forever: an unevaluable amount drops (audit-60 precedent);
+            // Retail keeps its established cleanup text unchanged.
+            #[cfg(feature = "client-wowforever")]
+            None if !expression_vars_resolved(sim, spell_id, expression) => {}
             None => out.push_str(&cleanup_control_tokens(expression)),
         }
         rest = &rest[expression_start + end + 1..];
@@ -238,6 +269,26 @@ fn replace_expression_variables(sim: &SimState, spell_id: u32, expression: &str)
         }
     }
     out
+}
+
+/// True when every `$` operand in the expression resolves to a value.
+#[cfg(feature = "client-wowforever")]
+fn expression_vars_resolved(sim: &SimState, spell_id: u32, expression: &str) -> bool {
+    let mut rest = expression;
+    while let Some(at) = rest.find('$') {
+        let tail = &rest[at + 1..];
+        if tail.starts_with("ceil(") {
+            rest = &tail[5..];
+            continue;
+        }
+        if parse_angle_value_token(sim, spell_id, tail).is_none()
+            && parse_value_token(sim, spell_id, tail).is_none()
+        {
+            return false;
+        }
+        rest = &tail[1..];
+    }
+    true
 }
 
 fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
@@ -284,10 +335,75 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
             }
             continue;
         }
-
+        // Forever: drop an unresolvable token whole (audit-60 precedent:
+        // never leak `s1`/`228597s1`); Retail keeps its `$` fallthrough.
+        // An unresolved radius `$aN` also drops its template span
+        // ` within $aN yards` so no `within yards` renders, while a
+        // literal `within N yards` in the template is never touched
+        // (token-expansion decision only, no rendered-text heuristic).
+        #[cfg(feature = "client-wowforever")]
+        if skip_unresolved_forever_token(spell_id, &mut chars, index, tail, &mut out) {
+            continue;
+        }
         out.push('$');
     }
     out
+}
+
+/// Consume an unresolvable Forever token's characters; true when dropped.
+/// Reached only after `effect_value` failed for this token, so a `$aN`
+/// radius here is by construction unmodelled; no second lookup.
+#[cfg(feature = "client-wowforever")]
+fn skip_unresolved_forever_token(
+    spell_id: u32,
+    chars: &mut std::iter::Peekable<std::str::CharIndices>,
+    index: usize,
+    tail: &str,
+    out: &mut String,
+) -> bool {
+    let Some(consumed) = unresolved_token_len(tail) else {
+        return false;
+    };
+    // Greater Might: omit the unscaled amount clause in both cast and aura
+    // templates. Keep the independent duration and any literal numbers.
+    if matches!(spell_id, 25782 | 25916) && &tail[..consumed] == "s1" && out.ends_with(" by ") {
+        out.truncate(out.len() - " by ".len());
+    }
+    let radius_clause = is_radius_token(tail)
+        && out.ends_with(" within ")
+        && tail[consumed..].starts_with(" yards");
+    if radius_clause {
+        out.truncate(out.len() - " within ".len());
+    }
+    while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
+        chars.next();
+    }
+    if radius_clause {
+        for _ in 0.." yards".len() {
+            chars.next();
+        }
+    }
+    true
+}
+
+/// True for a `[spell]a[index]` radius token tail.
+#[cfg(feature = "client-wowforever")]
+fn is_radius_token(tail: &str) -> bool {
+    let (_, digits) = parse_number_prefix(tail);
+    tail[digits..].starts_with('a')
+}
+
+/// Length of an unresolvable `[spell]kind[index]` token, if well-formed.
+#[cfg(feature = "client-wowforever")]
+fn unresolved_token_len(tail: &str) -> Option<usize> {
+    let (_, digits) = parse_number_prefix(tail);
+    let suffix = &tail[digits..];
+    let kind = suffix.chars().next()?;
+    if !kind.is_ascii_alphabetic() && kind != '%' {
+        return None;
+    }
+    let (_, index_digits) = parse_number_prefix(&suffix[kind.len_utf8()..]);
+    Some(digits + kind.len_utf8() + index_digits)
 }
 
 fn parse_plural_token(token: &str, last: f64) -> Option<(String, usize)> {
@@ -382,8 +498,17 @@ fn display_value_token(
     if let Some((text, consumed)) = parse_plural_token(token, *last) {
         return Some((text, consumed));
     }
+    // INFERRED (R88h212; UI-fix-84 on Retail): the `$z` destination token
+    // resolves to the live bind location. Retail 70688 templates carry a
+    // literal `$z` (VERIFIED); only this token is shared with Forever —
+    // the plural `$l`/`$L` branch below stays Forever-gated.
+    if crate::client_profile::ACTIVE.publishes_item_use_line()
+        && let Some(display) = display_bind_location_token(sim, token)
+    {
+        return Some(display);
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some(display) = display_forever_text_token(sim, token, *last)
+        && let Some(display) = display_forever_text_token(token, *last)
     {
         return Some(display);
     }
@@ -399,25 +524,31 @@ fn display_value_token(
     Some((display, consumed))
 }
 
-// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs.
+// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs;
+// whole minutes use `N min` (contract duration wording).
 #[cfg(feature = "client-wowforever")]
 fn format_forever_spell_duration(seconds: f64) -> String {
+    const SECONDS_PER_MINUTE: f64 = 60.0;
     const SECONDS_PER_HOUR: f64 = 3600.0;
     if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
         let hours = seconds / SECONDS_PER_HOUR;
         let unit = if hours == 1.0 { "hour" } else { "hrs" };
         return format!("{} {unit}", format_tooltip_value(hours));
     }
+    if seconds >= SECONDS_PER_MINUTE && seconds % SECONDS_PER_MINUTE == 0.0 {
+        return format!("{} min", format_tooltip_value(seconds / SECONDS_PER_MINUTE));
+    }
     format!("{} sec", format_tooltip_value(seconds))
 }
 
-fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
+fn display_bind_location_token(sim: &SimState, token: &str) -> Option<(String, usize)> {
     // INFERRED (R88h212): the destination token uses the same value as GetBindLocation.
-    if let Some(rest) = token.strip_prefix('z')
-        && !rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_')
-    {
-        return Some((sim.bind_location.clone(), 1));
-    }
+    let rest = token.strip_prefix('z')?;
+    (!rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_'))
+        .then(|| (sim.bind_location.clone(), 1))
+}
+
+fn display_forever_text_token(token: &str, last: f64) -> Option<(String, usize)> {
     let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
     let (singular, plural) = choices.split_once(':')?;
     let selected = if last == 1.0 { singular } else { plural };
@@ -442,14 +573,18 @@ fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Opti
 
 fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' => spell_duration(spell_id),
-        'A' => spell_radius(spell_id, index),
+        'd' => spell_duration_value(spell_id)?,
+        'A' => spell_radius_value(spell_id, index)?,
         #[cfg(feature = "client-retail")]
         'a' => retail_effects::radius(spell_id, index)?,
         #[cfg(feature = "client-retail")]
         'w' => retail_effects::amount(sim, spell_id, index)?,
         'x' => spell_count(spell_id, index),
-        't' => spell_tick_time(spell_id, index),
+        't' => spell_tick_time_value(spell_id, index)?,
+        // Forever (R88h276): `$w` binds the same effect index as `$s`;
+        // 467 uses `$w` in both texts, 1244 mixes `$s`/`$w` per field.
+        #[cfg(feature = "client-wowforever")]
+        'w' => forever_effects::amount(sim, spell_id, index)?,
         'u' => spell_stack_count(spell_id),
         'h' => spell_proc_chance(spell_id),
         's' | 'm' => spell_amount(sim, spell_id, index)?,
@@ -461,6 +596,30 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         'o' => forever_effects::periodic_total(sim, spell_id, index)?,
         _ => return None,
     })
+}
+
+/// Duration seconds, or None on Forever when unmodelled (token drops
+/// instead of rendering `0`). Retail keeps its established default.
+fn spell_duration_value(spell_id: u32) -> Option<f64> {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && forever_effects::duration(spell_id).is_none()
+        && !existing_spell_duration_evidence(spell_id)
+    {
+        return None;
+    }
+    Some(spell_duration(spell_id))
+}
+
+/// Radius yards, or None on Forever when unmodelled (token drops).
+fn spell_radius_value(spell_id: u32, index: u32) -> Option<f64> {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && (spell_id, index) != (378286, 1)
+    {
+        return None;
+    }
+    Some(spell_radius(spell_id, index))
 }
 
 fn parse_special_value_token(sim: &SimState, token: &str) -> Option<(f64, usize)> {
@@ -596,6 +755,24 @@ fn existing_spell_duration(spell_id: u32) -> f64 {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
+fn existing_spell_duration_evidence(spell_id: u32) -> bool {
+    matches!(
+        spell_id,
+        642 | 853
+            | 86659
+            | 132403
+            | 184662
+            | 198013
+            | 209388
+            | 25771
+            | 26573
+            | 31850
+            | 31935
+            | 62124
+    )
+}
+
 fn spell_radius(spell_id: u32, effect_index: u32) -> f64 {
     match (spell_id, effect_index) {
         (378286, 1) => 5.0,
@@ -612,6 +789,16 @@ fn spell_count(spell_id: u32, effect_index: u32) -> f64 {
 
 fn spell_amount_for_count(_spell_id: u32) -> f64 {
     1.0
+}
+
+fn spell_tick_time_value(spell_id: u32, effect_index: u32) -> Option<f64> {
+    // Forever: the evidenced period (Wisdom 5000 ms) or token drop;
+    // the constant 1 must never render (audit-61 rank 2).
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever_effects::tick_period(spell_id, effect_index);
+    }
+    Some(spell_tick_time(spell_id, effect_index))
 }
 
 fn spell_tick_time(_spell_id: u32, _effect_index: u32) -> f64 {
@@ -1004,6 +1191,135 @@ mod tests {
         assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.second active");
         sim.player.buffs.push(aura(111));
         assert_eq!(resolve_text(&sim, 190319, text, 0), "Cast.first active");
+    }
+
+    // Forever (70707 VERIFIED rows, INFERRED rendering; revised R88h273):
+    // unmodelled tokens, radii and expressions drop; never `for 0`.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_unmodelled_tokens_and_radii_drop_without_for_zero() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_text(&sim, 77, "Deals $s1 damage for $d.", 0),
+            "Deals damage for ."
+        );
+        assert_eq!(
+            resolve_text(&sim, 78, "Blasts within $A2 yds for $s2.", 0),
+            "Blasts within yds for ."
+        );
+        assert_eq!(
+            resolve_text(&sim, 79, "Restores ${$m2/5*18} mana over $d.", 0),
+            "Restores mana over ."
+        );
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_audit61_values_render() {
+        // Level 0 is stated explicitly: 5242 renders base 21 +
+        // 0.3/level x 0. A default SimState level would be wrong here.
+        let mut sim = SimState::default();
+        sim.player.level = 0;
+        assert_eq!(
+            resolve_text(
+                &sim,
+                19742,
+                "restoring $s1 mana every $t1 seconds for $d.",
+                0
+            ),
+            "restoring 12 mana every 5 seconds for 1 hour."
+        );
+        assert_eq!(
+            resolve_text(&sim, 467, "causing $w1 damage. Lasts $d.", 0),
+            "causing 3 damage. Lasts 10 min."
+        );
+        assert_eq!(
+            resolve_text(&sim, 5242, "members within $a1 yards by $s1. Lasts $d.", 0),
+            "members by 21. Lasts 3 min."
+        );
+        // Distinct level: the VERIFIED 0.3/level renders (INFERRED).
+        sim.player.level = 10;
+        assert_eq!(
+            resolve_text(&sim, 5242, "attack power by $s1.", 0),
+            "attack power by 24."
+        );
+    }
+
+    // FF65 (audit-62): the remaining cache-resolved ranks render from the
+    // selected cache fields (VERIFIED rows; rendering INFERRED). Level is
+    // stated explicitly: 6673 = 9 + 0.3 x 20 = 15, 6192 = 33 + 0.3 x 20 = 39.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_audit62_values_render_at_level_20() {
+        let mut sim = SimState::default();
+        sim.player.level = 20;
+        let cases = [
+            (6673, "by $s1. Lasts $d.", "by 15. Lasts 3 min."),
+            (6192, "by $w1.", "by 39."),
+            (1075, "causing $w1. Lasts $d.", "causing 9. Lasts 10 min."),
+            (
+                19852,
+                "restoring $s1 every $t1 sec for $d.",
+                "restoring 24 every 5 sec for 1 hour.",
+            ),
+            (21564, "by $s1 for $d.", "by 70 for 1 hour."),
+            (14819, "by $s1 for $d.", "by 33 for 1 hour."),
+            (19835, "by $s1 for $d.", "by 40 for 1 hour."),
+        ];
+        for (id, text, want) in cases {
+            assert_eq!(resolve_text(&sim, id, text, 0), want);
+        }
+    }
+
+    // Literal yardage in a template must survive untouched; only an
+    // unresolved `$aN` token omits its own ` within $aN yards` span.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_literal_yardage_preserved_radius_token_omits() {
+        let sim = SimState::default();
+        assert_eq!(
+            resolve_text(
+                &sim,
+                28431,
+                "Charges an enemy and causes poison damage to all within 10 yards of the target.",
+                0
+            ),
+            "Charges an enemy and causes poison damage to all within 10 yards of the target."
+        );
+        assert_eq!(
+            resolve_text(
+                &sim,
+                410176,
+                "Charge to a target within 13 yards and bash.",
+                0
+            ),
+            "Charge to a target within 13 yards and bash."
+        );
+        assert_eq!(
+            resolve_text(&sim, 77, "Blasts all enemies within $a1 yards.", 0),
+            "Blasts all enemies."
+        );
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_modeled_values_still_render() {
+        let mut sim = SimState::default();
+        sim.player.stats.intellect = 100.0;
+        assert_eq!(
+            resolve_text(&sim, 133, "Fire $s1 over $d.", 0),
+            "Fire 60.9 over 4 sec."
+        );
+        assert_eq!(
+            resolve_text(&sim, 1243, "Stamina by $s1 for $d.", 0),
+            "Stamina by 4 for 1 hour."
+        );
+        // The generic expression path evaluates (42/5)*18 itself; the
+        // modeled Drink template (tick total) is covered by forever_fix_63.
+        assert_eq!(
+            resolve_text(&sim, 430, "Restores ${($s1/5)*$d} mana over $d.", 0),
+            "Restores 151 mana over 18 sec."
+        );
     }
 
     #[test]

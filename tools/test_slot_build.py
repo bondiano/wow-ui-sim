@@ -162,6 +162,44 @@ class SlotBuildTests(unittest.TestCase):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
+    def test_retail_optional_library_jobs_respect_cargo_boundary(self):
+        cases = [
+            (["test", "-j3", "--lib", "--tests", "--features", "tools,optional-tests"], "1"),
+            (["test", "--lib", "--features=tools,optional-tests", "--test", "integration"], "1"),
+            (["test", "--lib", "--jobs=2", "-F", "tools optional-tests"], "1"),
+            (["test", "--lib", "--features", "tools", "--features", "optional-tests"], "1"),
+            (["test", "--all-features", "--lib"], "1"),
+            (["test", "--no-default-features", "--lib", "--features", "optional-tests"], "3"),
+            (["test", "--test", "integration", "-F", "optional-tests"], "3"),
+            (["test", "--lib", "--features", "optional-tests-extra"], "3"),
+            (["check", "--lib", "-F", "optional-tests"], "3"),
+            (["build", "--lib", "-F", "optional-tests"], "3"),
+            (["test", "--lib"], "3"),
+        ]
+        tail = ["--", "--lib", "--features", "optional-tests", "--no-default-features", "-j8"]
+        for args, jobs in cases:
+            with self.subTest(args=args):
+                result = self.module.with_lane_jobs(["cargo", *args, *tail])
+                self.assertEqual(result[2:4], ["-j", jobs])
+                self.assertEqual(result[-len(tail):], tail)
+
+    def test_retail_request_records_single_job_without_explicit_job_count(self):
+        target = self.slot / "slot-3"
+        target.mkdir()
+        (target / ".owner").write_text("lane")
+        args = ["--lib", "--test", "integration", "--features", "tools,optional-tests",
+                "--message-format=json", "--", "--exact", "probe", "--jobs=8"]
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+             patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+             patch.object(self.module, "check_host_memory"), \
+             patch.object(self.module, "check_capacity"), \
+             patch.object(self.module.subprocess, "run"):
+            self.module.main(["--slot", "3", "--worktree", str(self.slot), "--unit", "probe",
+                              "--owner", "lane", "--capacity-id", "lane", "--",
+                              "/usr/bin/cargo", "test", *args])
+        request = json.loads((target / "receipts/probe.request.json").read_text())
+        self.assertEqual(request["cargo"], ["/usr/bin/cargo", "test", "-j", "1", *args])
+
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
             self.module.main(["--slot", "3", "--prune-dry-run"])
@@ -2428,6 +2466,41 @@ source = "git+https://example.org/repo?rev=abc#abc"
         changed_other = lock.replace(b'example.org/index', b'other.org/index')
         self.assertEqual(digest, self.module.lock_closure_digest(changed_other, "path+file:///tmp/probe#probe@0.1.0"))
 
+    def test_certification_rereads_lock_and_separates_packages(self):
+        current = self.setup_transition("middle")
+        record = current["reported_artifacts"][0]
+        lock = self.tree / "Cargo.lock"
+        original = lock.read_bytes()
+        changed = self.lock_text("2.0.0", "middle").encode()
+        middle = "path+file:///middle#1.0.0"
+        cases = [(original, self.package_id), (original, self.package_id),
+                 (original, middle), (changed, self.package_id),
+                 (b"invalid [", self.package_id), (original, self.package_id)]
+        paths = [self.output.with_name(f"libprobe-{i:016x}.rlib") for i in range(len(cases))]
+        for path in paths:
+            path.write_bytes(self.output.read_bytes())
+            path.with_suffix(".d").write_text(f"{path}: {self.tree}/src/main.rs\n")
+
+        def records():
+            for path, (data, package) in zip(paths, cases):
+                lock.write_bytes(data)
+                yield dict(record, package_id=package, filenames=[str(path)], fresh=False)
+
+        current["reported_artifacts"] = records()
+        certificates, errors = self.module.certify_artifacts(
+            current, None, current["source_hashes"], self.module.hash_artifacts(self.slot, paths),
+            self.module.read_dep_info_snapshot(self.slot, self.tree))
+        self.assertEqual(errors, [f"compiler inputs changed during build for {paths[i]}"
+                                  for i in (3, 4)])
+        for index in (3, 4):
+            self.assertNotIn(str(paths[index].relative_to(self.slot)), certificates)
+        for index in (0, 1, 2, 5):
+            cert = certificates[str(paths[index].relative_to(self.slot))]
+            self.assertEqual(cert["lock_closure"], self.module.lock_closure_digest(*cases[index]))
+        self.assertEqual(len({cert["lock_closure"] for cert in certificates.values()}), 2)
+        self.assertEqual(certificates[str(paths[0].relative_to(self.slot))],
+                         certificates[str(paths[5].relative_to(self.slot))])
+
     def test_checksum_and_dependency_edges_change_digest(self):
         lock = b'''version = 3
 [[package]]
@@ -2484,6 +2557,161 @@ version = "1.0.0"
         self.execute(False)
         self.assertTrue(other.exists())
 
+    def rejected_dylib(self):
+        receipt = self.setup_transition()
+        uplift = self.slot / "debug/libprobe.so"
+        uplift.write_bytes(b"selected dylib")
+        receipt["reported_artifacts"] = [{
+            "package_id": f"path+file://{self.tree}/probe#0.1.0",
+            "target": {"name": "probe", "kind": ["dylib"]}, "fresh": True,
+            "executable": None, "filenames": [str(uplift)]}]
+        receipt["rejected_artifacts"] = [str(uplift)]
+        receipt["dep_info_errors"] = [f"uncertified fresh artifact {uplift}"]
+        return receipt, uplift
+
+    def dylib_unit(self, uplift, digest, *, deps=False, linked=True):
+        profile = uplift.parent
+        if deps:
+            output = profile / f"deps/libprobe-{digest}.so"
+            marker = profile / f".fingerprint/probe-{digest}/lib-probe"
+        else:
+            unit = profile / "build/probe" / digest
+            output = unit / "out/libprobe.so"
+            marker = unit / "fingerprint/lib-probe"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        marker.parent.mkdir(parents=True)
+        marker.write_text("fingerprint")
+        if linked:
+            output.hardlink_to(uplift)
+        else:
+            output.write_bytes(uplift.read_bytes())
+        return output, marker
+
+    def finish_rejected_dylib(self, receipt, uplift):
+        path = self.slot / "receipt.json"
+        with self.assertRaisesRegex(ValueError, "uncertified fresh artifact") as error:
+            self.module.finish_build(self.slot, path, receipt, None, {}, 0)
+        self.assertFalse(uplift.exists())
+        self.assertEqual(json.loads(path.read_text())["result"], "stale-artifacts")
+        return str(error.exception)
+
+    def retry_fixture(self, mixed=False, ambiguous=False):
+        receipt, uplift = self.rejected_dylib()
+        self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        if ambiguous:
+            self.dylib_unit(uplift, "62709a8dd6055676")
+        verified = json.loads((self.slot / ".verified-source-identity.json").read_text())
+        dependency = verified["reported_artifacts"][0].copy()
+        dependency["fresh"] = not mixed
+        receipt["reported_artifacts"].append(dependency)
+        receipt["changed_paths"] = []
+        receipt["content_changed_paths"] = []
+        receipt["uncertified_output"] = str(uplift)
+        receipt["dep_info_errors"] = [f"uncertified fresh artifact {uplift}; rebuild required"]
+        with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
+            self.module.finish_build(self.slot, self.slot / "receipt.json", receipt,
+                                     verified, verified["artifacts"], 0)
+        self.assertEqual(json.loads((self.slot / ".verified-source-identity.json").read_text()), verified)
+        return uplift
+
+    def check_retry(self, refresh):
+        src = self.tree / "src/main.rs"
+        before = src.stat().st_mtime_ns
+        error, receipt = self.execute(False)
+        self.assertIsNone(error, error)
+        self.assertEqual(src.stat().st_mtime_ns != before, refresh)
+        self.assertEqual("src/main.rs" in receipt["changed_paths"], refresh)
+
+    def test_exact_retry_after_complete_dylib_eviction_keeps_source_mtime(self):
+        receipt = self.setup_transition()
+        uplift = self.slot / "debug/libprobe.so"
+        self.dylib_unit_from_build(uplift, b"uncertified")
+        src = self.tree / "src/main.rs"
+        before = src.stat().st_mtime_ns
+        record = {"reason": "compiler-artifact", "package_id": self.package_id,
+                  "manifest_path": str(self.tree / "Cargo.toml"),
+                  "target": {"name": "probe", "kind": ["dylib"]},
+                  "filenames": [str(uplift)], "executable": None, "fresh": True}
+        dependency = dict(receipt["reported_artifacts"][0], fresh=True)
+        request = self.slot / "request.json"
+        with patch.object(self.module, "read_package_roots", return_value=receipt["package_roots"]), \
+             patch.object(self.module, "run_build_command", return_value=(0, [dependency, record])):
+            with self.assertRaisesRegex(ValueError, "uncertified fresh artifact"):
+                self.module.execute_build(request)
+            self.assertFalse(uplift.exists())
+            def rebuild(*args):
+                self.dylib_unit_from_build(uplift, b"rebuilt")
+                return 0, [dependency, dict(record, fresh=False)]
+            with patch.object(self.module, "run_build_command", side_effect=rebuild):
+                self.assertEqual(self.module.execute_build(request), 0)
+        self.assertEqual(src.stat().st_mtime_ns, before)
+        state = full_identity(self.slot)
+        self.assertEqual(state["changed_paths"], [])
+        self.assertEqual(state["artifact_certificates"]["debug/libprobe.so"]["sha256"],
+                         hashlib.sha256(b"rebuilt").hexdigest())
+
+    def dylib_unit_from_build(self, uplift, data):
+        uplift.write_bytes(data)
+        uplift.with_suffix(".d").write_text(f"{uplift}: {self.tree}/src/main.rs\n")
+        self.dylib_unit(uplift, "a7ab53a6e466f08d")
+
+    def test_mixed_build_retry_refreshes(self):
+        self.retry_fixture(mixed=True)
+        self.check_retry(True)
+
+    def test_ambiguous_eviction_retry_refreshes(self):
+        self.retry_fixture(ambiguous=True)
+        self.check_retry(True)
+
+    def test_recreated_promotion_retry_refreshes(self):
+        self.retry_fixture().write_bytes(b"other feature")
+        self.check_retry(True)
+
+    def test_changed_dependency_retry_refreshes(self):
+        self.retry_fixture()
+        self.output.write_bytes(b"other dependency")
+        self.check_retry(True)
+
+    def test_changed_lock_retry_refreshes(self):
+        self.retry_fixture()
+        self.change_lock()
+        self.check_retry(True)
+
+    def test_different_command_retry_refreshes(self):
+        self.retry_fixture()
+        state = full_identity(self.slot)
+        state["cargo"].append("--lib")
+        self.module.write_json(self.slot / ".source-identity.json", state)
+        self.check_retry(True)
+
+    def test_rejected_dylib_evicts_only_promoted_unit(self):
+        receipt, uplift = self.rejected_dylib()
+        selected = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        sibling = self.dylib_unit(uplift, "62709a8dd6055676", linked=False)
+        self.assertNotIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(all(not path.exists() for path in selected))
+        self.assertTrue(all(path.exists() for path in sibling))
+
+    def test_rejected_dylib_evicts_hashed_dep_and_fingerprint(self):
+        receipt, uplift = self.rejected_dylib()
+        selected = self.dylib_unit(uplift, "cea639a85470bdfb", deps=True)
+        self.finish_rejected_dylib(receipt, uplift)
+        self.assertTrue(all(not path.exists() for path in selected))
+
+    def test_ambiguous_dylib_leaves_both_units_intact(self):
+        receipt, uplift = self.rejected_dylib()
+        first = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        second = self.dylib_unit(uplift, "62709a8dd6055676")
+        self.assertIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(all(path.exists() for path in first + second))
+
+    def test_missing_dylib_marker_cannot_authorize_eviction(self):
+        receipt, uplift = self.rejected_dylib()
+        output, marker = self.dylib_unit(uplift, "a7ab53a6e466f08d")
+        marker.unlink()
+        self.assertIn("fingerprint could not", self.finish_rejected_dylib(receipt, uplift))
+        self.assertTrue(output.exists())
+
     def test_uplifted_executable_evicts_hashed_source_and_fingerprint_only(self):
         receipt = self.setup_transition("middle")
         uplift = self.slot / "debug/probe"
@@ -2526,6 +2754,15 @@ version = "1.0.0"
         error, receipt = self.execute(True)
         self.assertIsNotNone(error)
         self.assertEqual(receipt["result"], "stale-artifacts")
+
+    def test_legacy_and_current_lock_bytes_in_one_pass_reject_changed_closure(self):
+        self.setup_transition("middle")
+        self.make_legacy()
+        self.change_lock("middle")
+        error, receipt = self.execute(True)
+        self.assertIn("lock closure changed", error)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        self.assertFalse(self.output.exists())
 
     def test_legacy_certificate_migrates_from_matching_revision(self):
         self.setup_transition()

@@ -315,6 +315,23 @@ impl WidgetRegistry {
         self.anchor_dependents.get(&target_id)
     }
 
+    /// Invalidate stored dependent geometry. A dependent without a rectangle
+    /// already needs its initial layout and has no cached visual to invalidate.
+    pub fn mark_anchor_dependents_rect_dirty(&mut self, target_id: u64) {
+        let Some(dependents) = self.get_anchor_dependents(target_id) else {
+            return;
+        };
+        let ids: Vec<u64> = dependents.iter().copied().collect();
+        for dependent_id in ids {
+            if self
+                .get(dependent_id)
+                .is_some_and(|frame| frame.layout_rect.is_some())
+            {
+                self.mark_rect_dirty(dependent_id);
+            }
+        }
+    }
+
     /// Rebuild the reverse anchor index from all existing anchors.
     /// Call once after initial load to capture anchors set during XML parsing
     /// and frame creation.

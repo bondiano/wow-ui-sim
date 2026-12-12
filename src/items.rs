@@ -45,6 +45,21 @@ static PLAIN_LETTER: ItemInfo = ItemInfo {
 
 #[cfg(feature = "client-wowforever")]
 static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
+    // Audit 63: 70707 Item rows joined by ID to the retained ItemSparse subset.
+    724u32 => ItemInfo {
+        name: "Goretusk Liver Pie", quality: 1, item_level: 15, required_level: 5,
+        inventory_type: 0, sell_price: 25, stackable: 20, bonding: 0, expansion_id: 0,
+        artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576),
+        flags_3: Some(0), item_class: Some(0), item_subclass: Some(5), icon_file_data_id: 133952,
+        stat_percent_editor: [0; 10], stat_modifier_bonus_stat: [-1; 10], socket_types: [0; 3],
+    },
+    737u32 => ItemInfo {
+        name: "Holy Spring Water", quality: 1, item_level: 1, required_level: 0,
+        inventory_type: 0, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0,
+        artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576),
+        flags_3: Some(0), item_class: Some(12), item_subclass: Some(0), icon_file_data_id: 134712,
+        stat_percent_editor: [0; 10], stat_modifier_bonus_stat: [-1; 10], socket_types: [0; 3],
+    },
     // R88h271 VERIFIED (70707 ItemSparse): name, level and bonding; remaining
     // fields UNKNOWN in 70707, held at neutral values pending a full row.
     118u32 => ItemInfo { name: "Minor Healing Potion", quality: 1, item_level: 5, required_level: 1, inventory_type: 0, sell_price: 5, stackable: 200, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(8192), flags_3: Some(16384), item_class: Some(0), item_subclass: Some(1), icon_file_data_id: 134829, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
@@ -65,6 +80,21 @@ static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
     277714u32 => ItemInfo { name: "Spectral Bear Cub", quality: 3, item_level: 1, required_level: 0, inventory_type: 0, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(64), flags_1: Some(24580), flags_3: Some(0), item_class: Some(15), item_subclass: Some(2), icon_file_data_id: 294471, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
     277717u32 => ItemInfo { name: "Spectral Bear Tabard", quality: 3, item_level: 1, required_level: 0, inventory_type: 19, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24580), flags_3: Some(0), item_class: Some(4), item_subclass: Some(0), icon_file_data_id: 7941423, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
     277718u32 => ItemInfo { name: "Reins of the Spectral Bear", quality: 4, item_level: 1, required_level: 60, inventory_type: 0, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(4160), flags_1: Some(8192), flags_3: Some(0), item_class: Some(15), item_subclass: Some(5), icon_file_data_id: 3753812, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    // VERIFIED-as-exported Camelot Item/ItemSparse rows (revised R88h273
+    // Q6; Item hash-matched 70707, ItemSparse subset): 5512 Minor
+    // Healthstone ilvl 10; 414 Dalaran Sharp ilvl 15 (item-spell Food
+    // name differs from the catalog display name). Exact tar-members and
+    // hashes are recorded in the lane REPORT.
+    5512u32 => ItemInfo { name: "Minor Healthstone", quality: 1, item_level: 10, required_level: 1, inventory_type: 0, sell_price: 0, stackable: 1, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(2), flags_1: Some(24580), flags_3: Some(0), item_class: Some(0), item_subclass: Some(8), icon_file_data_id: 135230, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    414u32 => ItemInfo { name: "Dalaran Sharp", quality: 1, item_level: 15, required_level: 5, inventory_type: 0, sell_price: 6, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(0), item_subclass: Some(5), icon_file_data_id: 133995, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    // VERIFIED-as-exported Camelot Item/ItemSparse rows (audit-61
+    // correction; Item hash-matched 70707, ItemSparse subset):
+    // names/levels/quality/icons from the exports; item spells
+    // 433/435/440/441 via item_effects_wowforever rows.
+    117u32 => ItemInfo { name: "Tough Jerky", quality: 1, item_level: 5, required_level: 1, inventory_type: 0, sell_price: 1, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(0), item_subclass: Some(5), icon_file_data_id: 133972, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    422u32 => ItemInfo { name: "Dwarven Mild", quality: 1, item_level: 25, required_level: 15, inventory_type: 0, sell_price: 25, stackable: 20, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(0), item_subclass: Some(5), icon_file_data_id: 133949, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    858u32 => ItemInfo { name: "Lesser Healing Potion", quality: 1, item_level: 13, required_level: 3, inventory_type: 0, sell_price: 25, stackable: 5, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(0), item_subclass: Some(1), icon_file_data_id: 134830, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
+    929u32 => ItemInfo { name: "Healing Potion", quality: 1, item_level: 22, required_level: 12, inventory_type: 0, sell_price: 75, stackable: 5, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(0), item_subclass: Some(1), icon_file_data_id: 134831, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
 };
 
 /// IDs from every layer of the same catalog used by `get_item`.

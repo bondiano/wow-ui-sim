@@ -59,6 +59,7 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 pub(crate) mod c_tooltip_info_pet_action;
 #[cfg(any(
     feature = "client-retail",
+    feature = "client-ptr",
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
@@ -332,7 +333,7 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
@@ -855,6 +856,7 @@ fn supports_super_tracking() -> bool {
 pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(
         feature = "client-retail",
+        feature = "client-ptr",
         feature = "client-wowforever",
         feature = "client-mists"
     ))]
@@ -1059,3 +1061,6 @@ mod forever_api_gaps_29_tests;
 
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_api_gaps_30_tests;
+
+#[cfg(all(test, feature = "client-wowforever"))]
+mod forever_api_gaps_31_tests;

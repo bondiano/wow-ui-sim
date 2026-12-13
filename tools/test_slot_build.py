@@ -1474,6 +1474,23 @@ class SourceFreshnessTests(unittest.TestCase):
         self.assertEqual(receipt["changed_paths"], [])
         self.assertEqual(receipt["result"], "stale-artifacts")
 
+    def test_missing_uplifted_input_names_dep_file_in_rejection_and_receipt(self):
+        binary = self.slot / "debug/wow-sim"
+        dep = binary.with_suffix(".d")
+        missing = self.tree / "src/web_ticket.rs"
+        dep.parent.mkdir()
+        original = f"{binary}: {missing}\n"
+        dep.write_text(original)
+        mutation = f'binary = binary.replace({str(binary)!r})'
+        result, receipt = self.run_library_step("retail", mutation=mutation, executable=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt["result"], "stale-artifacts")
+        message = f"{missing} (dep-info: {dep})"
+        self.assertIn(message, result.stderr.decode())
+        self.assertIn(message, "\n".join(receipt["dep_info_errors"]))
+        self.assertEqual(dep.read_text(), original)
+        self.assertTrue(binary.exists())
+
     def test_library_rejects_missing_compiler_input_even_if_previously_absent(self):
         result, _ = self.run_library_step("retail")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -1685,6 +1702,39 @@ class SourceFreshnessTests(unittest.TestCase):
             self.module.finish_build(self.slot, receipt, current, previous,
                                      {"debug/probe": "abc"}, 0)
         self.assertEqual(json.loads(receipt.read_text())["result"], "stale-artifacts")
+
+    def test_worker_releases_attempt_certificates_before_cargo(self):
+        import weakref
+
+        class Attempt(dict):
+            pass
+
+        (self.slot / ".owner").write_text("test-owner")
+        state = self.slot / ".source-identity.json"
+        state.write_text(json.dumps({"result": "failed", "artifact_certificates": {"old": {}}}))
+        request = self.slot / "request.json"
+        request.write_text(json.dumps({
+            "slot": str(self.slot), "worktree": str(self.tree), "owner": "test-owner",
+            "unit": "retry", "receipt": str(self.slot / "retry.json"), "cargo": ["cargo"]}))
+        loads = json.loads
+        attempts = []
+
+        def track_attempt(data, **kwargs):
+            value = loads(data, **kwargs)
+            if isinstance(value, dict) and value.get("result") == "failed":
+                value = Attempt(value)
+                attempts.append(weakref.ref(value))
+            return value
+
+        def run_cargo(*args):
+            self.assertEqual(len(attempts), 1)
+            self.assertIsNone(attempts[0]())
+            return 7, []
+
+        with patch.object(json, "loads", track_attempt), patch.object(
+                self.module, "run_build_command", run_cargo):
+            self.assertEqual(self.module.execute_build(request), 7)
+        self.assertIn("src/main.rs", full_identity(self.slot)["changed_paths"])
 
     def test_worker_rebuilds_older_tree_in_same_persistent_target(self):
         import sys

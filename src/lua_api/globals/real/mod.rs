@@ -45,7 +45,6 @@ pub(crate) mod cursor_presentation;
 pub(crate) mod dangerous_scripts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod death_release;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
@@ -56,6 +55,7 @@ pub(crate) mod display_scale;
 pub(crate) mod essence;
 #[cfg(any(
     feature = "client-retail",
+    feature = "client-ptr",
     feature = "client-wowforever",
     feature = "retail-12-0-0"
 ))]
@@ -259,6 +259,8 @@ pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod runes;
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -334,6 +336,7 @@ pub mod vehicle_possession;
 #[cfg(feature = "vehicle-seats")]
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
+pub(crate) mod web_ticket;
 pub(crate) mod window_mode;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;

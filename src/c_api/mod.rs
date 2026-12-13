@@ -136,7 +136,6 @@ pub(crate) mod quest_reward_currencies;
 pub mod quest_reward_spells;
 pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
-#[cfg(feature = "client-wowforever")]
 pub(crate) mod reincarnation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scripted_animations;
@@ -155,7 +154,6 @@ pub(crate) mod video_window;
 pub(crate) mod vignette_info;
 pub mod who_routing;
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod abbreviated_number_formatter;
 #[cfg(feature = "retail-12-0-5")]
 pub mod action_count_info;
@@ -344,7 +342,11 @@ pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
 pub(crate) mod c_mac_options;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 pub(crate) mod c_macro;
 pub mod c_major_factions;
 pub mod c_map;

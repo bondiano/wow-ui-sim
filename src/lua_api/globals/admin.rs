@@ -64,6 +64,10 @@ use super::admin_encounter::{
 use super::admin_equipment::{equip_item, set_equipped_item_durability, unequip_item};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::admin_equipment::{set_equipped_item_guid, set_player_block_chance};
+#[cfg(feature = "client-wowforever")]
+use super::admin_equipment::{
+    set_player_defense_modifier, set_player_dodge_chance, set_player_parry_chance,
+};
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
 use super::admin_interactions::{close_mailbox, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -130,6 +134,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
+    let builder = super::real::web_ticket::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
@@ -288,6 +293,8 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     )?;
     let builder =
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
+    let builder = crate::c_api::c_skill_info::register_admin(builder)?;
+    let builder = super::social_probes::register_titles_admin(builder)?;
     crate::c_api::c_spell_book::intro::register_admin(builder)
 }
 
@@ -705,6 +712,11 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b
         .set_function("SetEquippedItemGUID", set_equipped_item_guid)?
         .set_function("SetPlayerBlockChance", set_player_block_chance)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = b
+        .set_function("SetPlayerDodgeChance", set_player_dodge_chance)?
+        .set_function("SetPlayerParryChance", set_player_parry_chance)?
+        .set_function("SetPlayerDefenseModifier", set_player_defense_modifier)?;
     #[cfg(feature = "client-wowforever")]
     let b = b
         .set_function(

@@ -351,7 +351,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionMa
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
@@ -394,7 +393,6 @@ C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
 C_Secrets.GetSpellCooldownSecrecy # not-yet
-C_Secrets.HasSecretRestrictions # not-yet
 C_Secrets.ShouldActionCooldownBeSecret # not-yet
 C_Secrets.ShouldCooldownsBeSecret # not-yet
 C_Secrets.ShouldSpellAuraBeSecret # not-yet
@@ -482,7 +480,6 @@ C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ConsoleEcho # not-yet
-CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
@@ -511,7 +508,6 @@ ReportBug # not-yet
 ReportSuggestion # not-yet
 ResistancePercent # not-yet
 RestartGx # not-yet
-RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet

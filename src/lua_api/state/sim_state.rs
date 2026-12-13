@@ -64,7 +64,6 @@ pub struct SimState {
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
-    #[cfg(feature = "client-wowforever")]
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
     /// Explicit empty-default R88q host inputs; no automatic server records.
     pub store_glue: crate::c_api::store_glue_model::StoreGlueState,
@@ -1314,6 +1313,8 @@ pub struct SimState {
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
     pub current_region: crate::lua_api::globals::real::region::RegionInfo,
+    /// Supplied web-ticket state read by `GetWebTicket` (keep-models-87).
+    pub(crate) web_ticket: crate::lua_api::globals::real::web_ticket::WebTicketState,
     /// Supplied spirit-release timer read by `GetReleaseTimeRemaining`; `None` when alive.
     pub release_timer: Option<crate::lua_api::globals::real::release_timer::ReleaseTimer>,
     /// Supplied cannot-release effect read by `HasNoReleaseAura`.

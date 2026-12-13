@@ -10,6 +10,7 @@ use crate::common::blizzard_addon_harness::{
 };
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::QuestRewardItem;
 
 fn load_tracker() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
@@ -89,7 +90,6 @@ fn original_challenge_timer_reads_supplied_run_and_reset() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_scenario_tracker_reads_supplied_scenario_and_step() {
     let env = load_tracker();
@@ -113,6 +113,117 @@ fn original_scenario_tracker_reads_supplied_scenario_and_step() {
         ScenarioObjectiveTracker:LayoutContents()
         assert(ScenarioObjectiveTracker.Header.Text:GetText() == 'Second supplied scenario')
         assert(ScenarioObjectiveTracker.StageBlock.Name:GetText() == 'Second supplied stage')
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-ptr")]
+#[test]
+fn ptr_scenario_empty_outputs_are_preserved() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        local function checkTuple(query, ...)
+            assert(select('#', query()) == select('#', ...))
+            for i = 1, select('#', ...) do
+                assert(select(i, query()) == select(i, ...), 'unexpected result '..i)
+            end
+        end
+        local function checkInactive()
+            checkTuple(C_Scenario.IsInScenario, false)
+            checkTuple(C_Scenario.GetInfo, nil,0,0,0,nil,nil,nil,0,0,0,nil,'evergreen-scenario',0)
+            checkTuple(C_Scenario.GetStepInfo, nil,0,0,false,false,0,0,0,0,false,false)
+        end
+        checkInactive()
+        A_Admin.SetScenarioCriteria({stepID=1,title='Stage',description='Details',scenarioID=41,xp=17}, {})
+        assert(C_Scenario.IsInScenario())
+        A_Admin.ClearChallengeRun()
+        checkInactive()
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn original_scenario_progress_bar_shows_reward_icon_only_with_bonus_quest() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=1, title='Supplied stage',
+            description='Supplied stage details'}, {})
+        A_Admin.SetQuestLogEntry(80101, 'Supplied bonus reward quest', false)
+        local bar = CreateFrame('Frame', nil, UIParent, 'ScenarioProgressBarTemplate')
+        assert(bar.OnGet == ScenarioTrackerProgressBarMixin.OnGet)
+        local source = debug.getinfo(bar.OnGet, 'S').source:gsub('\\', '/')
+        assert(source:find('Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua', 1, true), source)
+        function checkIcon(expectedSlot, expectedShown)
+            local _, _, _, _, _, currentOnly, _, _, _, _, reward = C_Scenario.GetStepInfo()
+            assert(currentOnly == false and reward == expectedSlot)
+            bar:OnGet(true, nil)
+            assert(bar.Bar.Icon:IsShown() == expectedShown)
+            assert(bar.Bar.IconBG:IsShown() == expectedShown)
+        end
+        checkIcon(0, false)
+        "#,
+    )
+    .unwrap();
+    set_scenario_bonus_reward(&env, Some(80101));
+    seed_scenario_bonus_reward_item(&env);
+    env.exec("checkIcon(80101, true)").unwrap();
+    set_scenario_bonus_reward(&env, None);
+    env.exec("checkIcon(0, false)").unwrap();
+}
+
+fn set_scenario_bonus_reward(env: &WowLuaEnv, reward_quest_id: Option<i32>) {
+    env.state().borrow_mut().scenario.steps[0].bonus_reward_quest_id = reward_quest_id;
+}
+
+fn seed_scenario_bonus_reward_item(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    let entry = state
+        .quest_log_entries
+        .entries
+        .iter_mut()
+        .find(|entry| entry.quest_id == 80101)
+        .expect("seeded bonus reward quest");
+    entry.reward_items = vec![QuestRewardItem {
+        name: "Supplied bonus reward".into(),
+        texture: "Interface\\Icons\\INV_Misc_01".into(),
+        count: 1,
+        quality: 1,
+        is_usable: true,
+        item_id: None,
+    }];
+}
+
+#[test]
+fn scenario_get_step_info_returns_explicit_current_and_unknown_steps() {
+    let env = load_tracker();
+    env.exec(
+        r#"
+        A_Admin.SetScenarioCriteria({stepID=11, title='Earlier supplied stage',
+            description='Earlier stage details'}, {
+            {criteriaID=1101, description='Earlier objective', quantityString='0'},
+        })
+        A_Admin.SetScenarioCriteria({stepID=12, title='Current supplied stage',
+            description='Current stage details'}, {
+            {criteriaID=1201, description='Current objective', quantityString='0'},
+            {criteriaID=1202, description='Second current objective', quantityString='1'},
+        })
+        local explicitTitle, explicitDescription, explicitCount = C_Scenario.GetStepInfo(11)
+        assert(explicitTitle == 'Earlier supplied stage')
+        assert(explicitDescription == 'Earlier stage details' and explicitCount == 1)
+        local nilTitle, nilDescription, nilCount = C_Scenario.GetStepInfo(nil)
+        assert(nilTitle == 'Current supplied stage')
+        assert(nilDescription == 'Current stage details' and nilCount == 2)
+        local omittedTitle, _, omittedCount = C_Scenario.GetStepInfo()
+        assert(omittedTitle == 'Current supplied stage' and omittedCount == 2)
+        local unknownTitle, _, unknownCount = C_Scenario.GetStepInfo(999)
+        assert(unknownTitle == nil and unknownCount == 0)
+        local afterTitle, _, afterCount = C_Scenario.GetStepInfo(nil)
+        assert(afterTitle == 'Current supplied stage' and afterCount == 2)
+        assert(select(2, C_Scenario.GetInfo()) == 12)
         "#,
     )
     .unwrap();
@@ -498,11 +609,22 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
 fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     let env = crate::common::panel_fixtures::setup_env();
     let ui = blizzard_ui_dir();
-    load_addon(&env.loader_env(), &ui.join("Blizzard_GroupFinder/Blizzard_GroupFinder_Mainline.toc"))
-        .expect("GroupFinder loads");
-    load_addon(&env.loader_env(), &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"))
-        .expect("ChallengesUI loads");
-    let title = || env.eval::<String>("ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()").unwrap();
+    load_addon(
+        &env.loader_env(),
+        &ui.join("Blizzard_GroupFinder/Blizzard_GroupFinder_Mainline.toc"),
+    )
+    .expect("GroupFinder loads");
+    load_addon(
+        &env.loader_env(),
+        &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"),
+    )
+    .expect("ChallengesUI loads");
+    let title = || {
+        env.eval::<String>(
+            "ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()",
+        )
+        .unwrap()
+    };
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
     env.exec("A_Admin.SetMythicPlusTitleSeason(10, 3)").unwrap();
     assert_eq!(title(), "Mythic+ Dungeons (The War Within Season 3)");
@@ -510,24 +632,28 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_proving_grounds_tracker_displays_supplied_waves() {
     use wow_ui_sim::lua_api::state::ProvingGroundsWave;
     for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
         let env = load_tracker();
         env.exec(PROVING_GROUNDS_CASE).unwrap();
-        env.state().borrow_mut().scenario_presentation.proving_grounds = Some(ProvingGroundsWave {
+        env.state()
+            .borrow_mut()
+            .scenario_presentation
+            .proving_grounds = Some(ProvingGroundsWave {
             current_wave: wave,
             max_wave: max,
             medal_index: 1,
             duration_seconds: f64::from(duration),
         });
-        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})")).unwrap();
+        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})"))
+            .unwrap();
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const PROVING_GROUNDS_CASE: &str = r#"
     function CheckProvingGrounds(wave, maxWave, duration)
     A_Admin.StartWorldElapsedTimer(1, 'Wave timer', Enum.WorldElapsedTimerTypes.ProvingGround, 3)
@@ -538,11 +664,12 @@ const PROVING_GROUNDS_CASE: &str = r#"
     end
 "#;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_bonus_tracker_records_only_superseded_steps() {
     let env = load_tracker();
-    env.exec(r#"
+    env.exec(
+        r#"
         function CheckSupersededStep(step)
             local tracker = CreateFromMixins(BonusObjectiveTrackerMixin)
             tracker.completedSupersededObjectives = {}
@@ -554,9 +681,14 @@ fn original_bonus_tracker_records_only_superseded_steps() {
             assert(#tracker.completedSupersededObjectives == 1)
             assert(tracker.completedSupersededObjectives[1] == step)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for step in [704, 805] {
-        env.state().borrow_mut().scenario_presentation.superseded_objectives = vec![(step + 1, step)];
+        env.state()
+            .borrow_mut()
+            .scenario_presentation
+            .superseded_objectives = vec![(step + 1, step)];
         env.exec(&format!("CheckSupersededStep({step})")).unwrap();
     }
 }
@@ -565,16 +697,35 @@ fn original_bonus_tracker_records_only_superseded_steps() {
 #[test]
 fn original_quest_item_range_indicator_uses_supplied_state() {
     let env = load_tracker();
-    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)").unwrap();
-    let index: i32 = env.eval("return C_QuestLog.GetLogIndexForQuestID(880101)").unwrap();
-    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_charges.insert(index, 3);
-    env.exec(&format!("QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)" )).unwrap();
+    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)")
+        .unwrap();
+    let index: i32 = env
+        .eval("return C_QuestLog.GetLogIndexForQuestID(880101)")
+        .unwrap();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .quest_special_item_inputs
+        .special_item_charges
+        .insert(index, 3);
+    env.exec(&format!(
+        "QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)"
+    ))
+    .unwrap();
     env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
     for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
-        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(index, in_range);
-        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)").unwrap();
-        let (r, g): (f64, f64) = env.eval("return RangeProbe.HotKey:GetVertexColor()").unwrap();
-        assert!((r-red).abs() < 1e-5 && (g-green).abs() < 1e-5);
+        env.state()
+            .borrow_mut()
+            .quest_log_entries
+            .quest_special_item_inputs
+            .special_item_in_range
+            .insert(index, in_range);
+        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)")
+            .unwrap();
+        let (r, g): (f64, f64) = env
+            .eval("return RangeProbe.HotKey:GetVertexColor()")
+            .unwrap();
+        assert!((r - red).abs() < 1e-5 && (g - green).abs() < 1e-5);
     }
 }
 

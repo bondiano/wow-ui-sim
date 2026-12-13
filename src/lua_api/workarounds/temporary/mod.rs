@@ -235,7 +235,11 @@ pub(crate) mod reincarnation_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod reputation_state;
 pub(crate) mod restricted_actions_protected;
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod scenario_defaults;
 pub(crate) mod script_bucket_throttle_limits;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -286,7 +290,6 @@ pub(crate) mod store_glue_state;
 pub(crate) mod super_track_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod talent_edge_frame_level_sync;
-pub(crate) mod texture_file_data_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod tooltip_nineslice_surface;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

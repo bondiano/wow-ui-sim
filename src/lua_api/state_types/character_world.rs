@@ -638,6 +638,13 @@ pub struct SavedInstanceEncounter {
     pub defeated: bool,
 }
 
+#[derive(Debug, Clone)]
+pub struct SavedWorldBoss {
+    pub name: String,
+    pub boss_id: u32,
+    pub reset_offset: i32,
+}
+
 /// Host-supplied saved instance row for `GetSavedInstanceInfo`.
 /// `link` is the exact string `GetSavedInstanceChatLink` returns.
 #[derive(Debug, Default, Clone)]
@@ -649,6 +656,13 @@ pub struct SavedInstanceRow {
     pub locked: bool,
     pub extended: bool,
     pub instance_id2: i32,
+    pub map_id: i32,
+    pub map_type: u8,
+    pub map_size: u8,
+    /// Difficulty-detail selector 5, not necessarily the player cap.
+    pub difficulty_size: u32,
+    pub difficulty_flags: u32,
+    pub extension_policy: bool,
     pub link: String,
     pub encounters: Vec<SavedInstanceEncounter>,
 }
@@ -698,6 +712,8 @@ pub struct WorldState {
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
     pub saved_instances: Vec<SavedInstanceRow>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub saved_world_bosses: Vec<SavedWorldBoss>,
     pub guild_news: Vec<GuildNewsRow>,
     /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
     pub lfg_locale_provider: Option<LfgLocaleProvider>,

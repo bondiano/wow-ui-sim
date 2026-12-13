@@ -198,7 +198,6 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
@@ -467,7 +466,6 @@ C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
-C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
@@ -607,7 +605,6 @@ C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
-C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
 C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
@@ -829,7 +826,6 @@ GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
 GetQuestPOILeaderBoard # not-yet
-GetQuestResetTime # not-yet: temporary Lua workaround
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
 GetRaidProfileOption # not-yet
@@ -970,7 +966,6 @@ SearchLFGSort # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
-SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet

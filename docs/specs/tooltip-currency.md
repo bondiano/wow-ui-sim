@@ -7,6 +7,10 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - [x] INFERRED (R88h253): Retail scenario `SetCurrencyAccountWide` sets or clears the declared `CurrencyAccountWide` input bit; the ordinary row hover and by-ID status agree. Transfer percentage and reputation label fields remain independent. Current native linkage of the public flag to tooltip gates is UNKNOWN.
 
 
+### PTR quest-log rewards
+
+VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string selector, currency index and nullable quest ID. `Mainline/QuestInfo.lua:1293` passes the selector and index. VERIFIED in the simulator: PTR shares the Retail selected-quest lookup and amount rules for `GetQuestLogCurrency`. Native PTR parity is INFERRED. The reward panel and tooltip source rows are supplied separately. `tests/ptr_quest_currency_hover.rs` and `tests/ptr_quest_reward_currencies.rs` exercise the template and map panel. NPC currency lookup requires the active dialog to match the selected quest and pass the reward-context check. A simulator miss returns no values; native miss arity is UNKNOWN.
+
 ### Forever compatibility
 
 - [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. The optional amount has a separate presence flag. **INFERRED:** preserve absence for the Forever by-ID display; do not synthesize a zero amount-dependent line. The shared currency builder uses separate name and description fields, retaining an empty description. The native rendered lines and top-level quantity field are UNKNOWN.
@@ -16,7 +20,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 ### NPC quest dialog
 
-- [x] **INFERRED from Retail:** `GetQuestCurrency(type, currencyIndex)` reads the supplied source row for the active NPC quest dialog and publishes currency data through the original QuestInfo reward button consumer.
+- [x] **INFERRED from Retail for PTR and Forever:** `GetQuestCurrency(type, currencyIndex)` reads the supplied source row for the active NPC quest dialog and publishes currency data through the original QuestInfo reward button consumer.
 - [x] **INFERRED (R88h182 pending):** when the active progress dialog supplies required currencies, `GetQuestCurrency("required", index)` selects that one-based progress row, reads its currency ID and uses its displayed required amount (not a raw hundredths value). An out-of-range index cannot select a separate tooltip-only record when the progress list is supplied. The separate raw host result contract continues to apply to unsupplied source lists and other selectors. Native required-currency amount and body composition remain UNKNOWN.
 - **VERIFIED source:** Retail and Forever `TooltipInfoDocumentation.lua:745` declare `GetQuestCurrency`; their selected `Mainline/QuestFrameTemplates.xml:61` calls `SetQuestCurrency(self.type, self:GetID())`, mapped by `TooltipDataHandler.lua:558`.
 

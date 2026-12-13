@@ -650,10 +650,7 @@ macro_rules! build_empty_sim_state {
             is_active_battlefield: false,
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
-            #[cfg(any(
-                all(feature = "client-retail", feature = "retail-12-1-5"),
-                feature = "client-wowforever"
-            ))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
@@ -1466,6 +1463,7 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
+            macro_execute_line_callback: None,
             chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
@@ -1491,6 +1489,8 @@ macro_rules! build_empty_sim_state {
             party_lfg_slot: None,
             #[cfg(feature = "client-ptr")]
             ptr_party_lfg_backfill_allowed: false,
+            #[cfg(feature = "client-ptr")]
+            ptr_character_newly_boosted: false,
             #[cfg(feature = "client-retail")]
             lfg_backfill_dungeon_rows: Default::default(),
             #[cfg(feature = "client-retail")]
@@ -1668,8 +1668,8 @@ pub use super::state_types::{
     PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
     PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
     SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, SavedInstanceEncounter,
-    SavedInstanceRow, ScenarioMapIcon, ScenarioMapPois, ScenarioState, ScenarioStep,
-    SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
+    SavedInstanceRow, SavedWorldBoss, ScenarioMapIcon, ScenarioMapPois, ScenarioState,
+    ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
     TokenAuctionInfo, ToyData, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]

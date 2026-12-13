@@ -238,7 +238,7 @@ pub struct SimState {
     /// Host-supplied rows for the original Glue cinematic menu.
     #[cfg(feature = "client-retail")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
-    /// Host-supplied movie IDs for which playback can start before download completes.
+    /// Host-supplied playback readiness by movie ID, independent of file presence.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub playable_movies: HashSet<i32>,
     /// Host-supplied lore, independent of campaign progress and metadata.
@@ -745,10 +745,7 @@ pub struct SimState {
     pub spell_trade_skill_links: HashMap<u32, String>,
     pub spell_id_aliases: HashMap<String, u32>,
     /// UNKNOWN (R88i.14): host-supplied passive masks; empty by default.
-    #[cfg(any(
-        all(feature = "client-retail", feature = "retail-12-1-5"),
-        feature = "client-wowforever"
-    ))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
@@ -1783,6 +1780,9 @@ pub struct SimState {
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
+    /// `C_Macro.SetMacroExecuteLineCallback` target; `None` until the
+    /// original `MacroExecutionManager` captures it at startup.
+    pub macro_execute_line_callback: Option<rilua::Val>,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
     /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
     pub chat_reserved_windows: u32,
@@ -1815,6 +1815,8 @@ pub struct SimState {
     /// PTR-only supplied backfill eligibility (`partyLfgBackfillAllowed`).
     #[cfg(feature = "client-ptr")]
     pub ptr_party_lfg_backfill_allowed: bool,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) ptr_character_newly_boosted: bool,
     #[cfg(feature = "client-retail")]
     pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]

@@ -1,4 +1,4 @@
-"""Test the stable-path launcher without launching systemd or Cargo."""
+"""Test the stable-path launcher without launching Cargo."""
 import contextlib
 import importlib.util
 import io
@@ -108,28 +108,62 @@ class SlotBuildTests(unittest.TestCase):
                          ["debug/integration", "debug/prefork"])
 
     def test_launch_argv_keeps_source_and_target_paths_stable(self):
+        with patch.object(self.module, "TARGET_ROOT", Path("/home/p/.cache/wow-ui-sim-targets")), \
+                patch.object(self.module, "SOURCE_ROOT", Path("/home/p/.cache/wow-ui-sim-srcmount")):
+            argv = self.module.build_argv(3, Path("/home/p/.worktrees/lane"), ["cargo", "test", "--no-run"])
         self.assertEqual(
-            self.module.build_argv(3, Path("/home/osso/.worktrees/lane"),
-                                   "lane-build", ["cargo", "test", "--no-run"]),
-            ["/usr/bin/systemd-run", "--user", "--no-block", "--remain-after-exit",
-             "--unit=lane-build", "--slice=agents.slice",
-             "--property=MemoryMax=9G", "--property=MemorySwapMax=0",
-             "--property=CPUAccounting=yes",
-             "--setenv=CARGO_INCREMENTAL=0", "--setenv=RUSTC_WRAPPER=",
-             "--setenv=CARGO_TARGET_DIR=/home/osso/.cache/wow-ui-sim-targets/slot-3",
-             "--property=BindPaths=/home/osso/.worktrees/lane:/home/osso/.cache/wow-ui-sim-srcmount/slot-3",
-             "--working-directory=/home/osso/.cache/wow-ui-sim-srcmount/slot-3",
+            argv,
+            ["/usr/bin/bwrap", "--dev-bind", "/", "/",
+             "--bind", "/home/p/.worktrees/lane", "/home/p/.cache/wow-ui-sim-srcmount/slot-3",
+             "--chdir", "/home/p/.cache/wow-ui-sim-srcmount/slot-3",
+             "--setenv", "CARGO_INCREMENTAL", "0", "--setenv", "RUSTC_WRAPPER", "",
+             "--setenv", "CARGO_TARGET_DIR", "/home/p/.cache/wow-ui-sim-targets/slot-3",
              "--", "cargo", "test", "--no-run"],
         )
+
+    def run_unit(self, unit, code):
+        target = self.slot / "slot-0"
+        with patch.object(self.module, "TARGET_ROOT", self.slot):
+            self.module.launch_unit(target, unit, [sys.executable, "-c", code])
+            state = target / "receipts" / f"{unit}.unit.json"
+            deadline = time.monotonic() + 30
+            while "end_ns" not in json.loads(state.read_text()):
+                self.assertLess(time.monotonic(), deadline, "supervised unit did not finish")
+                time.sleep(0.05)
+            with contextlib.redirect_stdout(io.StringIO()) as stdout:
+                self.module.print_status(unit)
+        return dict(line.split("=", 1) for line in stdout.getvalue().splitlines())
+
+    def test_launched_unit_records_exit_status_and_cpu(self):
+        failed = self.run_unit("fails", "import sys; sys.exit(3)")
+        self.assertEqual((failed["SubState"], failed["Result"]), ("exited", "exit-code"))
+        self.assertGreaterEqual(float(failed["WallTimeSec"]), 0)
+        busy = self.run_unit("busy", "sum(range(3_000_000))")
+        self.assertEqual((busy["SubState"], busy["Result"]), ("exited", "success"))
+        self.assertGreater(int(busy["CPUUsageNSec"]), 0)
+
+    def test_unit_name_is_used_once(self):
+        self.run_unit("once", "pass")
+        with self.assertRaises(FileExistsError):
+            self.module.launch_unit(self.slot / "slot-0", "once", [sys.executable, "-c", "pass"])
+
+    def test_dead_supervisor_reports_failed(self):
+        receipts = self.slot / "slot-0/receipts"
+        receipts.mkdir(parents=True)
+        (receipts / "gone.unit.json").write_text(json.dumps({"start_ns": 1, "pid": 2 ** 22 + 1}))
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.module.print_status("gone")
+        self.assertIn("SubState=failed\nResult=killed\n", stdout.getvalue())
 
     def test_lane_jobs_cap_caller_job_counts(self):
         self.assertEqual(
             self.module.with_lane_jobs(
-                ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"]),
+                ["cargo", "test", "-j", "5", "--lib", "--message-format=json", "--", "-j", "9"]),
             ["cargo", "test", "-j", "3", "--lib", "--message-format=json", "--", "-j", "9"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs=32", "-j2", "--bin", "wow-sim"]),
-            ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
+            ["cargo", "build", "-j", "2", "--bin", "wow-sim"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs", "8", "--bin", "wow-sim"]),
             ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
@@ -137,7 +171,7 @@ class SlotBuildTests(unittest.TestCase):
             self.module.with_lane_jobs(["cargo", "test", "--no-run"]),
             ["cargo", "test", "-j", "3", "--no-run"])
 
-    def test_lane_jobs_keep_lower_request_only_for_optional_tests(self):
+    def test_lane_jobs_keep_lower_caller_request(self):
         kept = [
             (["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run",
               "--features", "optional-tests"], "1"),
@@ -147,21 +181,17 @@ class SlotBuildTests(unittest.TestCase):
             (["cargo", "test", "--jobs=2", "--features=optional-tests", "--test=integration"], "2"),
             (["cargo", "test", "-j1", "-F", "sound optional-tests", "--no-run"], "1"),
         ]
-        raised = [
-            ["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run"],
-            ["cargo", "test", "-j", "1", "--no-default-features", "--features",
-             "sound,gui,casc,client-mists", "--no-run"],
-            ["cargo", "test", "-j", "1", "--features", "optional-tests-extra", "--no-run"],
-            ["cargo", "test", "-j", "1", "--no-run", "--", "--features", "optional-tests"],
+        kept += [
+            (["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run"], "1"),
+            (["cargo", "test", "-j", "1", "--no-default-features", "--features",
+              "sound,gui,casc,client-mists", "--no-run"], "1"),
+            (["cargo", "test", "-j", "2", "--features", "optional-tests-extra", "--no-run"], "2"),
+            (["cargo", "build", "-j1", "--bin", "wow-sim"], "1"),
         ]
         for argv, jobs in kept:
             with self.subTest(argv=argv):
                 result = self.module.with_lane_jobs(argv)
                 self.assertEqual(result[2:4], ["-j", jobs])
-        for argv in raised:
-            with self.subTest(argv=argv):
-                result = self.module.with_lane_jobs(argv)
-                self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
     def test_retail_optional_jobs_respect_cargo_boundary(self):
         cases = [
@@ -204,7 +234,7 @@ class SlotBuildTests(unittest.TestCase):
              patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
              patch.object(self.module, "check_host_memory"), \
              patch.object(self.module, "check_capacity"), \
-             patch.object(self.module.subprocess, "run"):
+             patch.object(self.module, "launch_unit"):
             self.module.main(["--slot", "3", "--worktree", str(self.slot), "--unit", "probe",
                               "--owner", "lane", "--capacity-id", "lane", "--",
                               "/usr/bin/cargo", "test", *args])
@@ -262,8 +292,10 @@ class SlotBuildTests(unittest.TestCase):
             self.assertIn("--message-format=json", stderr.getvalue())
 
     def test_launch_disables_configured_rustc_wrapper(self):
-        argv = self.module.build_argv(0, self.slot, "wrapper-test", ["cargo", "build"])
-        self.assertIn("--setenv=RUSTC_WRAPPER=", argv[:argv.index("--")])
+        argv = self.module.build_argv(0, self.slot, ["cargo", "build"])
+        flags = argv[:argv.index("--")]
+        self.assertIn(["--setenv", "RUSTC_WRAPPER", ""],
+                      [flags[i:i + 3] for i in range(len(flags) - 2)])
 
     def test_matching_owner_is_accepted(self):
         (self.slot / ".owner").write_text("lane-owner")
@@ -300,12 +332,11 @@ class SlotBuildTests(unittest.TestCase):
                     self.module.check_capacity("lane-capacity")
 
     def test_status_reports_finished_wall_time(self):
-        systemctl_output = (
-            "SubState=exited\nResult=success\nCPUUsageNSec=434560000\n"
-            "ExecMainStartTimestampMonotonic=1000000\n"
-            "ExecMainExitTimestampMonotonic=2075731\n")
         receipts = self.slot / "slot-0/receipts"
         receipts.mkdir(parents=True)
+        (receipts / "lane-build.unit.json").write_text(json.dumps(
+            {"start_ns": 1_000_000_000, "pid": 1, "end_ns": 2_075_731_000, "returncode": 0,
+             "cpu_ns": 434560000}))
         records = [
             {"reason": "compiler-message", "message": {"level": "warning"}},
             {"reason": "compiler-message", "message": {"level": "warning"}},
@@ -314,9 +345,7 @@ class SlotBuildTests(unittest.TestCase):
         ]
         stdout_file = receipts / "lane-build.cargo.jsonl"
         stdout_file.write_text("".join(json.dumps(record) + "\n" for record in records))
-        with patch.object(self.module.subprocess, "run", return_value=
-                          subprocess.CompletedProcess([], 0, systemctl_output, "")), \
-                patch.object(self.module, "TARGET_ROOT", self.slot), \
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 contextlib.redirect_stdout(io.StringIO()) as stdout:
             self.module.print_status("lane-build")
         self.assertEqual(stdout.getvalue(),
@@ -326,14 +355,13 @@ class SlotBuildTests(unittest.TestCase):
                          "BuildFinished=true\nSuccess=true\nWarnings=2\n")
 
     def test_status_reports_missing_output_as_unavailable(self):
-        systemctl_output = ("SubState=running\nResult=success\nCPUUsageNSec=0\n"
-                            "ExecMainStartTimestampMonotonic=1000000\n"
-                            "ExecMainExitTimestampMonotonic=0\n")
-        with patch.object(self.module.subprocess, "run", return_value=
-                          subprocess.CompletedProcess([], 0, systemctl_output, "")), \
-                patch.object(self.module, "TARGET_ROOT", self.slot), \
+        receipts = self.slot / "slot-0/receipts"
+        receipts.mkdir(parents=True)
+        (receipts / "lane-build.unit.json").write_text(json.dumps({"start_ns": 1, "pid": os.getpid()}))
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 contextlib.redirect_stdout(io.StringIO()) as stdout:
             self.module.print_status("lane-build")
+        self.assertIn("SubState=running\n", stdout.getvalue())
         self.assertIn("CargoOutput=none\n"
                       "BuildFinished=unavailable\nSuccess=unavailable\nWarnings=unavailable\n",
                       stdout.getvalue())

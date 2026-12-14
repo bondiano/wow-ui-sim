@@ -76,7 +76,8 @@ const MAP_HIGHLIGHT_SETUP: &str = r#"
 
 #[cfg(feature = "client-retail")]
 fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         local scroll = WorldMapFrame.ScrollContainer
         local child = scroll.Child
         local scale = WorldMapFrame:GetEffectiveScale() * scroll:GetCanvasScale()
@@ -86,13 +87,16 @@ fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
         local normalizedX, normalizedY = WorldMapFrame:GetNormalizedCursorPosition()
         assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - {y}) < .01,
             'pointer is inside the expected map region')
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
     env.fire_on_update(0.016).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
-    env.exec(&format!(r#"
+    env.exec(&format!(
+        r#"
         local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
         local texture = pin.HighlightTexture
         if {file} == 0 then
@@ -101,7 +105,9 @@ fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
             assert(texture:IsVisible() and texture:GetTexture() == {file},
                 'original pin shows region file {file}; got ' .. tostring(texture:GetTexture()))
         end
-    "#)).unwrap();
+    "#
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -177,16 +183,28 @@ fn namespace_documented_profile_surface() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = WowLuaEnv::new().unwrap();
     let session = ACTIVE != ClientProfile::Wrath;
-    let modern = matches!(
+    let modern = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let callings = matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modeled_quest = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    let modeled_lobby = modeled_quest;
+    let lobby_enter_queue = modeled_lobby;
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())
+        .replace("{callings}", &callings.to_string())
         .replace("{modeled_quest}", &modeled_quest.to_string())
-        .replace("{modeled_lobby}", &cfg!(feature = "client-retail").to_string());
+        .replace("{modeled_lobby}", &modeled_lobby.to_string())
+        .replace("{lobby_enter_queue}", &lobby_enter_queue.to_string());
     env.exec(&source).unwrap();
 }
 
@@ -194,7 +212,7 @@ const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})
         assert((rawget(_G, 'C_FrameManager') ~= nil) == {modern})
-        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {modern})
+        assert((rawget(_G, 'C_CovenantCallings') ~= nil) == {callings})
         assert((rawget(_G, 'C_ClientScene') ~= nil) == {session})
         if C_ClientScene then
             assert((rawget(C_ClientScene, 'IsSceneTypeActive') ~= nil) == {modern})
@@ -203,7 +221,9 @@ const PROFILE_SURFACE: &str = r#"
             assert(C_LobbyMatchmakerInfo.IsInQueue() == false)
             assert((rawget(C_LobbyMatchmakerInfo, 'GetQueueFromMainlineEnabled') ~= nil) == {modern})
             if {modern} then assert(C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() == false) end
-            assert(rawget(C_LobbyMatchmakerInfo, 'EnterQueue') == nil)
+            -- VERIFIED (r88h310 answer:9-10): EnterQueue registered on Retail and Forever;
+            -- observable effect UNKNOWN (answer:62,69), no membership implied here.
+            assert((rawget(C_LobbyMatchmakerInfo, 'EnterQueue') ~= nil) == {lobby_enter_queue})
             assert((rawget(C_LobbyMatchmakerInfo, 'AbandonQueue') ~= nil) == {modeled_lobby})
             assert((rawget(C_LobbyMatchmakerInfo, 'RespondToQueuePop') ~= nil) == {modeled_lobby})
             assert(C_LobbyMatchmakerInfo.NotARealMethod == nil)
@@ -231,7 +251,8 @@ const PROFILE_SURFACE: &str = r#"
 #[test]
 fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetBoostControlPopupEligible(false)
             assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
             local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
@@ -246,7 +267,9 @@ fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
             A_Admin.SetBoostControlPopupEligible(false)
             BoostTutorial:Init()
             assert(not popup:IsShown())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -254,7 +277,8 @@ fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
 #[test]
 fn original_forever_boost_tutorial_tracks_popup_eligibility() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetBoostControlPopupEligible(false)
             assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
             local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
@@ -266,7 +290,9 @@ fn original_forever_boost_tutorial_tracks_popup_eligibility() {
             A_Admin.SetBoostControlPopupEligible(false)
             BoostTutorial:Init()
             assert(not popup:IsShown())
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -437,7 +463,8 @@ fn original_retail_callings_request_completes_with_empty_payload() {
 fn selected_callings_updater_reads_supplied_unlock_state() {
     let env = consumer_env();
     load_original(&env, "Blizzard_ObjectAPI/Mainline/CovenantCalling.lua");
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetCallingsUnlocked(false)
         C_CovenantCallings.RequestCallings()
         assert(CovenantCalling_AreCallingsUnlocked() == false)
@@ -449,7 +476,9 @@ fn selected_callings_updater_reads_supplied_unlock_state() {
         A_Admin.SetCallingsUnlocked(false)
         C_CovenantCallings.RequestCallings()
         assert(CovenantCalling_GetCompletedCount() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_no_errors(&env);
 }
 
@@ -588,7 +617,8 @@ fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv)
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_session_initiator(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         local dialog = CreateFrame('Frame')
         dialog:SetSize(200, 100)
         Mixin(dialog, QuestSessionStartDialogMixin)
@@ -603,7 +633,9 @@ fn check_session_initiator(env: &WowLuaEnv) {
         A_Admin.SetQuestSessionBeginDetails(nil)
         dialog:CheckButtonEnabledState()
         assert(button:IsEnabled())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -623,7 +655,8 @@ fn forever_original_quest_session_response_buttons_follow_initiator() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_language_eligibility(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         local editBox = DEFAULT_CHAT_FRAME.editBox
         local name, id = GetDefaultLanguage()
         local otherName, otherID = 'Orcish', 1
@@ -636,7 +669,9 @@ fn check_language_eligibility(env: &WowLuaEnv) {
         ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
         assert(editBox.languageID == id and editBox.language == name)
         A_Admin.SetChatLanguageEligibility(otherID, nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]

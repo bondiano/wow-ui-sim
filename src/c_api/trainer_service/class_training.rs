@@ -51,6 +51,7 @@ pub(crate) fn open(state: &mut LuaState) -> LuaResult<u32> {
             ability_requirements: Vec::new(),
             is_profession: false,
             previous_rank_spell_id: row.previous_rank,
+            category: None,
         });
     }
     {

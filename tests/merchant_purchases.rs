@@ -77,18 +77,25 @@ fn merchant_title_follows_interaction_npc() {
     let env = load_game_ui();
     env.state().borrow_mut().populate_shipped_scenario();
     for (id, display, name) in [(168608, 7383, "Harggan"), (154998, 34108, "Isashi")] {
-        env.state().borrow_mut().merchant_npc = Some(
-            wow_ui_sim::lua_api::state::MerchantNpcIdentity {
-                name: name.into(), creature_id: id, display_id: display,
-            },
-        );
+        env.state().borrow_mut().merchant_npc =
+            Some(wow_ui_sim::lua_api::state::MerchantNpcIdentity {
+                name: name.into(),
+                creature_id: id,
+                display_id: display,
+            });
         env.exec("A_Admin.OpenMerchant()").unwrap();
-        let (shown, title): (bool, String) = env.eval(r#"
+        let (shown, title): (bool, String) = env
+            .eval(
+                r#"
             return MerchantFrame:IsShown(), MerchantFrame.TitleContainer.TitleText:GetText()
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         assert!(shown);
         assert_eq!(title, name);
-        let (exists, guid): (bool, String) = env.eval("return UnitExists('npc'), UnitGUID('npc')").unwrap();
+        let (exists, guid): (bool, String) = env
+            .eval("return UnitExists('npc'), UnitGUID('npc')")
+            .unwrap();
         assert!(exists);
         assert!(guid.contains(&format!("-{id}-")));
     }
@@ -97,5 +104,33 @@ fn merchant_title_follows_interaction_npc() {
 #[test]
 fn merchant_buyback_original_labels_follow_slot_names() {
     let env = load_game_ui();
-    env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua")).unwrap();
+    env.exec(include_str!("fixtures/keep_models_77/buyback-names.lua"))
+        .unwrap();
+}
+
+const FILTERED_EXTENDED_COST: &str = r#"
+A_Admin.SetMoney(100000)
+A_Admin.SetMerchantItems({ 6948, 1728 })
+A_Admin.SetMerchantOfferCost(1, 1, { { 6948, 1 } })
+A_Admin.SetMerchantOfferCost(2, 99999999, { { 159, 1 } })
+A_Admin.OpenMerchant()
+SetMerchantFilter(LE_LOOT_FILTER_BOE)
+MerchantFrame.selectedTab = 1
+MerchantFrame.lastTab = 1
+MerchantFrame.page = 1
+MerchantFrame_Update()
+assert(GetMerchantNumItems() == 1 and GetMerchantItemID(1) == 1728)
+assert(MerchantItem1Name:GetText() == "Teebu's Blazing Longsword")
+assert(CanAffordMerchantItem(1) == false, "affordability follows the visible row")
+local cost = C_TooltipInfo.GetMerchantCostItem(1, 1)
+assert(cost and cost.id == 159, "cost tooltip follows the visible row")
+"#;
+
+/// Real-opener route (open, filter, hover data): with an extended
+/// cost on the second offer, the BoE filter makes raw slot 2 the
+/// visible row for affordability and the cost tooltip.
+#[test]
+fn merchant_filtered_extended_cost_follows_visible_row() {
+    let env = load_game_ui();
+    env.exec(FILTERED_EXTENDED_COST).unwrap();
 }

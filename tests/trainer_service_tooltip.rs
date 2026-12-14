@@ -93,6 +93,8 @@ fn trainer_service(spell_id: u32, name: &str, sub_text: &str, cost: u64) -> Trai
         ability_requirements: Vec::new(),
         is_profession: false,
         previous_rank_spell_id: None,
+        #[cfg(feature = "client-wowforever")]
+        category: None,
     }
 }
 
@@ -101,4 +103,52 @@ fn original_class_trainer_rows_show_supplied_services_costs_and_tooltips() {
     let env = load_trainer_env();
     env.exec(ORIGINAL_TRAINER_CONSUMER)
         .expect("original ClassTrainerFrame should display both supplied trainer services");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_trainer_category_return_stays_nil_after_shared_setter() {
+    // Retail has no A_Admin trainer setter; the shared services state is the
+    // only supply path. The sixth return must stay nil on Retail (base
+    // behavior) even with supplied rows present.
+    let env = load_trainer_env();
+    env.exec(
+        r#"
+        assert(A_Admin.SetTrainerServices == nil, 'Retail must not expose the Forever trainer setter')
+        assert(GetNumTrainerServices() == 2, 'supplied rows present: ' .. GetNumTrainerServices())
+        local _, _, _, _, _, category = GetTrainerServiceInfo(1)
+        assert(category == nil, 'Retail category return must stay nil: ' .. tostring(category))
+        local _, _, _, _, _, category2 = GetTrainerServiceInfo(2)
+        assert(category2 == nil, 'Retail second category return must stay nil')
+        "#,
+    )
+    .expect("Retail trainer category return must stay nil with supplied rows");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn replacing_class_offers_does_not_turn_generic_services_into_paid_ranks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(1)
+        A_Admin.SetMoney(400)
+        A_Admin.OpenClassTrainer([=[[{"spellID":284,"name":"Heroic Strike",
+            "rankText":"Rank 2","icon":132282,"cost":100}]]=])
+        assert(not pcall(A_Admin.SetTrainerServices, {{name="Bad", category=false}}))
+        BuyTrainerService(1)
+        assert(GetMoney() == 300 and C_SpellBook.IsSpellKnown(284))
+
+        A_Admin.SetTrainerServices({{spellID=285, name="Generic", cost=100, category="Other"}})
+        assert(select(6, GetTrainerServiceInfo(1)) == "Other")
+        BuyTrainerService(1)
+        assert(GetMoney() == 300 and not C_SpellBook.IsSpellKnown(285))
+        assert(C_SpellBook.IsSpellKnown(284))
+        local active = C_PlayerInteractionManager.IsInteractingWithNpcOfType
+        assert(active(Enum.PlayerInteractionType.Trainer))
+        CloseTrainer()
+        assert(not active(Enum.PlayerInteractionType.Trainer))
+        "#,
+    )
+    .unwrap();
 }

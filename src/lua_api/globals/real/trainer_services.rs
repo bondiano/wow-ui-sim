@@ -81,7 +81,28 @@ fn push_service_info(state: &mut LuaState, service: Option<&TrainerService>) {
     push_optional_number(state, service.required_level.map(f64::from));
     let sub_text = create_string(state, &service.sub_text);
     state.push(sub_text);
+    push_service_category(state, service);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn push_service_category(state: &mut LuaState, service: &TrainerService) {
+    push_optional_text(state, service.category.as_deref());
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn push_service_category(state: &mut LuaState, _service: &TrainerService) {
     state.push(Val::Nil);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn push_optional_text(state: &mut LuaState, text: Option<&str>) {
+    match text {
+        Some(text) => {
+            let value = create_string(state, text);
+            state.push(value);
+        }
+        None => state.push(Val::Nil),
+    }
 }
 
 fn get_trainer_service_cost(state: &mut LuaState) -> LuaResult<u32> {
@@ -273,12 +294,21 @@ fn mark_service_used(sim: &mut crate::lua_api::state::SimState, service_index: i
 
 fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
-    if borrow_state(state)?.trainer.class_trainer_for.is_some() {
+    {
         use crate::c_api::c_player_interaction_manager::{
             TRAINER_INTERACTION, clear_interaction_type,
         };
-        clear_interaction_type(state, TRAINER_INTERACTION)?;
-        return Ok(0);
+        let managed = {
+            let sim = borrow_state(state)?;
+            sim.trainer.class_trainer_for.is_some()
+                || sim
+                    .active_player_interactions
+                    .contains(&TRAINER_INTERACTION)
+        };
+        if managed {
+            clear_interaction_type(state, TRAINER_INTERACTION)?;
+            return Ok(0);
+        }
     }
     fire_named_event_state(state, "TRAINER_CLOSED", &[]);
     Ok(0)

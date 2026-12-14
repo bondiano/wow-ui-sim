@@ -118,6 +118,9 @@ pub struct SimState {
     pub gx_adapter_info: Vec<crate::c_api::video_window::GxAdapterInfoDetails>,
     /// INFERRED host byte projection, independent of CVars and GPU detection.
     pub video_capability_bytes: crate::c_api::video_capabilities::VideoCapabilityBytes,
+    /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
+    #[cfg(feature = "client-retail")]
+    pub(crate) current_graphics_setting: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
     #[cfg(any(
@@ -589,6 +592,28 @@ pub struct SimState {
     pub azerite_essence: AzeriteEssenceState,
     pub azerite_empowered: AzeriteEmpoweredItemState,
     pub barber_shop: BarberShopState,
+    /// INFERRED (retail-ui86): `C_WowSurvey` receipts. Serve moments and
+    /// opens are recorded as called; no `SURVEY_DELIVERED` dispatch is
+    /// modeled (retained native text shows none). Native timing UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    pub wow_survey_last_moment: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub wow_survey_opens: u32,
+    /// INFERRED (retail-ui86): `C_ExpansionTrial` dialog receipts; native
+    /// telemetry payloads UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    pub expansion_trial_dialog_clicks: u32,
+    #[cfg(feature = "client-retail")]
+    pub expansion_trial_dialog_shown: u32,
+    /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
+    /// usable-refresh calls. The refresh itself is a recorded no-op;
+    /// no collected/known state is mutated. Predicate UNKNOWN.
+    #[cfg(feature = "client-retail")]
+    pub transmog_usable_refreshes: u32,
+    /// INFERRED (retail-ui86): recorded `GetAppearanceCameraIDBySource`
+    /// calls (permanent 3D-gap placeholder; see transmog_collection.rs).
+    #[cfg(feature = "client-retail")]
+    pub transmog_camera_calls: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
     /// INFERRED host-supplied history; no automatic combat events are invented.

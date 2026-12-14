@@ -1,6 +1,7 @@
+#[cfg(not(feature = "retail-12-0-5"))]
+use super::super::TOOLTIP_TYPE_UNIT_AURA;
 use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
-    TOOLTIP_TYPE_UNIT_AURA,
 };
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use super::builders::pet_action_spell_id;
@@ -15,10 +16,11 @@ use super::sources::{
     trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
+use super::spell::lookup_player_aura;
+#[cfg(not(feature = "retail-12-0-5"))]
 use super::spell::lookup_player_aura_by_instance_id;
 use super::spell::{
-    lookup_player_aura, spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id,
-    tooltip_for_unit_aura,
+    spell_id_for_talent_id, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 #[cfg(feature = "client-retail")]
@@ -32,7 +34,7 @@ use crate::lua_api::globals::missing_surface::item_spell::{
     current_item_upgrade_location, parse_item_guid,
 };
 use crate::lua_api::globals::spellbook_data;
-use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
+use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set, val_to_string};
 use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -597,9 +599,27 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    match spellbook_data::player_slot(state, slot) {
-        Some((_, entry, _)) => {
-            let tooltip = tooltip_for_spell_id(state, entry.spell_id);
+    // The spellbook hover passes its bank (`Blizzard_SpellBookItem.lua:489`).
+    // Modern callers pass the numeric `Enum.SpellBookSpellBank`; Classic
+    // callers pass the legacy string tokens `BOOKTYPE_SPELL`/`BOOKTYPE_PET`
+    // ("spell"/"pet", `Classic/SpellBookFrame.lua:223`). Player-bank and
+    // omitted-bank behavior matches base on every profile. The simulator
+    // models only the ordered player bank; a pet-bank slot publishes the
+    // empty spell tooltip instead of the player spell at the same index.
+    const PET_SPELL_BANK: i32 = 1;
+    let is_pet_bank = match stack_val(state, 2) {
+        Val::Num(bank) => bank == PET_SPELL_BANK as f64,
+        Val::Str(_) => val_to_string(state, stack_val(state, 2)).as_deref() == Some("pet"),
+        _ => false,
+    };
+    let entry = if is_pet_bank {
+        None
+    } else {
+        spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
+    };
+    match entry {
+        Some(spell_id) => {
+            let tooltip = tooltip_for_spell_id(state, spell_id);
             state.push(tooltip);
         }
         None => {
@@ -799,19 +819,12 @@ pub(super) fn c_tooltip_get_achievement_by_id(state: &mut LuaState) -> LuaResult
     Ok(1)
 }
 
-pub(super) fn c_tooltip_get_aura(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
-    let filter = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
-    let tooltip = if filter.eq_ignore_ascii_case("HARMFUL") {
-        empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA)
-    } else {
-        let aura = lookup_player_aura(state, index);
-        tooltip_for_unit_aura(state, aura)
-    };
-    state.push(tooltip);
-    Ok(1)
-}
+// VERIFIED absent natively (private-tooltipQ13-20261212/answer.md:4):
+// exact GetAura-as-C_TooltipInfo-member patterns have 0 hits in the Retail
+// 70688 and Forever 70707 retained trees. No profile declaration was found
+// in the cached TooltipInfoDocumentation.lua for any profile (retail, ptr,
+// wowforever, mists, era, anniversary). Registration removed on all
+// profiles; the former c_tooltip_get_aura probe is deleted with it.
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn c_tooltip_get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {

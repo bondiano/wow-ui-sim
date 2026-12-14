@@ -178,6 +178,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
+            #[cfg(feature = "client-retail")]
+            current_graphics_setting: 0,
             #[cfg(any(
                 all(feature = "client-retail", feature = "retail-12-1-5"),
                 feature = "client-wowforever"
@@ -523,6 +525,18 @@ macro_rules! build_empty_sim_state {
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
             barber_shop: BarberShopState::default(),
+            #[cfg(feature = "client-retail")]
+            wow_survey_last_moment: None,
+            #[cfg(feature = "client-retail")]
+            wow_survey_opens: 0,
+            #[cfg(feature = "client-retail")]
+            expansion_trial_dialog_clicks: 0,
+            #[cfg(feature = "client-retail")]
+            expansion_trial_dialog_shown: 0,
+            #[cfg(feature = "client-retail")]
+            transmog_usable_refreshes: 0,
+            #[cfg(feature = "client-retail")]
+            transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             combat_log_history: crate::c_api::combat_log_history::CombatLogHistory::default(),

@@ -60,6 +60,7 @@ fn selected_glue_consumers_register_forever_events() {
                     ("CharacterSelectUI", "GAME_RULES_CHANGED"),
                     ("CharacterSelectUI", "CHAR_SELECT_BACKGROUND_MODEL_READY"),
                     ("CharacterSelect", "CHARACTER_UNDELETE_STARTED"),
+                    ("CharacterSelect", "SUBSCRIPTION_INTERSTITIAL_AVAILABLE"),
                     ("CharacterCreateFrame", "CHAR_CREATE_BACKGROUND_MODEL_READY"),
                 ] {
                     assert!(wow_ui_sim::event::is_valid_event(event), "{event}");

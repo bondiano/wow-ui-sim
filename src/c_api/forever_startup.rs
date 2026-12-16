@@ -616,6 +616,7 @@ pub(crate) fn accepts_event(name: &str) -> bool {
                 | "SOCIAL_UI_RAID_LIST_SYSTEM_STATUS_UPDATED"
                 // Selected Mainline glue consumers register these during OnLoad.
                 | "CHARACTER_UNDELETE_STARTED"
+                | "SUBSCRIPTION_INTERSTITIAL_AVAILABLE"
                 | "SUPER_DISTRICT_LIST_UPDATED"
                 | "GAME_RULES_CHANGED"
                 | "SKILL_LINES_CHANGED"

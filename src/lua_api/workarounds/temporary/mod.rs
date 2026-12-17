@@ -160,7 +160,6 @@ pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod level_link_spell_lock_state;
-pub(crate) mod lfg_legacy_defaults;
 pub(crate) mod lfg_lock_list;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod loot_journal_defaults;
@@ -211,7 +210,6 @@ pub(crate) mod perks_program_defaults;
 pub(crate) mod pet_battle_runtime_state;
 pub(crate) mod ping_defaults;
 pub(crate) mod player_location_defaults;
-pub(crate) mod player_spells_onload_backfill;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod possess_info_defaults;
 pub(crate) mod post_event_action_button_refresh;

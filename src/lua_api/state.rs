@@ -1058,10 +1058,9 @@ macro_rules! build_empty_sim_state {
             scenario_finder_availability: None,
             mists_party_min_level: None,
             lfg_category_info: default_lfg_category_info(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_queue_entries: Vec::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_lock_states: Vec::new(),
+            lfg_dungeon_catalog: Default::default(),
             group_finder_access: None,
             dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
@@ -1095,7 +1094,6 @@ macro_rules! build_empty_sim_state {
             },
             #[cfg(feature = "client-retail")]
             lfd_lock_requests: Default::default(),
-            #[cfg(feature = "client-retail")]
             lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
@@ -1104,13 +1102,12 @@ macro_rules! build_empty_sim_state {
             no_release_aura: None,
             lfg_role_check: None,
             lfg_role_check_response: None,
-            #[cfg(feature = "client-retail")]
             lfg_ready_check: Default::default(),
             mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
-            #[cfg(feature = "client-retail")]
             lfd_shortage_offers: HashMap::new(),
+            lfd_role_restrictions: Default::default(),
             lfg_tooltip_reward_groups: Vec::new(),
             #[cfg(feature = "client-retail")]
             lfg_completion: None,
@@ -1447,9 +1444,19 @@ macro_rules! build_empty_sim_state {
             pending_guild_invite: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_achievements_enabled: true,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever",
+                feature = "client-mists"
+            ))]
             pvp_match: Default::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(
+                feature = "client-retail",
+                feature = "client-ptr",
+                feature = "client-wowforever",
+                feature = "client-mists"
+            ))]
             scoreboard: Default::default(),
             #[cfg(feature = "client-wowforever")]
             pending_talent_wipe: None,

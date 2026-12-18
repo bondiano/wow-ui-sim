@@ -378,6 +378,25 @@ fn item_socketing_frame_loads_and_populates_socket_buttons() {
 fn encounter_timeline_loads_and_populates_track_view_event_frames() {
     test_timeout! {
         let env = setup_env();
+        if cfg!(feature = "client-wowforever") {
+            // The pinned timeline TOC permits only standard. Camelot retains
+            // the script event API without the display addon.
+            env.exec(r#"
+                local loaded, reason = C_AddOns.LoadAddOn("Blizzard_EncounterTimeline")
+                assert(not loaded and reason == "MISSING", tostring(reason))
+                assert(not C_AddOns.IsAddOnLoaded("Blizzard_EncounterTimeline"))
+                local timeline = C_EncounterTimeline
+                assert(not timeline.IsFeatureAvailable() and not timeline.IsFeatureEnabled())
+                assert(#timeline.GetEventList() == 0)
+                local id = timeline.AddScriptEvent({spellID=19750, iconFileID=135907, duration=10})
+                local ids = timeline.GetEventList()
+                assert(#ids == 1 and ids[1] == id)
+                local info = assert(timeline.GetEventInfo(id))
+                assert(info.spellID == 19750 and info.iconFileID == 135907 and info.duration == 10)
+                assert(not EncounterTimeline, "unavailable timeline must not create track frames")
+            "#).expect("Forever must retain script events without the standard-only panel");
+            return;
+        }
         let result: String = env.eval(r#"
             local loaded, reason = C_AddOns.LoadAddOn("Blizzard_EncounterTimeline")
             if not loaded then

@@ -296,11 +296,30 @@ fn is_lfg_dungeon_joinable_unknown_id() {
 #[test]
 fn get_lfg_dungeon_num_encounters() {
     let env = env();
-    if cfg!(feature = "client-retail") {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         use wow_ui_sim::lua_api::state::LfgProposalEncounter;
-        env.state().borrow_mut().lfg_proposal_encounters.insert(1203, vec![LfgProposalEncounter {
-            name: "Supplied encounter".into(), killed: false,
-        }]);
+        let count = if cfg!(feature = "client-wowforever") {
+            3
+        } else {
+            1
+        };
+        let encounters = (1..=count)
+            .map(|index| LfgProposalEncounter {
+                name: format!("Dungeon boss {index}"),
+                killed: false,
+            })
+            .collect();
+        env.state()
+            .borrow_mut()
+            .lfg_proposal_encounters
+            .insert(1203, encounters);
+        let last: String = env
+            .eval("local n = GetLFGDungeonNumEncounters(1203); return GetLFGDungeonEncounterInfo(1203, n)")
+            .unwrap();
+        assert_eq!(last, format!("Dungeon boss {count}"));
     }
     let result: String = env.eval(LFG_ENCOUNTERS).unwrap();
     assert_eq!(result, "ok", "GetLFGDungeonNumEncounters: {result}");

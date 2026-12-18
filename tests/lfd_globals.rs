@@ -403,14 +403,36 @@ fn admin_lfg_queue_pop_delay_defaults_persists_and_clamps_invalid_values() {
 #[test]
 fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // Forever snapshots supplied encounter rows when the queue pops.
+        use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+        let encounters = (1..=3)
+            .map(|index| LfgProposalEncounter {
+                name: format!("Proposal boss {index}"),
+                killed: false,
+            })
+            .collect();
+        env.state()
+            .borrow_mut()
+            .lfg_proposal_encounters
+            .insert(1203, encounters);
+    }
     env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
     assert_eq!(env.process_timers().unwrap(), 1, "zero-delay LFG pop should fire exactly one timer");
     let result: String = env.eval(&proposal_test_input(PROPOSAL_TRANSITION)).unwrap();
     assert_eq!(result, "ok", "LFG proposal transition: {result}");
+    if cfg!(feature = "client-wowforever") {
+        let last: String = env.eval("return GetLFGProposalEncounter(3)").unwrap();
+        assert_eq!(last, "Proposal boss 3");
+    }
 }
 
 fn proposal_test_input(script: &str) -> String {
-    let (id, texture, inactive) = if cfg!(feature = "client-retail") { ("2604", "nil", "nil") } else { ("1203", "\"\"", "false") };
+    let (id, texture, inactive) = match wow_ui_sim::client_profile::ACTIVE {
+        wow_ui_sim::client_profile::ClientProfile::Retail => ("2604", "nil", "nil"),
+        wow_ui_sim::client_profile::ClientProfile::WowForever => ("1203", "nil", "false"),
+        _ => ("1203", "\"\"", "false"),
+    };
     script.replace("PROPOSAL_ID", id).replace("PROPOSAL_TEXTURE", texture).replace("PROPOSAL_INACTIVE", inactive)
 }
 

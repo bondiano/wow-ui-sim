@@ -314,8 +314,10 @@ fn original_backpack_move_refreshes_both_slots() {
 
 #[test]
 fn original_backpack_merges_partial_stacks() {
+    // Forever CraftingItemSparse limits Copper Bars to 20 per stack.
+    let limit = if cfg!(feature = "client-wowforever") { 20 } else { 1000 };
     replay(&format!(
-        "{TRANSFER_HELPERS}{}",
+        "{TRANSFER_HELPERS}local limit = {limit}\n{}",
         r#"
         for _, v in ipairs({{8,5},{17,7}}) do
             CloseBackpack(); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,2840,v[1]); A_Admin.AddBagItem(0,3,2840,v[2])
@@ -323,8 +325,16 @@ fn original_backpack_merges_partial_stacks() {
             local a,b=bag(2),bag(3)
             click(a); assert(CursorHasItem()); click(b)
             local sum=v[1]+v[2]
-            assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0,3).stackCount==sum,'partial stacks failed to merge')
-            assert(tonumber(b.Count:GetText())==sum)
+            local merged = math.min(sum, limit)
+            assert(C_Container.GetContainerItemInfo(0,3).stackCount==merged,'partial stacks failed to merge')
+            assert(tonumber(b.Count:GetText())==merged)
+            if sum > limit then
+                assert(CursorHasItem(), 'overflow must stay on the cursor')
+                click(a)
+                assert(C_Container.GetContainerItemInfo(0,2).stackCount==sum-merged)
+                assert(tonumber(a.Count:GetText())==sum-merged)
+            end
+            assert(not CursorHasItem())
         end
     "#
     ));

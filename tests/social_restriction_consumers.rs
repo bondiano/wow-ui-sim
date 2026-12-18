@@ -156,6 +156,9 @@ fn trade_skill_globals_preserve_existing_providers_and_tolerance() {
         assert(GetProfessionSkillLineID(164) == 164)
         assert(GetProfessionSkillLineID() == 0)
         assert(GetProfessionSkillLineID('bad') == 0)
+        if select(4, GetBuildInfo()) == 16001 then
+            assert(GetProfessionSkillLineID(0) == 129)
+        end
         assert(not C_TradeSkillUI.IsGuildTradeSkillsEnabled())
         assert(type(C_TradeSkillUI.GetTradeSkillTexture) == 'function')
         assert(type(GetTradeSkillTexture) == 'function')
@@ -192,14 +195,29 @@ assert(BNFeaturesEnabled() and not BNConnected())
 FriendsFrame_CheckBattlenetStatus()
 assert(FriendsFrameBattlenetFrame.UnavailableLabel:IsShown())
 assert(not FriendsFrameBattlenetFrame.Tag:IsShown())
-local menu = setmetatable({}, { __index = SocialUIBattleNetMenuButtonMixin })
-assert(not menu:ShouldShowBroadcastMenuOption())
+local function checkSocialControls(connected)
+    if select(4, GetBuildInfo()) == 16001 then
+        -- Forever exposes the connection state on the personal BattleTag controls.
+        local display = setmetatable({
+            DisplayText = UIParent:CreateFontString(),
+            BattleNetUnavailableNoticeButton = CreateFrame("Button", nil, UIParent),
+            CopyBattleTagToClipboardButton = CreateFrame("Button", nil, UIParent),
+        }, { __index = SocialUIPersonalBattleTagDisplayMixin })
+        display:ShowBestDisplayTextAndButton()
+        assert(display.BattleNetUnavailableNoticeButton:IsShown() == not connected)
+        assert(display.CopyBattleTagToClipboardButton:IsShown() == connected)
+    else
+        local menu = setmetatable({}, { __index = SocialUIBattleNetMenuButtonMixin })
+        assert(menu:ShouldShowBroadcastMenuOption() == connected)
+    end
+end
+checkSocialControls(false)
 
 A_Admin.SetPlayerBattleNetInfo("Malfurion#1234", 42, nil, false, false, true, false, true, true)
 assert(BNFeaturesEnabled() and BNConnected())
 FriendsFrame_CheckBattlenetStatus()
 assert(FriendsFrameBattlenetFrame.Tag:IsShown())
-assert(menu:ShouldShowBroadcastMenuOption())
+checkSocialControls(true)
 "#;
 
 #[test]

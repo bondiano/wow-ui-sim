@@ -156,6 +156,14 @@ const BLIZZARD_ADDONS: &[&str] = &[
 fn load_all_blizzard_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
+    // The Forever quest micro button opens the original world map, which
+    // needs the Game TOCs for dropdown filters, edit mode and panel handlers.
+    if cfg!(feature = "client-wowforever") {
+        common::load_game_startup_inventory(env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        return;
+    }
     for name in BLIZZARD_ADDONS {
         // Resolve the profile's TOC; the 12.1.5 cache dropped the `_Mainline`
         // file names this list used to hard-code, which silently skipped them.

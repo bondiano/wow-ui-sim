@@ -93,6 +93,12 @@ mod modern {
 
 #[cfg(feature = "client-wowforever")]
 contract!(
-    friend_tag_game_type_capability_is_explicitly_unavailable,
-    "assert(C_BattleNet.IsFriendTagSupportedForCurrentGameType(0) == false)"
+    friend_tag_game_type_support_excludes_delves_and_unknown_tags,
+    r#"
+    local supports = C_BattleNet.IsFriendTagSupportedForCurrentGameType
+    for tag = 0, 9 do
+        assert(supports(tag) == (tag ~= Enum.BattleNetFriendTag.Delves), tostring(tag))
+    end
+    assert(supports(-1) == false and supports(10) == false)
+    "#
 );

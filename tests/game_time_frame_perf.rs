@@ -54,5 +54,25 @@ fn game_time_frame_set_date_same_day_does_not_mark_render_dirty() {
             "same-day GameTimeFrame_SetDate should not dirty the button or its calendar textures (got {:?})",
             dirty_ids
         );
+
+        // Camelot reuses a single atlas for every date. A changed texture must
+        // still be restored and invalidated by that same SetDate call.
+        #[cfg(feature = "client-wowforever")]
+        {
+            let state_id = {
+                let state = env.state().borrow();
+                state.widgets.get(watched_ids[0]).unwrap().children_keys["StateTexture"]
+            };
+            let coords = || env.state().borrow().widgets.get(state_id).unwrap().tex_coords.unwrap();
+            let original = coords();
+            env.exec("GameTimeFrame.StateTexture:SetTexCoord(0, 0.5, 0, 0.5)").unwrap();
+            assert_ne!(coords(), original);
+            let _ = env.state().borrow().widgets.take_render_dirty_with_ids();
+            env.exec("GameTimeFrame_SetDate()").unwrap();
+            assert_eq!(coords(), original);
+            let (mask, ids) = env.state().borrow().widgets.take_render_dirty_with_ids();
+            assert_ne!(mask, 0);
+            assert!(ids.unwrap().contains(&state_id));
+        }
     }
 }

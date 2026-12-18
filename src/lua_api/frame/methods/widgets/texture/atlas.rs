@@ -30,8 +30,14 @@ pub(super) fn set_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let Some(atlas_name) = atlas_name else {
         return push_atlas_application_result(state, false);
     };
-    if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        frame.secret_texture = secret;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(frame) = sim.widgets.get_mut(id)
+            && frame.secret_texture != secret
+        {
+            frame.secret_texture = secret;
+            sim.widgets.mark_visual_dirty(id);
+        }
     }
     if atlas_name.trim().is_empty() {
         let mut sim = borrow_state_mut(state)?;
@@ -157,10 +163,25 @@ pub(crate) fn apply_atlas_to_frame(
     tex_coords: (f32, f32, f32, f32),
     use_atlas_size: bool,
 ) {
-    let Some(frame) = widgets.get_mut_visual(id) else {
+    let Some(frame) = widgets.get_mut(id) else {
         return;
     };
     let info = lookup.info;
+    let resize = use_atlas_size
+        && (frame.width != lookup.width() as f32 || frame.height != lookup.height() as f32);
+    // Reapplying the same atlas can still restore overridden UVs or dimensions.
+    if !resize
+        && frame.atlas.as_deref() == Some(atlas_name)
+        && frame.texture.as_deref() == Some(info.file)
+        && frame.texture_file_data_id.is_none()
+        && frame.texture_source_dimensions.is_none()
+        && frame.tex_coords == Some(tex_coords)
+        && frame.atlas_tex_coords == Some(tex_coords)
+        && frame.horiz_tile == info.tiles_horizontally
+        && frame.vert_tile == info.tiles_vertically
+    {
+        return;
+    }
     frame.atlas = Some(atlas_name.to_string());
     frame.texture = Some(info.file.to_string());
     frame.texture_file_data_id = None;
@@ -169,14 +190,11 @@ pub(crate) fn apply_atlas_to_frame(
     frame.atlas_tex_coords = Some(tex_coords);
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
-    if use_atlas_size {
-        let width = lookup.width() as f32;
-        let height = lookup.height() as f32;
-        if frame.width != width || frame.height != height {
-            frame.set_size(width, height);
-            widgets.mark_rect_dirty(id);
-        }
+    if resize {
+        frame.set_size(lookup.width() as f32, lookup.height() as f32);
+        widgets.mark_rect_dirty(id);
     }
+    widgets.mark_visual_dirty(id);
 }
 
 /// Copy atlas texture/UV data from a child texture onto the parent Button's

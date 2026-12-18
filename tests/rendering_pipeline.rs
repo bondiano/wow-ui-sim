@@ -22,8 +22,57 @@ use wow_ui_sim::texture::TextureManager;
 // Helpers
 // ============================================================================
 
-fn make_texture_manager() -> TextureManager {
-    TextureManager::new()
+// Keep real file lookup, decoding and path normalization in the offline tests.
+// Each manager owns its files so the parallel GPU tests do not share a tree.
+struct ScrollTextures {
+    manager: TextureManager,
+    root: Option<tempfile::TempDir>,
+}
+
+impl ScrollTextures {
+    fn load(&mut self, path: &str) -> Option<&wow_ui_sim::texture::TextureData> {
+        if self.root.is_some() {
+            self.manager
+                .load(&format!("Interface/AddOns/ScrollFixtures/{path}"))
+        } else {
+            self.manager.load(path)
+        }
+    }
+}
+
+fn make_texture_manager() -> ScrollTextures {
+    let manager = TextureManager::new();
+    #[cfg(feature = "casc")]
+    if std::env::var("WOW_SIM_CASC").as_deref() != Ok("0")
+        && asset_resolver::wow_install_path().is_some()
+    {
+        return ScrollTextures {
+            manager,
+            root: None,
+        };
+    }
+
+    let root = tempfile::tempdir().unwrap();
+    let addon = root.path().join("ScrollFixtures");
+    std::fs::create_dir_all(addon.join("Interface/Buttons")).unwrap();
+    // HybridScrollFrame uses 32px button sheets. The 18x16 up-arrow's
+    // normalized atlas extent is 18/256 by 16/128 in ScrollBarProportional.
+    for (path, width, height) in [
+        (SCROLL_UP_BUTTON, 32, 32),
+        (SCROLL_DOWN_BUTTON, 32, 32),
+        (SCROLL_KNOB, 32, 32),
+        (MINIMAL_SCROLLBAR_ATLAS, 256, 128),
+    ] {
+        image::RgbaImage::from_fn(width, height, |x, y| {
+            image::Rgba([x as u8, y as u8, 160, 255])
+        })
+        .save(addon.join(path).with_extension("webp"))
+        .unwrap();
+    }
+    ScrollTextures {
+        manager: manager.with_addons_path(root.path().to_owned()),
+        root: Some(root),
+    }
 }
 
 /// Build strata buckets from a WowLuaEnv (mutable borrow), then return a clone.
@@ -490,7 +539,7 @@ fn layer5_additive_quads_preserve_destination_color_in_overlap() {
         BlendMode::Additive,
     );
 
-    let mut tex_mgr = make_texture_manager();
+    let mut tex_mgr = TextureManager::new();
     let image = render_to_image(&batch, &mut tex_mgr, 64, 64, None);
     let red_only = image.get_pixel(16, 16).0;
     let overlap = image.get_pixel(32, 16).0;

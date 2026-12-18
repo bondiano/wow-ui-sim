@@ -76,6 +76,17 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
     );
 
     let mut tex_mgr = render_order_support::make_texture_manager();
+    render_order_support::supply_offline_texture(
+        &mut tex_mgr,
+        r"Interface\TargetingFrame\UI-Classes-Circles",
+        || {
+            // Opaque corners ensure the mask alone reveals the background.
+            RgbaImage::from_fn(256, 256, |x, y| {
+                image::Rgba([32, 128 + (x / 64) as u8 * 32, (y / 64) as u8 * 64, 255])
+            })
+        },
+    );
+    render_order_support::supply_circle_mask(&mut tex_mgr, r"Interface\Masks\CircleMask", 64);
     let batch = render_order_support::build_screenshot_like_batch(
         &env,
         width,
@@ -192,32 +203,8 @@ fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
 
 #[cfg(feature = "client-wowforever")]
 fn supply_offline_minimap_mask(textures: &mut wow_ui_sim::texture::TextureManager) {
-    // The pinned Camelot UI uses this full-sheet mask in both modes. Keep
-    // testing the installed asset whenever CASC is enabled and available.
-    #[cfg(feature = "casc")]
-    if std::env::var("WOW_SIM_CASC").as_deref() != Ok("0")
-        && asset_resolver::wow_install_path().is_some()
-    {
-        return;
-    }
     let mask = wow_ui_sim::atlas::get_render_atlas_info("ui-hud-minimap-frame-generic-mask")
         .expect("Forever minimap mask atlas")
         .info;
-    if textures.load(mask.file).is_some() {
-        return;
-    }
-    // Opaque alpha forces the shader to use the mask's RGB luminance.
-    let image = RgbaImage::from_fn(256, 256, |x, y| {
-        let r2 = (x as f32 - 127.5).powi(2) + (y as f32 - 127.5).powi(2);
-        let value = if r2 <= 128.0 * 128.0 { 255 } else { 0 };
-        image::Rgba([value, value, value, 255])
-    });
-    textures.insert_test_texture(
-        mask.file,
-        wow_ui_sim::texture::TextureData {
-            width: image.width(),
-            height: image.height(),
-            pixels: image.into_raw().into(),
-        },
-    );
+    render_order_support::supply_circle_mask(textures, mask.file, mask.width);
 }

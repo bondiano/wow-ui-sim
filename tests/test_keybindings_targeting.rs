@@ -248,12 +248,59 @@ fn target_frame_shown_for_enemy() {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
+fn supply_target_portrait_art(env: &WowLuaEnv, textures: &mut wow_ui_sim::texture::TextureManager) {
+    let class_atlas: String = env
+        .eval(
+            r#"
+        local _, class = UnitClass("target")
+        local atlas = TargetFrame.TargetFrameContainer.Portrait:GetAtlas()
+        assert(atlas and atlas:lower() == GetClassAtlas(class):lower(), tostring(atlas))
+        return atlas
+    "#,
+        )
+        .expect("the party target should use its class atlas");
+    let icon = wow_ui_sim::atlas::get_render_atlas_info(&class_atlas)
+        .expect("target class atlas")
+        .info;
+    let mask = wow_ui_sim::atlas::get_render_atlas_info("CircleMask")
+        .expect("portrait mask atlas")
+        .info;
+    render_order_support::supply_circle_mask(textures, mask.file, mask.width);
+    render_order_support::supply_offline_texture(textures, icon.file, || {
+        // Fill only the selected cell. Its corners stay opaque so a missing
+        // mask cannot pass the comparison against the hidden portrait.
+        let width =
+            (icon.width as f32 / (icon.right_tex_coord - icon.left_tex_coord)).round() as u32;
+        let height =
+            (icon.height as f32 / (icon.bottom_tex_coord - icon.top_tex_coord)).round() as u32;
+        let mut sheet = RgbaImage::new(width, height);
+        let x = (icon.left_tex_coord * width as f32).round() as u32;
+        let y = (icon.top_tex_coord * height as f32).round() as u32;
+        for row in y..y + icon.height {
+            for col in x..x + icon.width {
+                sheet.put_pixel(col, row, image::Rgba([32, 215, 187, 255]));
+            }
+        }
+        sheet
+    });
+}
+
 // Wrath FrameXML/TargetFrame.xml:227-239 declares a standalone 64x64 portrait
 // without a mask. Mainline TargetFrame.xml:68 uses the CircleMask asserted here.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon() {
     test_timeout! {
+        // Forever's TargetFrame depends on the selected Game startup TOCs,
+        // including the edit-mode layout and class portrait owners.
+        #[cfg(feature = "client-wowforever")]
+        let env = common::lock_env(|| {
+            let env = common::forever_game_env();
+            env.state().borrow_mut().party_group_active = true;
+            env
+        });
+        #[cfg(not(feature = "client-wowforever"))]
         let env = setup_env();
         install_test_error_handler(&env);
         env.exec("SetCVar(\"ReplaceOtherPlayerPortraits\", \"1\")")
@@ -268,23 +315,21 @@ fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon(
 
         let width = 1600u32;
         let height = 1200u32;
-        let portrait_rect = target_portrait_rect(&env, width as f32, height as f32);
-
-        let mut visible_mgr =
-            render_order_support::make_texture_manager();
+        let mut textures = render_order_support::make_texture_manager();
         let visible_batch =
             render_order_support::build_screenshot_like_batch(&env, width, height, Some("TargetFrame"));
-        let visible_render = render_to_image(&visible_batch, &mut visible_mgr, width, height, None);
+        let portrait_rect = target_portrait_rect(&env, width as f32, height as f32);
+        #[cfg(feature = "client-wowforever")]
+        supply_target_portrait_art(&env, &mut textures);
+        let visible_render = render_to_image(&visible_batch, &mut textures, width, height, None);
 
         env.exec("TargetFrame.TargetFrameContainer.Portrait:Hide()")
             .expect("target portrait should hide");
         wow_ui_sim::startup::run_extra_update_ticks(&env, 1);
 
-        let mut hidden_mgr =
-            render_order_support::make_texture_manager();
         let hidden_batch =
             render_order_support::build_screenshot_like_batch(&env, width, height, Some("TargetFrame"));
-        let hidden_render = render_to_image(&hidden_batch, &mut hidden_mgr, width, height, None);
+        let hidden_render = render_to_image(&hidden_batch, &mut textures, width, height, None);
 
         let center_visible = sample_rect_pixel(&visible_render, portrait_rect, 0.5, 0.5);
         let center_hidden = sample_rect_pixel(&hidden_render, portrait_rect, 0.5, 0.5);

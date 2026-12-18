@@ -39,6 +39,48 @@ pub(crate) fn make_texture_manager() -> TextureManager {
     TextureManager::new()
 }
 
+pub(crate) fn supply_offline_texture(
+    textures: &mut TextureManager,
+    path: &str,
+    image: impl FnOnce() -> RgbaImage,
+) {
+    #[cfg(feature = "casc")]
+    if std::env::var("WOW_SIM_CASC").as_deref() != Ok("0")
+        && asset_resolver::wow_install_path().is_some()
+    {
+        return;
+    }
+    if textures.load(path).is_some() {
+        return;
+    }
+    let image = image();
+    textures.insert_test_texture(
+        path,
+        wow_ui_sim::texture::TextureData {
+            width: image.width(),
+            height: image.height(),
+            pixels: image.into_raw().into(),
+        },
+    );
+}
+
+pub(crate) fn supply_circle_mask(textures: &mut TextureManager, path: &str, size: u32) {
+    supply_offline_texture(textures, path, || {
+        // Opaque alpha forces the shader to use the mask's RGB luminance.
+        let radius = size as f32 * 0.5;
+        RgbaImage::from_fn(size, size, |x, y| {
+            let dx = x as f32 + 0.5 - radius;
+            let dy = y as f32 + 0.5 - radius;
+            let value = if dx * dx + dy * dy <= radius * radius {
+                255
+            } else {
+                0
+            };
+            image::Rgba([value, value, value, 255])
+        })
+    });
+}
+
 pub(crate) fn build_screenshot_like_batch(
     env: &WowLuaEnv,
     width: u32,

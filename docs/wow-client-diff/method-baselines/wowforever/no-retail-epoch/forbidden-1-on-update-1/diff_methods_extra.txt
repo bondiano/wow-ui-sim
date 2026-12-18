@@ -51,7 +51,6 @@ Button:CloseCheckout
 Button:CopyTooltip
 Button:CreateActor
 Button:CreateAnimation
-Button:CreateControlPoint
 Button:CycleVariation
 Button:DrawBlob
 Button:DrawNone
@@ -60,6 +59,8 @@ Button:EnableSubtitles
 Button:FadeOut
 Button:FinalizeUnits
 Button:Finish
+Button:FocusEnter
+Button:FocusExit
 Button:ForceUpdateTimers
 Button:FreezeAnimation
 Button:GetAccessRestrictions
@@ -261,6 +262,7 @@ Button:GetTooltipIndex
 Button:GetUTF8CursorPosition
 Button:GetUiMapID
 Button:GetUnboundedStringWidth
+Button:GetUnboundedStringWidthForText
 Button:GetUnit
 Button:GetUpperEmblemTexture
 Button:GetUseAuraDisplayTime
@@ -300,12 +302,9 @@ Button:IsDone
 Button:IsDown
 Button:IsDownOver
 Button:IsDraggingThumb
-Button:IsEditModeDragging
 Button:IsEquippedItem
 Button:IsGeoReady
-Button:IsInDefaultPosition
 Button:IsInIMECompositionMode
-Button:IsInitialized
 Button:IsInterpolating
 Button:IsLightVisible
 Button:IsMenuOpen
@@ -322,10 +321,10 @@ Button:IsReverse
 Button:IsSecureText
 Button:IsSetToFinalAlpha
 Button:IsSlotAllowed
+Button:IsSlotVisible
 Button:IsSnappingToPixelGrid
 Button:IsStatusBarDesaturated
 Button:IsStopped
-Button:IsSystemSettingDefault
 Button:IsTextCopyable
 Button:IsTruncated
 Button:IsUsingModelCenterToTransform
@@ -771,7 +770,6 @@ CheckButton:CloseCheckout
 CheckButton:CopyTooltip
 CheckButton:CreateActor
 CheckButton:CreateAnimation
-CheckButton:CreateControlPoint
 CheckButton:CycleVariation
 CheckButton:DrawBlob
 CheckButton:DrawNone
@@ -780,6 +778,8 @@ CheckButton:EnableSubtitles
 CheckButton:FadeOut
 CheckButton:FinalizeUnits
 CheckButton:Finish
+CheckButton:FocusEnter
+CheckButton:FocusExit
 CheckButton:ForceUpdateTimers
 CheckButton:FreezeAnimation
 CheckButton:GetAccessRestrictions
@@ -978,6 +978,7 @@ CheckButton:GetTooltipIndex
 CheckButton:GetUTF8CursorPosition
 CheckButton:GetUiMapID
 CheckButton:GetUnboundedStringWidth
+CheckButton:GetUnboundedStringWidthForText
 CheckButton:GetUnit
 CheckButton:GetUpperEmblemTexture
 CheckButton:GetUseAuraDisplayTime
@@ -1017,12 +1018,9 @@ CheckButton:IsDone
 CheckButton:IsDown
 CheckButton:IsDownOver
 CheckButton:IsDraggingThumb
-CheckButton:IsEditModeDragging
 CheckButton:IsEquippedItem
 CheckButton:IsGeoReady
-CheckButton:IsInDefaultPosition
 CheckButton:IsInIMECompositionMode
-CheckButton:IsInitialized
 CheckButton:IsInterpolating
 CheckButton:IsLightVisible
 CheckButton:IsMenuOpen
@@ -1039,10 +1037,10 @@ CheckButton:IsReverse
 CheckButton:IsSecureText
 CheckButton:IsSetToFinalAlpha
 CheckButton:IsSlotAllowed
+CheckButton:IsSlotVisible
 CheckButton:IsSnappingToPixelGrid
 CheckButton:IsStatusBarDesaturated
 CheckButton:IsStopped
-CheckButton:IsSystemSettingDefault
 CheckButton:IsTextCopyable
 CheckButton:IsTruncated
 CheckButton:IsUsingModelCenterToTransform
@@ -1489,7 +1487,6 @@ ColorSelect:CloseCheckout
 ColorSelect:CopyTooltip
 ColorSelect:CreateActor
 ColorSelect:CreateAnimation
-ColorSelect:CreateControlPoint
 ColorSelect:CycleVariation
 ColorSelect:Disable
 ColorSelect:DrawBlob
@@ -1500,6 +1497,8 @@ ColorSelect:EnableSubtitles
 ColorSelect:FadeOut
 ColorSelect:FinalizeUnits
 ColorSelect:Finish
+ColorSelect:FocusEnter
+ColorSelect:FocusExit
 ColorSelect:ForceUpdateTimers
 ColorSelect:FreezeAnimation
 ColorSelect:GetAccessRestrictions
@@ -1706,6 +1705,7 @@ ColorSelect:GetTooltipIndex
 ColorSelect:GetUTF8CursorPosition
 ColorSelect:GetUiMapID
 ColorSelect:GetUnboundedStringWidth
+ColorSelect:GetUnboundedStringWidthForText
 ColorSelect:GetUnit
 ColorSelect:GetUpperEmblemTexture
 ColorSelect:GetUseAuraDisplayTime
@@ -1745,13 +1745,10 @@ ColorSelect:IsDone
 ColorSelect:IsDown
 ColorSelect:IsDownOver
 ColorSelect:IsDraggingThumb
-ColorSelect:IsEditModeDragging
 ColorSelect:IsEnabled
 ColorSelect:IsEquippedItem
 ColorSelect:IsGeoReady
-ColorSelect:IsInDefaultPosition
 ColorSelect:IsInIMECompositionMode
-ColorSelect:IsInitialized
 ColorSelect:IsInterpolating
 ColorSelect:IsLightVisible
 ColorSelect:IsMenuOpen
@@ -1768,10 +1765,10 @@ ColorSelect:IsReverse
 ColorSelect:IsSecureText
 ColorSelect:IsSetToFinalAlpha
 ColorSelect:IsSlotAllowed
+ColorSelect:IsSlotVisible
 ColorSelect:IsSnappingToPixelGrid
 ColorSelect:IsStatusBarDesaturated
 ColorSelect:IsStopped
-ColorSelect:IsSystemSettingDefault
 ColorSelect:IsTextCopyable
 ColorSelect:IsTruncated
 ColorSelect:IsUsingModelCenterToTransform
@@ -2232,7 +2229,6 @@ Cooldown:CloseCheckout
 Cooldown:CopyTooltip
 Cooldown:CreateActor
 Cooldown:CreateAnimation
-Cooldown:CreateControlPoint
 Cooldown:CycleVariation
 Cooldown:Disable
 Cooldown:DrawBlob
@@ -2243,6 +2239,8 @@ Cooldown:EnableSubtitles
 Cooldown:FadeOut
 Cooldown:FinalizeUnits
 Cooldown:Finish
+Cooldown:FocusEnter
+Cooldown:FocusExit
 Cooldown:ForceUpdateTimers
 Cooldown:FreezeAnimation
 Cooldown:GetAccessRestrictions
@@ -2446,6 +2444,7 @@ Cooldown:GetTooltipIndex
 Cooldown:GetUTF8CursorPosition
 Cooldown:GetUiMapID
 Cooldown:GetUnboundedStringWidth
+Cooldown:GetUnboundedStringWidthForText
 Cooldown:GetUnit
 Cooldown:GetUpperEmblemTexture
 Cooldown:GetValue
@@ -2484,13 +2483,10 @@ Cooldown:IsDone
 Cooldown:IsDown
 Cooldown:IsDownOver
 Cooldown:IsDraggingThumb
-Cooldown:IsEditModeDragging
 Cooldown:IsEnabled
 Cooldown:IsEquippedItem
 Cooldown:IsGeoReady
-Cooldown:IsInDefaultPosition
 Cooldown:IsInIMECompositionMode
-Cooldown:IsInitialized
 Cooldown:IsInterpolating
 Cooldown:IsLightVisible
 Cooldown:IsMenuOpen
@@ -2506,10 +2502,10 @@ Cooldown:IsReverse
 Cooldown:IsSecureText
 Cooldown:IsSetToFinalAlpha
 Cooldown:IsSlotAllowed
+Cooldown:IsSlotVisible
 Cooldown:IsSnappingToPixelGrid
 Cooldown:IsStatusBarDesaturated
 Cooldown:IsStopped
-Cooldown:IsSystemSettingDefault
 Cooldown:IsTextCopyable
 Cooldown:IsTruncated
 Cooldown:IsUsingModelCenterToTransform
@@ -2950,7 +2946,6 @@ EditBox:CloseCheckout
 EditBox:CopyTooltip
 EditBox:CreateActor
 EditBox:CreateAnimation
-EditBox:CreateControlPoint
 EditBox:CycleVariation
 EditBox:DrawBlob
 EditBox:DrawNone
@@ -2959,6 +2954,8 @@ EditBox:EnableSubtitles
 EditBox:FadeOut
 EditBox:FinalizeUnits
 EditBox:Finish
+EditBox:FocusEnter
+EditBox:FocusExit
 EditBox:ForceUpdateTimers
 EditBox:FreezeAnimation
 EditBox:GetAccessRestrictions
@@ -3150,6 +3147,7 @@ EditBox:GetToFinalAlpha
 EditBox:GetTooltipIndex
 EditBox:GetUiMapID
 EditBox:GetUnboundedStringWidth
+EditBox:GetUnboundedStringWidthForText
 EditBox:GetUnit
 EditBox:GetUpperEmblemTexture
 EditBox:GetUseAuraDisplayTime
@@ -3181,11 +3179,8 @@ EditBox:IsDone
 EditBox:IsDown
 EditBox:IsDownOver
 EditBox:IsDraggingThumb
-EditBox:IsEditModeDragging
 EditBox:IsEquippedItem
 EditBox:IsGeoReady
-EditBox:IsInDefaultPosition
-EditBox:IsInitialized
 EditBox:IsInterpolating
 EditBox:IsLightVisible
 EditBox:IsMenuOpen
@@ -3197,10 +3192,10 @@ EditBox:IsPlaying
 EditBox:IsReverse
 EditBox:IsSetToFinalAlpha
 EditBox:IsSlotAllowed
+EditBox:IsSlotVisible
 EditBox:IsSnappingToPixelGrid
 EditBox:IsStatusBarDesaturated
 EditBox:IsStopped
-EditBox:IsSystemSettingDefault
 EditBox:IsTextCopyable
 EditBox:IsTruncated
 EditBox:IsUsingModelCenterToTransform
@@ -3638,7 +3633,6 @@ FontString:CloseCheckout
 FontString:CopyTooltip
 FontString:CreateActor
 FontString:CreateAnimation
-FontString:CreateControlPoint
 FontString:CreateFontString
 FontString:CreateLine
 FontString:CreateMaskTexture
@@ -3662,6 +3656,8 @@ FontString:ExecuteAttribute
 FontString:FadeOut
 FontString:FinalizeUnits
 FontString:Finish
+FontString:FocusEnter
+FontString:FocusExit
 FontString:ForceUpdateTimers
 FontString:FreezeAnimation
 FontString:GetAccessRestrictions
@@ -3877,6 +3873,7 @@ FontString:GetToFinalAlpha
 FontString:GetTooltipIndex
 FontString:GetUTF8CursorPosition
 FontString:GetUiMapID
+FontString:GetUnboundedStringWidthForText
 FontString:GetUnit
 FontString:GetUpperEmblemTexture
 FontString:GetUseAuraDisplayTime
@@ -3921,7 +3918,6 @@ FontString:IsDown
 FontString:IsDownOver
 FontString:IsDraggingThumb
 FontString:IsDrawLayerEnabled
-FontString:IsEditModeDragging
 FontString:IsEnabled
 FontString:IsEquippedItem
 FontString:IsEventRegistered
@@ -3931,9 +3927,7 @@ FontString:IsGamePadStickEnabled
 FontString:IsGeoReady
 FontString:IsHighlightLocked
 FontString:IsIgnoringChildrenForBounds
-FontString:IsInDefaultPosition
 FontString:IsInIMECompositionMode
-FontString:IsInitialized
 FontString:IsInterpolating
 FontString:IsKeyboardEnabled
 FontString:IsLightVisible
@@ -3953,10 +3947,10 @@ FontString:IsReverse
 FontString:IsSecureText
 FontString:IsSetToFinalAlpha
 FontString:IsSlotAllowed
+FontString:IsSlotVisible
 FontString:IsSnappingToPixelGrid
 FontString:IsStatusBarDesaturated
 FontString:IsStopped
-FontString:IsSystemSettingDefault
 FontString:IsTextCopyable
 FontString:IsToplevel
 FontString:IsUserPlaced
@@ -4450,7 +4444,6 @@ Frame:CloseCheckout
 Frame:CopyTooltip
 Frame:CreateActor
 Frame:CreateAnimation
-Frame:CreateControlPoint
 Frame:CycleVariation
 Frame:Disable
 Frame:DrawBlob
@@ -4461,6 +4454,8 @@ Frame:EnableSubtitles
 Frame:FadeOut
 Frame:FinalizeUnits
 Frame:Finish
+Frame:FocusEnter
+Frame:FocusExit
 Frame:ForceUpdateTimers
 Frame:FreezeAnimation
 Frame:GetAccessRestrictions
@@ -4676,6 +4671,7 @@ Frame:GetTooltipIndex
 Frame:GetUTF8CursorPosition
 Frame:GetUiMapID
 Frame:GetUnboundedStringWidth
+Frame:GetUnboundedStringWidthForText
 Frame:GetUnit
 Frame:GetUpperEmblemTexture
 Frame:GetUseAuraDisplayTime
@@ -4715,13 +4711,10 @@ Frame:IsDone
 Frame:IsDown
 Frame:IsDownOver
 Frame:IsDraggingThumb
-Frame:IsEditModeDragging
 Frame:IsEnabled
 Frame:IsEquippedItem
 Frame:IsGeoReady
-Frame:IsInDefaultPosition
 Frame:IsInIMECompositionMode
-Frame:IsInitialized
 Frame:IsInterpolating
 Frame:IsLightVisible
 Frame:IsMenuOpen
@@ -4738,10 +4731,10 @@ Frame:IsReverse
 Frame:IsSecureText
 Frame:IsSetToFinalAlpha
 Frame:IsSlotAllowed
+Frame:IsSlotVisible
 Frame:IsSnappingToPixelGrid
 Frame:IsStatusBarDesaturated
 Frame:IsStopped
-Frame:IsSystemSettingDefault
 Frame:IsTextCopyable
 Frame:IsTruncated
 Frame:IsUsingModelCenterToTransform
@@ -5203,7 +5196,6 @@ GameTooltip:Click
 GameTooltip:CloseCheckout
 GameTooltip:CreateActor
 GameTooltip:CreateAnimation
-GameTooltip:CreateControlPoint
 GameTooltip:CycleVariation
 GameTooltip:Disable
 GameTooltip:DrawBlob
@@ -5213,6 +5205,8 @@ GameTooltip:EnableRegenerateOnResponse
 GameTooltip:EnableSubtitles
 GameTooltip:FinalizeUnits
 GameTooltip:Finish
+GameTooltip:FocusEnter
+GameTooltip:FocusExit
 GameTooltip:ForceUpdateTimers
 GameTooltip:FreezeAnimation
 GameTooltip:GetAccessRestrictions
@@ -5421,6 +5415,7 @@ GameTooltip:GetTooltipIndex
 GameTooltip:GetUTF8CursorPosition
 GameTooltip:GetUiMapID
 GameTooltip:GetUnboundedStringWidth
+GameTooltip:GetUnboundedStringWidthForText
 GameTooltip:GetUnit
 GameTooltip:GetUpperEmblemTexture
 GameTooltip:GetUseAuraDisplayTime
@@ -5460,13 +5455,10 @@ GameTooltip:IsDone
 GameTooltip:IsDown
 GameTooltip:IsDownOver
 GameTooltip:IsDraggingThumb
-GameTooltip:IsEditModeDragging
 GameTooltip:IsEnabled
 GameTooltip:IsEquippedItem
 GameTooltip:IsGeoReady
-GameTooltip:IsInDefaultPosition
 GameTooltip:IsInIMECompositionMode
-GameTooltip:IsInitialized
 GameTooltip:IsInterpolating
 GameTooltip:IsLightVisible
 GameTooltip:IsMenuOpen
@@ -5482,10 +5474,10 @@ GameTooltip:IsReverse
 GameTooltip:IsSecureText
 GameTooltip:IsSetToFinalAlpha
 GameTooltip:IsSlotAllowed
+GameTooltip:IsSlotVisible
 GameTooltip:IsSnappingToPixelGrid
 GameTooltip:IsStatusBarDesaturated
 GameTooltip:IsStopped
-GameTooltip:IsSystemSettingDefault
 GameTooltip:IsTextCopyable
 GameTooltip:IsTruncated
 GameTooltip:IsUsingModelCenterToTransform
@@ -5944,7 +5936,6 @@ MessageFrame:CloseCheckout
 MessageFrame:CopyTooltip
 MessageFrame:CreateActor
 MessageFrame:CreateAnimation
-MessageFrame:CreateControlPoint
 MessageFrame:CycleVariation
 MessageFrame:Disable
 MessageFrame:DrawBlob
@@ -5955,6 +5946,8 @@ MessageFrame:EnableSubtitles
 MessageFrame:FadeOut
 MessageFrame:FinalizeUnits
 MessageFrame:Finish
+MessageFrame:FocusEnter
+MessageFrame:FocusExit
 MessageFrame:ForceUpdateTimers
 MessageFrame:FreezeAnimation
 MessageFrame:GetAccessRestrictions
@@ -6157,6 +6150,7 @@ MessageFrame:GetTooltipIndex
 MessageFrame:GetUTF8CursorPosition
 MessageFrame:GetUiMapID
 MessageFrame:GetUnboundedStringWidth
+MessageFrame:GetUnboundedStringWidthForText
 MessageFrame:GetUnit
 MessageFrame:GetUpperEmblemTexture
 MessageFrame:GetUseAuraDisplayTime
@@ -6195,13 +6189,10 @@ MessageFrame:IsDone
 MessageFrame:IsDown
 MessageFrame:IsDownOver
 MessageFrame:IsDraggingThumb
-MessageFrame:IsEditModeDragging
 MessageFrame:IsEnabled
 MessageFrame:IsEquippedItem
 MessageFrame:IsGeoReady
-MessageFrame:IsInDefaultPosition
 MessageFrame:IsInIMECompositionMode
-MessageFrame:IsInitialized
 MessageFrame:IsInterpolating
 MessageFrame:IsLightVisible
 MessageFrame:IsMenuOpen
@@ -6219,10 +6210,10 @@ MessageFrame:IsScrollAllowed
 MessageFrame:IsSecureText
 MessageFrame:IsSetToFinalAlpha
 MessageFrame:IsSlotAllowed
+MessageFrame:IsSlotVisible
 MessageFrame:IsSnappingToPixelGrid
 MessageFrame:IsStatusBarDesaturated
 MessageFrame:IsStopped
-MessageFrame:IsSystemSettingDefault
 MessageFrame:IsTextCopyable
 MessageFrame:IsTruncated
 MessageFrame:IsUsingModelCenterToTransform
@@ -6256,6 +6247,7 @@ MessageFrame:RegisterForWidgetSet
 MessageFrame:RegisterFrames
 MessageFrame:RemoveAnimations
 MessageFrame:RemoveMaskTexture
+MessageFrame:RemoveMessagesByAccessID
 MessageFrame:RemoveMessagesByPredicate
 MessageFrame:RemoveRoleset
 MessageFrame:ReplaceIconTexture
@@ -6682,7 +6674,6 @@ Model:CloseCheckout
 Model:CopyTooltip
 Model:CreateActor
 Model:CreateAnimation
-Model:CreateControlPoint
 Model:CycleVariation
 Model:Disable
 Model:DrawBlob
@@ -6693,6 +6684,8 @@ Model:EnableSubtitles
 Model:FadeOut
 Model:FinalizeUnits
 Model:Finish
+Model:FocusEnter
+Model:FocusExit
 Model:ForceUpdateTimers
 Model:FreezeAnimation
 Model:GetAccessRestrictions
@@ -6889,6 +6882,7 @@ Model:GetTooltipIndex
 Model:GetUTF8CursorPosition
 Model:GetUiMapID
 Model:GetUnboundedStringWidth
+Model:GetUnboundedStringWidthForText
 Model:GetUnit
 Model:GetUpperEmblemTexture
 Model:GetUseAuraDisplayTime
@@ -6924,13 +6918,10 @@ Model:IsDone
 Model:IsDown
 Model:IsDownOver
 Model:IsDraggingThumb
-Model:IsEditModeDragging
 Model:IsEnabled
 Model:IsEquippedItem
 Model:IsGeoReady
-Model:IsInDefaultPosition
 Model:IsInIMECompositionMode
-Model:IsInitialized
 Model:IsInterpolating
 Model:IsLightVisible
 Model:IsMenuOpen
@@ -6947,10 +6938,10 @@ Model:IsReverse
 Model:IsSecureText
 Model:IsSetToFinalAlpha
 Model:IsSlotAllowed
+Model:IsSlotVisible
 Model:IsSnappingToPixelGrid
 Model:IsStatusBarDesaturated
 Model:IsStopped
-Model:IsSystemSettingDefault
 Model:IsTextCopyable
 Model:IsTruncated
 Model:MarkDisplayDirty
@@ -7379,7 +7370,6 @@ PlayerModel:CloseCheckout
 PlayerModel:CopyTooltip
 PlayerModel:CreateActor
 PlayerModel:CreateAnimation
-PlayerModel:CreateControlPoint
 PlayerModel:CycleVariation
 PlayerModel:Disable
 PlayerModel:DrawBlob
@@ -7390,6 +7380,8 @@ PlayerModel:EnableSubtitles
 PlayerModel:FadeOut
 PlayerModel:FinalizeUnits
 PlayerModel:Finish
+PlayerModel:FocusEnter
+PlayerModel:FocusExit
 PlayerModel:ForceUpdateTimers
 PlayerModel:GetAccessRestrictions
 PlayerModel:GetActorAtIndex
@@ -7582,6 +7574,7 @@ PlayerModel:GetTooltipIndex
 PlayerModel:GetUTF8CursorPosition
 PlayerModel:GetUiMapID
 PlayerModel:GetUnboundedStringWidth
+PlayerModel:GetUnboundedStringWidthForText
 PlayerModel:GetUnit
 PlayerModel:GetUpperEmblemTexture
 PlayerModel:GetUseAuraDisplayTime
@@ -7616,13 +7609,10 @@ PlayerModel:IsDone
 PlayerModel:IsDown
 PlayerModel:IsDownOver
 PlayerModel:IsDraggingThumb
-PlayerModel:IsEditModeDragging
 PlayerModel:IsEnabled
 PlayerModel:IsEquippedItem
 PlayerModel:IsGeoReady
-PlayerModel:IsInDefaultPosition
 PlayerModel:IsInIMECompositionMode
-PlayerModel:IsInitialized
 PlayerModel:IsInterpolating
 PlayerModel:IsLightVisible
 PlayerModel:IsMenuOpen
@@ -7639,10 +7629,10 @@ PlayerModel:IsReverse
 PlayerModel:IsSecureText
 PlayerModel:IsSetToFinalAlpha
 PlayerModel:IsSlotAllowed
+PlayerModel:IsSlotVisible
 PlayerModel:IsSnappingToPixelGrid
 PlayerModel:IsStatusBarDesaturated
 PlayerModel:IsStopped
-PlayerModel:IsSystemSettingDefault
 PlayerModel:IsTextCopyable
 PlayerModel:IsTruncated
 PlayerModel:MarkDisplayDirty
@@ -8062,7 +8052,6 @@ ScrollFrame:CloseCheckout
 ScrollFrame:CopyTooltip
 ScrollFrame:CreateActor
 ScrollFrame:CreateAnimation
-ScrollFrame:CreateControlPoint
 ScrollFrame:CycleVariation
 ScrollFrame:Disable
 ScrollFrame:DrawBlob
@@ -8073,6 +8062,8 @@ ScrollFrame:EnableSubtitles
 ScrollFrame:FadeOut
 ScrollFrame:FinalizeUnits
 ScrollFrame:Finish
+ScrollFrame:FocusEnter
+ScrollFrame:FocusExit
 ScrollFrame:ForceUpdateTimers
 ScrollFrame:FreezeAnimation
 ScrollFrame:GetAccessRestrictions
@@ -8286,6 +8277,7 @@ ScrollFrame:GetTooltipIndex
 ScrollFrame:GetUTF8CursorPosition
 ScrollFrame:GetUiMapID
 ScrollFrame:GetUnboundedStringWidth
+ScrollFrame:GetUnboundedStringWidthForText
 ScrollFrame:GetUnit
 ScrollFrame:GetUpperEmblemTexture
 ScrollFrame:GetUseAuraDisplayTime
@@ -8325,13 +8317,10 @@ ScrollFrame:IsDone
 ScrollFrame:IsDown
 ScrollFrame:IsDownOver
 ScrollFrame:IsDraggingThumb
-ScrollFrame:IsEditModeDragging
 ScrollFrame:IsEnabled
 ScrollFrame:IsEquippedItem
 ScrollFrame:IsGeoReady
-ScrollFrame:IsInDefaultPosition
 ScrollFrame:IsInIMECompositionMode
-ScrollFrame:IsInitialized
 ScrollFrame:IsInterpolating
 ScrollFrame:IsLightVisible
 ScrollFrame:IsMenuOpen
@@ -8348,10 +8337,10 @@ ScrollFrame:IsReverse
 ScrollFrame:IsSecureText
 ScrollFrame:IsSetToFinalAlpha
 ScrollFrame:IsSlotAllowed
+ScrollFrame:IsSlotVisible
 ScrollFrame:IsSnappingToPixelGrid
 ScrollFrame:IsStatusBarDesaturated
 ScrollFrame:IsStopped
-ScrollFrame:IsSystemSettingDefault
 ScrollFrame:IsTextCopyable
 ScrollFrame:IsTruncated
 ScrollFrame:IsUsingModelCenterToTransform
@@ -8820,7 +8809,6 @@ SimpleHTML:CloseCheckout
 SimpleHTML:CopyTooltip
 SimpleHTML:CreateActor
 SimpleHTML:CreateAnimation
-SimpleHTML:CreateControlPoint
 SimpleHTML:CycleVariation
 SimpleHTML:Disable
 SimpleHTML:DrawBlob
@@ -8831,6 +8819,8 @@ SimpleHTML:EnableSubtitles
 SimpleHTML:FadeOut
 SimpleHTML:FinalizeUnits
 SimpleHTML:Finish
+SimpleHTML:FocusEnter
+SimpleHTML:FocusExit
 SimpleHTML:ForceUpdateTimers
 SimpleHTML:FreezeAnimation
 SimpleHTML:GetAccessRestrictions
@@ -9034,6 +9024,7 @@ SimpleHTML:GetTooltipIndex
 SimpleHTML:GetUTF8CursorPosition
 SimpleHTML:GetUiMapID
 SimpleHTML:GetUnboundedStringWidth
+SimpleHTML:GetUnboundedStringWidthForText
 SimpleHTML:GetUnit
 SimpleHTML:GetUpperEmblemTexture
 SimpleHTML:GetUseAuraDisplayTime
@@ -9073,13 +9064,10 @@ SimpleHTML:IsDone
 SimpleHTML:IsDown
 SimpleHTML:IsDownOver
 SimpleHTML:IsDraggingThumb
-SimpleHTML:IsEditModeDragging
 SimpleHTML:IsEnabled
 SimpleHTML:IsEquippedItem
 SimpleHTML:IsGeoReady
-SimpleHTML:IsInDefaultPosition
 SimpleHTML:IsInIMECompositionMode
-SimpleHTML:IsInitialized
 SimpleHTML:IsInterpolating
 SimpleHTML:IsLightVisible
 SimpleHTML:IsMenuOpen
@@ -9096,10 +9084,10 @@ SimpleHTML:IsReverse
 SimpleHTML:IsSecureText
 SimpleHTML:IsSetToFinalAlpha
 SimpleHTML:IsSlotAllowed
+SimpleHTML:IsSlotVisible
 SimpleHTML:IsSnappingToPixelGrid
 SimpleHTML:IsStatusBarDesaturated
 SimpleHTML:IsStopped
-SimpleHTML:IsSystemSettingDefault
 SimpleHTML:IsTextCopyable
 SimpleHTML:IsTruncated
 SimpleHTML:IsUsingModelCenterToTransform
@@ -9559,7 +9547,6 @@ Slider:CloseCheckout
 Slider:CopyTooltip
 Slider:CreateActor
 Slider:CreateAnimation
-Slider:CreateControlPoint
 Slider:CycleVariation
 Slider:DrawBlob
 Slider:DrawNone
@@ -9568,6 +9555,8 @@ Slider:EnableSubtitles
 Slider:FadeOut
 Slider:FinalizeUnits
 Slider:Finish
+Slider:FocusEnter
+Slider:FocusExit
 Slider:ForceUpdateTimers
 Slider:FreezeAnimation
 Slider:GetAccessRestrictions
@@ -9778,6 +9767,7 @@ Slider:GetTooltipIndex
 Slider:GetUTF8CursorPosition
 Slider:GetUiMapID
 Slider:GetUnboundedStringWidth
+Slider:GetUnboundedStringWidthForText
 Slider:GetUnit
 Slider:GetUpperEmblemTexture
 Slider:GetUseAuraDisplayTime
@@ -9814,12 +9804,9 @@ Slider:IsDesaturated
 Slider:IsDone
 Slider:IsDown
 Slider:IsDownOver
-Slider:IsEditModeDragging
 Slider:IsEquippedItem
 Slider:IsGeoReady
-Slider:IsInDefaultPosition
 Slider:IsInIMECompositionMode
-Slider:IsInitialized
 Slider:IsInterpolating
 Slider:IsLightVisible
 Slider:IsMenuOpen
@@ -9836,10 +9823,10 @@ Slider:IsReverse
 Slider:IsSecureText
 Slider:IsSetToFinalAlpha
 Slider:IsSlotAllowed
+Slider:IsSlotVisible
 Slider:IsSnappingToPixelGrid
 Slider:IsStatusBarDesaturated
 Slider:IsStopped
-Slider:IsSystemSettingDefault
 Slider:IsTextCopyable
 Slider:IsTruncated
 Slider:IsUsingModelCenterToTransform
@@ -10304,7 +10291,6 @@ StatusBar:CloseCheckout
 StatusBar:CopyTooltip
 StatusBar:CreateActor
 StatusBar:CreateAnimation
-StatusBar:CreateControlPoint
 StatusBar:CycleVariation
 StatusBar:Disable
 StatusBar:DrawBlob
@@ -10315,6 +10301,8 @@ StatusBar:EnableSubtitles
 StatusBar:FadeOut
 StatusBar:FinalizeUnits
 StatusBar:Finish
+StatusBar:FocusEnter
+StatusBar:FocusExit
 StatusBar:ForceUpdateTimers
 StatusBar:FreezeAnimation
 StatusBar:GetAccessRestrictions
@@ -10522,6 +10510,7 @@ StatusBar:GetTooltipIndex
 StatusBar:GetUTF8CursorPosition
 StatusBar:GetUiMapID
 StatusBar:GetUnboundedStringWidth
+StatusBar:GetUnboundedStringWidthForText
 StatusBar:GetUnit
 StatusBar:GetUpperEmblemTexture
 StatusBar:GetUseAuraDisplayTime
@@ -10560,13 +10549,10 @@ StatusBar:IsDone
 StatusBar:IsDown
 StatusBar:IsDownOver
 StatusBar:IsDraggingThumb
-StatusBar:IsEditModeDragging
 StatusBar:IsEnabled
 StatusBar:IsEquippedItem
 StatusBar:IsGeoReady
-StatusBar:IsInDefaultPosition
 StatusBar:IsInIMECompositionMode
-StatusBar:IsInitialized
 StatusBar:IsLightVisible
 StatusBar:IsMenuOpen
 StatusBar:IsMultiLine
@@ -10583,9 +10569,9 @@ StatusBar:IsScrollAllowed
 StatusBar:IsSecureText
 StatusBar:IsSetToFinalAlpha
 StatusBar:IsSlotAllowed
+StatusBar:IsSlotVisible
 StatusBar:IsSnappingToPixelGrid
 StatusBar:IsStopped
-StatusBar:IsSystemSettingDefault
 StatusBar:IsTextCopyable
 StatusBar:IsTruncated
 StatusBar:IsUsingModelCenterToTransform
@@ -11053,7 +11039,6 @@ Texture:CloseCheckout
 Texture:CopyTooltip
 Texture:CreateActor
 Texture:CreateAnimation
-Texture:CreateControlPoint
 Texture:CreateFontString
 Texture:CreateLine
 Texture:CreateMaskTexture
@@ -11077,6 +11062,8 @@ Texture:ExecuteAttribute
 Texture:FadeOut
 Texture:FinalizeUnits
 Texture:Finish
+Texture:FocusEnter
+Texture:FocusExit
 Texture:ForceUpdateTimers
 Texture:FreezeAnimation
 Texture:GetAccessRestrictions
@@ -11148,6 +11135,8 @@ Texture:GetFacing
 Texture:GetFadeDuration
 Texture:GetFadePower
 Texture:GetFading
+Texture:GetFileHeight
+Texture:GetFileWidth
 Texture:GetFillStyle
 Texture:GetFlattensRenderLayers
 Texture:GetFlipBookColumns
@@ -11297,6 +11286,7 @@ Texture:GetTooltipIndex
 Texture:GetUTF8CursorPosition
 Texture:GetUiMapID
 Texture:GetUnboundedStringWidth
+Texture:GetUnboundedStringWidthForText
 Texture:GetUnit
 Texture:GetUpperEmblemTexture
 Texture:GetUseAuraDisplayTime
@@ -11338,7 +11328,6 @@ Texture:IsDown
 Texture:IsDownOver
 Texture:IsDraggingThumb
 Texture:IsDrawLayerEnabled
-Texture:IsEditModeDragging
 Texture:IsEnabled
 Texture:IsEquippedItem
 Texture:IsEventRegistered
@@ -11348,9 +11337,7 @@ Texture:IsGamePadStickEnabled
 Texture:IsGeoReady
 Texture:IsHighlightLocked
 Texture:IsIgnoringChildrenForBounds
-Texture:IsInDefaultPosition
 Texture:IsInIMECompositionMode
-Texture:IsInitialized
 Texture:IsInterpolating
 Texture:IsKeyboardEnabled
 Texture:IsLightVisible
@@ -11370,9 +11357,9 @@ Texture:IsReverse
 Texture:IsSecureText
 Texture:IsSetToFinalAlpha
 Texture:IsSlotAllowed
+Texture:IsSlotVisible
 Texture:IsStatusBarDesaturated
 Texture:IsStopped
-Texture:IsSystemSettingDefault
 Texture:IsTextCopyable
 Texture:IsToplevel
 Texture:IsTruncated

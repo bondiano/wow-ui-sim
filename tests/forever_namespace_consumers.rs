@@ -8,6 +8,7 @@
 
 #[cfg(feature = "client-wowforever")]
 use crate::common::blizzard_addon_harness::{blizzard_ui_dir, build_blizzard_addon_closure_env};
+#[cfg(not(feature = "client-wowforever"))]
 use sha2::{Digest, Sha256};
 #[cfg(feature = "client-wowforever")]
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
@@ -21,8 +22,12 @@ fn load_original(env: &WowLuaEnv, name: &str) {
     let pins: serde_json::Value =
         serde_json::from_str(include_str!("forever_namespace_consumers.json")).unwrap();
     let profile = wow_ui_sim::client_profile::ACTIVE.cache_subdir();
+    #[cfg(feature = "client-wowforever")]
+    let digest = crate::common::forever_source_hash(&source);
+    #[cfg(not(feature = "client-wowforever"))]
+    let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
     assert_eq!(
-        format!("{:x}", Sha256::digest(source.as_bytes())),
+        digest,
         pins[profile][name].as_str().unwrap(),
         "SETUP: cached consumer changed: {}",
         path.display()

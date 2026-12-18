@@ -3,7 +3,6 @@
 #![cfg(all(feature = "client-wowforever", feature = "optional-tests"))]
 
 use crate::common::blizzard_addon_harness::{blizzard_ui_dir, build_blizzard_addon_closure_env};
-use sha2::{Digest, Sha256};
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen;
 use wow_ui_sim::lua_api::{WowLuaEnv, state::SpellCooldownState};
@@ -76,11 +75,11 @@ fn assert_source_hashes(ui: &std::path::Path) {
         ),
         (
             "Blizzard_Collections/Mainline/Blizzard_ToyBox.lua",
-            "1fade6de5e41c5e605d8b0c64d7d76d3295a6bf1400566131816a3280a373cd9",
+            "b9049047de1634c5c443ac87dddcbbcfa4caed09550b0ca62e58c6b32d9a4cc9",
         ),
     ] {
-        let bytes = std::fs::read(ui.join(relative)).expect("pinned original source");
-        assert_eq!(format!("{:x}", Sha256::digest(bytes)), digest, "{relative}");
+        let source = std::fs::read_to_string(ui.join(relative)).expect("pinned original source");
+        assert_eq!(crate::common::forever_source_hash(&source), digest, "{relative}");
     }
 }
 

@@ -36,6 +36,15 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// The Forever consumer pins use CASC line endings. The same files from
+/// the pinned Gethe tree use LF. Hash the CRLF form and execute the original.
+#[cfg(feature = "client-wowforever")]
+pub fn forever_source_hash(source: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let text = source.replace("\r\n", "\n").replace('\n', "\r\n");
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
 /// Construct the headless environment used by cursor consumer fixtures.
 pub fn new_headless_cursor_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create headless cursor environment");

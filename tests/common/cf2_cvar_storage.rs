@@ -66,24 +66,13 @@ fn run_fixture_case(selector: &str, executable: &std::path::Path) -> std::proces
     let storage = data.join("wow-sim");
     std::fs::create_dir_all(&storage).expect("create child-only CVar directory");
     std::fs::write(storage.join("cvars.json"), b"{}").expect("seed empty CVar overrides");
-    #[cfg(all(target_os = "macos", feature = "client-wowforever"))]
-    {
-        let spells = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
-        let cache = root.join("Library/Caches/wow-ui-sim/spells/wowforever");
-        std::fs::create_dir_all(&cache).unwrap();
-        std::fs::copy(spells, cache.join("spells.json")).expect("copy pinned Forever spell data");
-    }
     let mut command = Command::new(child);
     command
         .args([selector, "--exact", "--nocapture"])
         .env("XDG_DATA_HOME", data)
         .env_remove("CF2_TTS_ISOLATED_DATA_HOME");
-    // macOS resolves local data through HOME, which also affects the UI cache.
     #[cfg(target_os = "macos")]
-    command.env("HOME", root).env(
-        "WOW_SIM_BLIZZARD_UI_CACHE_ROOT",
-        wow_ui_sim::blizzard_ui_sync::default_cache_root_path().expect("resolve parent UI cache"),
-    );
+    crate::common::configure_macos_fixture_home(&mut command, &root);
     executable_spawn::output_with_busy_retry(&mut command)
         .expect("run exact selector with case-owned storage")
 }

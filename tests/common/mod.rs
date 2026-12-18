@@ -36,6 +36,23 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// macOS resolves both session data and caches under HOME even with XDG overrides.
+/// Keep child writes private while retaining the parent's pinned UI and spell inputs.
+#[cfg(target_os = "macos")]
+pub fn configure_macos_fixture_home(command: &mut std::process::Command, root: &Path) {
+    #[cfg(feature = "client-wowforever")]
+    {
+        let spells = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
+        let cache = root.join("Library/Caches/wow-ui-sim/spells/wowforever");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::copy(spells, cache.join("spells.json")).expect("copy pinned Forever spell data");
+    }
+    command.env("HOME", root).env(
+        "WOW_SIM_BLIZZARD_UI_CACHE_ROOT",
+        wow_ui_sim::blizzard_ui_sync::default_cache_root_path().expect("resolve parent UI cache"),
+    );
+}
+
 /// The Forever consumer pins use CASC line endings. The same files from
 /// the pinned Gethe tree use LF. Hash the CRLF form and execute the original.
 #[cfg(feature = "client-wowforever")]

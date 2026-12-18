@@ -1714,7 +1714,12 @@ fn glue_character_timerunning_season_uses_requested_record_without_active_fallba
     {
         let mut sim = env.state().borrow_mut();
         sim.glue_login.characters = slots;
-        sim.timerunning_season_id = Some(99);
+        // Forever stores the active season separately from the player's season.
+        if cfg!(feature = "client-wowforever") {
+            sim.active_timerunning_season_id = 99;
+        } else {
+            sim.timerunning_season_id = Some(99);
+        }
     }
     env.exec(r#"
         SelectCharacter(1)

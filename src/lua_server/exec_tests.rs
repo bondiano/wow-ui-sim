@@ -20,7 +20,8 @@ struct CloseConnection(UnixStream);
 impl Drop for CloseConnection {
     fn drop(&mut self) {
         // Unblock both workers even when the app loop or an assertion panics.
-        self.0.shutdown(Shutdown::Both).unwrap();
+        // The peer may already be disconnected when unwinding a failed exchange.
+        let _ = self.0.shutdown(Shutdown::Both);
     }
 }
 
@@ -70,6 +71,8 @@ fn exchange(
     thread::scope(|scope| {
         let client = scope.spawn(|| client::exec(socket_path, code));
         let stream = accept_connection(listener);
+        // macOS inherits O_NONBLOCK from the listener. The server reads lines synchronously.
+        stream.set_nonblocking(false).unwrap();
         stream.set_read_timeout(Some(IO_TIMEOUT)).unwrap();
         stream.set_write_timeout(Some(IO_TIMEOUT)).unwrap();
         let _close = CloseConnection(stream.try_clone().unwrap());

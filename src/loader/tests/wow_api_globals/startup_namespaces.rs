@@ -22,7 +22,9 @@ fn test_bootstrap_fills_existing_namespace_defaults() {
         .unwrap();
 
     assert_eq!(trade_ty, "function");
-    assert_eq!(trade_value, 7);
+    // Forever maps Enum.Profession.Tailoring (7) to its skill line.
+    let expected = if cfg!(feature = "client-wowforever") { 197 } else { 7 };
+    assert_eq!(trade_value, expected);
     assert_eq!(quest_ty, "function");
     assert!(!quest_value);
     assert_eq!(campaign_ty, "function");

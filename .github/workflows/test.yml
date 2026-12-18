@@ -73,7 +73,7 @@ jobs:
       - name: Run the complete Forever suite including optional targets
         if: inputs.full-suite
         env:
-          WOW_SIM_CASC: "0"
+          # The live CASC test discovers the install and handles its absence.
           WOW_SIM_NO_SOUND: "1"
         run: xvfb-run -a python3 scripts/check-forever-suite.py "$REVISION" "$RUNNER_TEMP/forever-suite"
 

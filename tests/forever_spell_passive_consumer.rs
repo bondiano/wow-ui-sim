@@ -27,6 +27,7 @@ fn forever_action_button_spell_status_uses_passive_and_bar_inputs() {
         state.set_input_interface_style(
             wow_ui_sim::c_api::c_input_interface_style::InputInterfaceStyle::Mkb,
         );
+        state.known_spells.extend([131, 467, 782]);
         state.spell_passive_attribute_masks.clear();
         state.spell_passive_attribute_masks.insert(131, 64);
         state.action_bars.clear();
@@ -45,6 +46,8 @@ fn forever_action_button_spell_status_uses_passive_and_bar_inputs() {
             'seeded passive spell must not be missing')
         assert(status(467) == actionStatus.NotMissing,
             'spell on an action bar must not be missing')
+        assert(C_ActionBar.IsHighestSpellRank(782),
+            'the unplaced spell must be a known highest rank')
         assert(status(782) == actionStatus.MissingFromAllBars,
             'known non-passive spell off all bars must be missing')
         assert(C_Spell.IsSpellPassive(131), 'seeded passive mask is honored')

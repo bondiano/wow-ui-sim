@@ -493,12 +493,11 @@ mod tests {
     #[test]
     fn registers_ping_secure_api() {
         let env = WowLuaEnv::new().expect("lua env");
-        // Retail 12.1.5 PingManagerSecureDocumentation.lua lists no
-        // ClearPendingPingOffScreenCallback; its checks belong to the 12.0.7 epoch.
-        let retail_12_1_5 = crate::client_profile::ACTIVE
-            == crate::client_profile::ClientProfile::Retail
-            && cfg!(feature = "retail-12-1-5");
-        env.exec(&format!("PendingClearPublished = {}", !retail_12_1_5))
+        // Neither the Retail 12.1.5 nor Forever 1.60.1 PingManagerSecure
+        // documentation declares ClearPendingPingOffScreenCallback.
+        let pending_clear = !super::is_retail_12_1_5()
+            && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever;
+        env.exec(&format!("PendingClearPublished = {pending_clear}"))
             .expect("record pending-clear publication");
         let result: String = env
             .eval(
@@ -507,7 +506,11 @@ mod tests {
                 if type(C_PingSecure) ~= "table" then return "namespace" end
                 if type(C_PingSecure.CreateFrame) ~= "function" then return "create_frame" end
                 if type(C_PingSecure.SetPendingPingOffScreenCallback) ~= "function" then return "pending_callback" end
-                if PendingClearPublished and type(C_PingSecure.ClearPendingPingOffScreenCallback) ~= "function" then return "clear_pending_callback" end
+                if PendingClearPublished then
+                    if type(C_PingSecure.ClearPendingPingOffScreenCallback) ~= "function" then return "clear_pending_callback" end
+                elseif C_PingSecure.ClearPendingPingOffScreenCallback ~= nil then
+                    return "unexpected_clear_pending_callback"
+                end
                 if type(C_PingSecure.SetPingCooldownStartedCallback) ~= "function" then return "cooldown_callback" end
                 if type(C_PingSecure.SetPingPinFrameAddedCallback) ~= "function" then return "pin_added_callback" end
                 if type(C_PingSecure.SetPingPinFrameRemovedCallback) ~= "function" then return "pin_removed_callback" end

@@ -1892,8 +1892,12 @@ mod forever_combat_namespace {
         A_Admin.SetCombatLogEntries({{"SPELL_DAMAGE", 1}, {"SPELL_HEAL", 2}})
         assert(CombatLogGetNumEntries() == 2 and CombatLogShowCurrentEntry() == true)
         assert(CombatLogGetRetentionTime() == C_CombatLog.GetEntryRetentionTime())
-        assert(CombatLog_Object_IsA(0x21, 0x01) == true)
-        assert(CombatLog_Object_IsA(0x20, 0x01) == false)
+        -- Normal matches need affiliation, reaction, control and type.
+        local mine = 0x01 + 0x10 + 0x100 + 0x400
+        local party = 0x02 + 0x10 + 0x100 + 0x400
+        assert(CombatLog_Object_IsA(mine, mine) == true)
+        assert(CombatLog_Object_IsA(party, mine) == false)
+        assert(CombatLog_Object_IsA(0x21, 0x01) == false)
     "#;
 
     #[test]

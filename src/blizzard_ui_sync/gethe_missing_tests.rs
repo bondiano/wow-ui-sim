@@ -89,7 +89,12 @@ fn missing_pin_fetch_failure_preserves_existing_cache() {
     )
     .unwrap();
 
-    let cache = temp.path().join("cache");
+    // dirs::cache_dir uses ~/Library/Caches on macOS, ignoring XDG_CACHE_HOME.
+    let cache = if cfg!(target_os = "macos") {
+        temp.path().join("Library/Caches")
+    } else {
+        temp.path().join("cache")
+    };
     let clone = cache.join("wow-ui-sim/wow-ui-source-git/forever");
     std::fs::create_dir_all(&clone).unwrap();
     git(&clone, &["init", "--quiet"]);
@@ -108,6 +113,7 @@ fn missing_pin_fetch_failure_preserves_existing_cache() {
     let status = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "blizzard_ui_sync::gethe_missing::tests::missing_pin_fetch_failure_preserves_existing_cache", "--nocapture"])
         .env(CHILD, &addons)
+        .env("HOME", temp.path())
         .env("XDG_CACHE_HOME", &cache)
         .env("WOW_INSTALL_PATH", &install)
         .status().unwrap();

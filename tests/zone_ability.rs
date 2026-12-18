@@ -84,7 +84,14 @@ fn setup_env() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
 
-    load_blizzard_addons(&env, &ui);
+    if cfg!(feature = "client-wowforever") {
+        // ExtraAbilityContainer needs the complete EditMode startup chain
+        // before its OnLoad can initialize the ordered frame list.
+        common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+    } else {
+        load_blizzard_addons(&env, &ui);
+    }
     env.apply_post_load_workarounds();
     fire_startup_events(&env);
     env

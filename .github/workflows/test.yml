@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Patch audit evidence points to historical blobs and ancestor commits.
+          fetch-depth: ${{ inputs.full-suite && '0' || '1' }}
           persist-credentials: false
 
       - name: Make space on the hosted runner for the optional test binaries
@@ -73,7 +75,7 @@ jobs:
       - name: Run the complete Forever suite including optional targets
         if: inputs.full-suite
         env:
-          WOW_SIM_CASC: "0"
+          # The live CASC test discovers the install and handles its absence.
           WOW_SIM_NO_SOUND: "1"
         run: xvfb-run -a python3 scripts/check-forever-suite.py "$REVISION" "$RUNNER_TEMP/forever-suite"
 

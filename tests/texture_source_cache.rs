@@ -292,7 +292,13 @@ fn failed_casc_extraction_stays_quiet_until_root_or_reload() {
 }
 
 #[cfg(feature = "casc")]
-fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: usize, not_found: usize) {
+fn assert_casc_failure_phase(
+    stderr: &str,
+    phase: &str,
+    next: &str,
+    validation: usize,
+    not_found: usize,
+) {
     let section = stderr
         .split_once(&format!("F1_CASC_PHASE {phase}\n"))
         .unwrap()
@@ -300,9 +306,15 @@ fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: 
         .split_once(&format!("F1_CASC_PHASE {next}\n"))
         .unwrap()
         .0;
-    let validation_count = section.matches("CASC texture content-key validation unavailable").count();
-    let missing_count = section.matches("[TexMgr] Not found: Interface/Icons/INV_Misc_QuestionMark").count();
-    let extraction_count = section.matches("asset-cache extraction failed: fdid 134400 ->").count();
+    let validation_count = section
+        .matches("CASC texture content-key validation unavailable")
+        .count();
+    let missing_count = section
+        .matches("[TexMgr] Not found: Interface/Icons/INV_Misc_QuestionMark")
+        .count();
+    let extraction_count = section
+        .matches("asset-cache extraction failed: fdid 134400 ->")
+        .count();
     assert_eq!(validation_count, validation, "phase {phase}: {stderr}");
     assert_eq!(missing_count, not_found, "phase {phase}: {stderr}");
     assert_eq!(extraction_count, 0, "phase {phase}: {stderr}");
@@ -310,6 +322,8 @@ fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: 
 
 #[cfg(feature = "casc")]
 fn run_casc_failure_child(fixture: &Path) {
+    #[cfg(target_os = "macos")]
+    assert_eq!(dirs::cache_dir().unwrap(), fixture.join("Library/Caches"));
     let mut env = WowLuaEnv::new().unwrap();
     roots(&env, &[&fixture.join("addons-a")]);
     let manager = env.state().borrow().texture_manager();
@@ -350,6 +364,7 @@ fn casc_failure_fixture() -> tempfile::TempDir {
         "134400;interface/icons/inv_misc_questionmark.blp\n",
     )
     .unwrap();
+    #[cfg(not(target_os = "macos"))]
     preserve_forever_spell_input(&fixture.path().join("cache"));
     fixture
 }
@@ -357,7 +372,7 @@ fn casc_failure_fixture() -> tempfile::TempDir {
 /// Forever's WowLuaEnv::new reads `casc sync-forever-spells` output from the
 /// XDG cache (7c06a438b8). Copy that real input into the isolated cache, as
 /// src/loader/tests/reload_xml_cost.rs does; this test never fetches it.
-#[cfg(feature = "casc")]
+#[cfg(all(feature = "casc", not(target_os = "macos")))]
 fn preserve_forever_spell_input(cache: &Path) {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     if ACTIVE != ClientProfile::WowForever {
@@ -366,14 +381,17 @@ fn preserve_forever_spell_input(cache: &Path) {
     let source = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
     let destination = cache.join("wow-ui-sim/spells/wowforever/spells.json");
     fs::create_dir_all(destination.parent().unwrap()).unwrap();
-    fs::copy(&source, &destination).unwrap_or_else(|error| {
-        panic!("copy Forever spell input {}: {error}", source.display())
-    });
+    fs::copy(&source, &destination)
+        .unwrap_or_else(|error| panic!("copy Forever spell input {}: {error}", source.display()));
 }
 
 #[cfg(feature = "casc")]
 fn run_casc_failure_parent(fixture: &Path) -> String {
-    let output = std::process::Command::new(std::env::current_exe().unwrap())
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    // dirs::cache_dir() uses HOME/Library/Caches on macOS, regardless of XDG.
+    #[cfg(target_os = "macos")]
+    crate::common::configure_macos_fixture_home(&mut command, fixture);
+    let output = command
         .args([
             "--exact",
             "texture_source_cache::failed_casc_extraction_stays_quiet_until_root_or_reload",

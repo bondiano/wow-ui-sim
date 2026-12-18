@@ -52,6 +52,29 @@ fn parse_missing_constant_line(line: &str) -> Option<(String, i32)> {
     Some((name.to_owned(), value))
 }
 
+// missing_constants.lua assigns fallback values only when the global is nil.
+// Forever publishes these measured game-message indices first (R88h221/R88h225).
+fn expected_constant(name: &str, fallback: i32) -> i32 {
+    if !cfg!(feature = "client-wowforever") {
+        return fallback;
+    }
+    match name {
+        "LE_GAME_ERR_LOOT_LOCKED" => 178,
+        "LE_GAME_ERR_MUST_EQUIP_ITEM" => 213,
+        "LE_GAME_ERR_VOICE_CHAT_GENERIC_UNABLE_TO_CONNECT" => 1090,
+        "LE_GAME_ERR_VOICE_CHAT_SERVICE_LOST" => 1091,
+        "LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT" => 1092,
+        "LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_LONG" => 1093,
+        "LE_GAME_ERR_VOICE_CHAT_CHANNEL_ALREADY_EXISTS" => 1094,
+        "LE_GAME_ERR_VOICE_CHAT_TARGET_NOT_FOUND" => 1095,
+        "LE_GAME_ERR_VOICE_CHAT_TOO_MANY_REQUESTS" => 1096,
+        "LE_GAME_ERR_VOICE_CHAT_PLAYER_SILENCED" => 1097,
+        "LE_GAME_ERR_VOICE_CHAT_PARENTAL_DISABLE_ALL" => 1098,
+        "LE_GAME_ERR_VOICE_CHAT_DISABLED" => 1099,
+        _ => fallback,
+    }
+}
+
 fn targeted_constant_entries() -> Vec<(String, i32)> {
     let prefixes = ["LE_GAME_", "LE_AUTOCOMPLETE_", "LE_LFG_"];
     fs::read_to_string(missing_constants_lua_path())
@@ -111,7 +134,7 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
     let checks = entries
         .iter()
-        .map(|(name, value)| format!("{{{:?}, {value}}}", name))
+        .map(|(name, value)| format!("{{{:?}, {}}}", name, expected_constant(name, *value)))
         .collect::<Vec<_>>()
         .join(",\n                ");
     let env = env();

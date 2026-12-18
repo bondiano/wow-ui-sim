@@ -8,8 +8,14 @@ use crate::perf_widget_registry;
 use perf_game_ui::load_timed_game_ui;
 use perf_widget_registry::snapshot_widget_registry;
 
-const WIDGET_REGISTRY_FRAME_COUNT_BUDGET: usize = 52_000;
-const WIDGET_REGISTRY_STORAGE_BUDGET_BYTES: usize = 230_000_000;
+// The 71139 Forever inventory includes Blizzard_GamepadActionBars alongside
+// Blizzard_ActionBar. Settled Linux and macOS runs measured 67,071–67,085
+// frames and 318.2 MB. Keep separate limits for this inventory.
+const WIDGET_REGISTRY_BUDGET: (usize, usize) = if cfg!(feature = "client-wowforever") {
+    (68_000, 325_000_000)
+} else {
+    (52_000, 230_000_000)
+};
 
 #[test]
 fn settled_game_ui_widget_registry_stays_within_size_budget() {
@@ -31,16 +37,16 @@ fn settled_game_ui_widget_registry_stays_within_size_budget() {
         );
 
         assert!(
-            snapshot.frame_count < WIDGET_REGISTRY_FRAME_COUNT_BUDGET,
+            snapshot.frame_count < WIDGET_REGISTRY_BUDGET.0,
             "widget registry frame count {} exceeds budget {}",
             snapshot.frame_count,
-            WIDGET_REGISTRY_FRAME_COUNT_BUDGET
+            WIDGET_REGISTRY_BUDGET.0
         );
         assert!(
-            snapshot.storage_estimate_bytes < WIDGET_REGISTRY_STORAGE_BUDGET_BYTES,
+            snapshot.storage_estimate_bytes < WIDGET_REGISTRY_BUDGET.1,
             "widget registry storage estimate {} exceeds budget {}",
             snapshot.storage_estimate_bytes,
-            WIDGET_REGISTRY_STORAGE_BUDGET_BYTES
+            WIDGET_REGISTRY_BUDGET.1
         );
     }
 }

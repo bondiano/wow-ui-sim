@@ -218,10 +218,28 @@ fn build_overlay_emits_debug_quads_from_runtime_toggles() {
 #[test]
 fn load_new_textures_budgeted_loads_spellbook_mask_via_bc_path() {
     let app = build_texture_load_test_app();
+    let mask = r"Interface\spellbook\spellbookelementsiconmask";
+    if let Some(root) = app.texture_manager.borrow_mut().offline_texture_root() {
+        // A 4x4 BLP2 texture with a single BC1 block.
+        const MIP_OFFSET: usize = 148 + 1024;
+        let mut blp = vec![0u8; MIP_OFFSET + 8];
+        blp[..4].copy_from_slice(b"BLP2");
+        blp[4..8].copy_from_slice(&1u32.to_le_bytes());
+        blp[8] = 2;
+        blp[11] = 1;
+        blp[12..16].copy_from_slice(&4u32.to_le_bytes());
+        blp[16..20].copy_from_slice(&4u32.to_le_bytes());
+        blp[20..24].copy_from_slice(&(MIP_OFFSET as u32).to_le_bytes());
+        blp[84..88].copy_from_slice(&8u32.to_le_bytes());
+        blp[MIP_OFFSET..].fill(0xaa);
+        let file = root
+            .join(crate::texture::normalize_wow_path(mask))
+            .with_extension("blp");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, blp).unwrap();
+    }
     let mut batch = QuadBatch::new();
-    batch
-        .mask_texture_requests
-        .push(request(r"Interface\spellbook\spellbookelementsiconmask"));
+    batch.mask_texture_requests.push(request(mask));
 
     let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
     let mut texture_requests = TextureRequestTracker::default();

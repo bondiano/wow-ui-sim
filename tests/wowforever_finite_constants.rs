@@ -693,14 +693,39 @@ mod selected_game_ui;
 
 #[test]
 fn selected_discord_settings_use_supplied_service_observations() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Settings_Shared"]);
-    env.exec(r#"
-        assert(not IsNewSettingInCurrentVersion('voiceProvider'))
+    let env = selected_game_ui::load_selected_game_ui(
+        "A_Admin.SetManualClock(0); A_Admin.SetVoiceSettingsAccess(true)",
+        &[
+            "Blizzard_Settings_Shared",
+            "Blizzard_SettingsDefinitions_Shared",
+        ],
+    );
+    env.exec(
+        r#"
+        -- Camelot/NewDefinitions.lua has no launch entries. Audio.lua gates both
+        -- controls on Discord availability when the voice settings ticker runs.
+        A_Admin.AdvanceTime(5)
+        local layout = SettingsPanel:GetLayout(Settings.GetCategory(Settings.AUDIO_CATEGORY_ID))
+        local controls = {}
+        for _, initializer in ipairs(layout:GetInitializers()) do
+            local setting = initializer.GetSetting and initializer:GetSetting()
+            local key = setting and setting:GetVariable()
+            if key == 'voiceProvider' or key == 'voiceUseDiscordSettings' then
+                controls[key] = initializer
+            end
+        end
+        local function checkVoiceControls(enabled)
+            for _, key in ipairs({'voiceProvider', 'voiceUseDiscordSettings'}) do
+                assert(not IsNewSettingInCurrentVersion(key), key)
+                assert(controls[key], 'missing voice setting: ' .. key)
+                assert(controls[key]:ShouldShow() == enabled, 'voice setting visibility: ' .. key)
+            end
+        end
+        checkVoiceControls(false)
         A_Admin.SetDiscordVoiceEnabled(true)
-        assert(IsNewSettingInCurrentVersion('voiceProvider'))
-        assert(IsNewSettingInCurrentVersion('voiceUseDiscordSettings'))
+        checkVoiceControls(true)
         A_Admin.SetDiscordVoiceEnabled(false)
-        assert(not IsNewSettingInCurrentVersion('voiceProvider'))
+        checkVoiceControls(false)
         assert(not pcall(A_Admin.SetDiscordVoiceEnabled, 1))
         assert(C_VoiceChat.GetActiveVoiceProviderID() == Enum.VoiceProviderID.Legacy)
         A_Admin.SetActiveVoiceProviderID(Enum.VoiceProviderID.Discord)
@@ -717,7 +742,9 @@ fn selected_discord_settings_use_supplied_service_observations() {
         A_Admin.SetPreferredLocales(29, 'French')
         ids, names = C_AccountServices.GetPreferredLocales()
         assert(#ids == 1 and ids[1] == 29 and names[1] == 'French')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

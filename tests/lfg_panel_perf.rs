@@ -35,6 +35,12 @@ fn load_benchmark_ui() -> LoadedBenchmarkUi {
 }
 
 fn load_game_ui_addons(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        // Camelot's LFGUtil loads VanillaStyle through its startup bootstrap.
+        common::load_game_startup_inventory(env);
+        env.sync_addon_names_to_lua();
+        return;
+    }
     common::load_profile_framexml(env);
     let addons =
         discover_blizzard_addons_for_screen(&perf_base_game::blizzard_ui_dir(), ScreenKind::Game);

@@ -104,10 +104,26 @@ character.activeSubframe = "ReputationFrame"
 ShowUIPanel(character)
 panel:Show()
 panel:Update()
-local function bar_value(id)
+local function reputation_bar(id)
     local row = assert(panel.ScrollBox:FindFrameByPredicate(
         function(_, entry) return entry.factionID == id end), "row " .. id)
-    local bar = row.Content.ReputationBar
+    return row.Content.ReputationBar
+end
+if isForever then
+    -- Camelot's ColoredProgressBarTemplate stores a fraction and separately
+    -- publishes the normalized standing and maximum as hover text.
+    local function verify(id, value, maximum)
+        local bar = reputation_bar(id)
+        assert(bar.fillPercent == value / maximum, "wrong reputation fill for " .. id)
+        local text = REPUTATION_PROGRESS_FORMAT:format(BreakUpLargeNumbers(value), BreakUpLargeNumbers(maximum))
+        assert(bar.barProgressText == HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(text), "wrong reputation progress for " .. id)
+    end
+    verify(901, 1500, 6000)
+    verify(902, 1200, 3000)
+    return
+end
+local function bar_value(id)
+    local bar = reputation_bar(id)
     local lo, hi = bar:GetMinMaxValues()
     return bar:GetValue(), lo, hi
 end
@@ -191,7 +207,11 @@ fn guild_bank_stacks_label_separate_from_money_allowance(env: &WowLuaEnv) {
 #[test]
 fn reputation_bars_receive_original_values() {
     let env = load_reputation_panel();
-    env.exec(REPUTATION_BAR_VALUES).unwrap();
+    let forever = cfg!(feature = "client-wowforever");
+    env.exec(&format!(
+        "local isForever = {forever}\n{REPUTATION_BAR_VALUES}"
+    ))
+    .unwrap();
 }
 
 prefork_full_ui_case! {

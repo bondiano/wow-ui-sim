@@ -167,7 +167,12 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
             "loaded original processor must be present")
         assert(processor:GetFilterSettings() == nil,
             "processor must start without filter settings")
+        local leaked = false
+        local function ordinaryCallback() leaked = true end
+        assert(RegisterEventCallback("COMBAT_LOG_APPLY_FILTER_SETTINGS", ordinaryCallback) == false,
+            "ordinary callers must not subscribe to secure filter settings")
         C_CombatLog.ApplyFilterSettings(settings)
+        assert(not leaked, "rejected callback must not receive the filter settings")
         assert(processor:GetFilterSettings() == settings,
             "processor must store settings delivered by ApplyFilterSettings")
         assert(rawget(C_CombatLog, "_state") == nil,

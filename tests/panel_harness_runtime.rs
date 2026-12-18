@@ -228,14 +228,23 @@ fn achievement_microbutton_uses_supplied_ui_access() {
     let env = load_achievement_ui_consumer();
     env.exec(
         r#"
-        A_Admin.SetAchievementEarned(6, true)
-        assert(CanShowAchievementUI())
+        -- The harness seeded achievement 6 before loading AlertFrame. Replaying
+        -- ACHIEVEMENT_EARNED now would load the addon independently of the click.
+        assert(HasCompletedAnyAchievement(), "earned achievement required for the access check")
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"), "expected a cold achievement panel")
+        assert(CanShowAchievementUI(), "access should default to enabled")
         A_Admin.SetCanShowAchievementUI(false)
+        assert(not CanShowAchievementUI(), "host denied achievement access")
+        AchievementMicroButton:UpdateMicroButton()
+        assert(not AchievementMicroButton:IsEnabled(), "access denial must disable the button")
         AchievementMicroButton:Click()
-        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"), "blocked click loaded AchievementUI")
         A_Admin.SetCanShowAchievementUI(true)
+        assert(CanShowAchievementUI(), "host restored achievement access")
+        AchievementMicroButton:UpdateMicroButton()
+        assert(AchievementMicroButton:IsEnabled(), "restored access must enable the button")
         AchievementMicroButton:Click()
-        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"))
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_AchievementUI"), "allowed click did not load AchievementUI")
         "#,
     )
     .expect("achievement microbutton should follow supplied UI access");
@@ -867,6 +876,31 @@ fn encounter_toggle_loads_and_shows_frame() {
 post_wrath_ui_fixture! {
 #[test]
 fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
+    #[cfg(feature = "client-wowforever")]
+    {
+        // Only Mainline/LFDFrame.lua handles AJ_DUNGEON_ACTION. Its TOC
+        // excludes Camelot, whose finder opens through Blizzard_Game.
+        let env = common::forever_game_env();
+        let before = env.state().borrow().lua_errors.len();
+        env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
+            .expect("an unhandled adventure journal action must not recurse");
+        env.exec(r#"
+            assert(not C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
+            assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle"))
+            assert(not LFGParentFrame:IsShown() and not LFDQueueFrame)
+            ToggleGroupFinderFrame()
+            assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
+            ToggleGroupFinderFrame()
+            assert(not LFGParentFrame:IsShown())
+        "#).expect("Camelot should open its original listing panel only on a direct toggle");
+        assert_eq!(env.state().borrow().lua_errors.len(), before);
+    }
+    #[cfg(not(feature = "client-wowforever"))]
+    assert_adventure_journal_lfd_handoff();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn assert_adventure_journal_lfd_handoff() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];

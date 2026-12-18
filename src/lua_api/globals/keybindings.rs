@@ -256,7 +256,13 @@ pub const BINDING_ACTIONS: &[BindingAction] = &[
     BindingAction {
         action: "TOGGLEGROUPFINDER",
         category: "BINDING_HEADER_INTERFACE",
-        lua_code: "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end",
+        // Camelot excludes Blizzard_GroupFinder. The standard binding delegates
+        // to the active finder style selected by Blizzard_Game.
+        lua_code: if cfg!(feature = "client-wowforever") {
+            "ToggleGroupFinderFrame()"
+        } else {
+            "if not PVEFrame_ToggleFrame then C_AddOns.LoadAddOn('Blizzard_GroupFinder') end if PVEFrame_ToggleFrame then PVEFrame_ToggleFrame() end"
+        },
     },
     BindingAction {
         action: "TOGGLECOLLECTIONS",

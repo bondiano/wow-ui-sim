@@ -65,6 +65,14 @@ fn tooltip_loot_item_original_hover_selects_the_slot() {
         "#,
     )
     .unwrap();
+    env.state().borrow_mut().loot_frame_open = true;
+    env.exec("CloseLoot()").unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("assert(select('#', C_TooltipInfo.GetLootItem(1)) == 0)")
+        .unwrap();
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec("assert(C_TooltipInfo.GetLootItem(1).lines[1].leftText == 'Hearthstone')")
+        .unwrap();
 }
 
 /// Round 6-B §1(a): the reader accepts any number in 0..=2^32-1, subtracts 1.0
@@ -121,14 +129,23 @@ fn tooltip_loot_item_miss_arm_returns_no_values() {
 #[test]
 fn tooltip_loot_item_ignores_loot_window_state() {
     let env = loot_fixture();
+    // CloseLoot also removes all Forever slots. Isolate the open flag first.
+    env.state().borrow_mut().loot_frame_open = false;
     env.exec(
         r#"
-        CloseLoot()
         local data = C_TooltipInfo.GetLootItem(1)
         assert(data and data.lines[1].leftText == 'Hearthstone', 'closed window must not gate the slot')
         "#,
     )
     .unwrap();
+    env.state().borrow_mut().loot_frame_open = true;
+    env.exec("CloseLoot()").unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("assert(select('#', C_TooltipInfo.GetLootItem(1)) == 0)")
+        .unwrap();
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec("assert(C_TooltipInfo.GetLootItem(1).lines[1].leftText == 'Hearthstone')")
+        .unwrap();
 }
 
 /// Round 6-B §1(a): the argument error carries the getter's own usage text, and

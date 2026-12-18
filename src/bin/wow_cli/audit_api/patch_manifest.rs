@@ -901,25 +901,33 @@ fn validate_resolved_row_artifacts(
     manifest: &PatchAuditManifest,
     root: &Path,
 ) -> Result<(), String> {
+    // A single manifest can cite the same historical blob thousands of times.
+    // Keep distinct expected hashes and test selectors independent.
+    let mut files = HashSet::new();
+    let mut tests = HashSet::new();
+    let mut commits = HashSet::new();
     for row in manifest
         .rows
         .iter()
         .filter(|row| row.resolution != ResolutionKind::Untriaged)
     {
         for evidence in &row.evidence {
-            validate_file_hash(
-                root,
-                &evidence.reference,
-                evidence.source_hash.as_deref().unwrap_or_default(),
-            )?;
-            if evidence.kind == EvidenceKind::Test {
+            let hash = evidence.source_hash.as_deref().unwrap_or_default();
+            if files.insert((reference_path(&evidence.reference), hash)) {
+                validate_file_hash(root, &evidence.reference, hash)?;
+            }
+            if evidence.kind == EvidenceKind::Test && tests.insert(&evidence.reference) {
                 validate_test_reference(root, &evidence.reference)?;
             }
         }
         for test in &row.tests {
-            validate_test_reference(root, test)?;
+            if tests.insert(test) {
+                validate_test_reference(root, test)?;
+            }
         }
-        if let Some(commit) = &row.commit {
+        if let Some(commit) = &row.commit
+            && commits.insert(commit)
+        {
             validate_commit(root, commit)?;
         }
         if let Some(scope_exception) = &row.scope_exception {
@@ -1114,7 +1122,7 @@ fn git_reference(reference: &str) -> Option<(&str, &str)> {
     if revision.is_empty() || path.is_empty() {
         return None;
     }
-    Some((revision, path))
+    Some((revision, reference_path(path)))
 }
 
 fn read_reference(root: &Path, reference: &str) -> Result<Vec<u8>, String> {
@@ -1964,12 +1972,16 @@ mod tests {
 
     #[test]
     fn checked_in_evidence_references_are_git_tracked() {
+        let mut checked = HashSet::new();
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         for path in checked_in_patch_manifest_paths(root) {
             let json = std::fs::read_to_string(&path).expect("manifest should read");
             let manifest = parse_manifest(&json).expect("manifest should parse");
             for row in manifest.rows {
                 for evidence in row.evidence {
+                    if !checked.insert(reference_path(&evidence.reference).to_owned()) {
+                        continue;
+                    }
                     let output = if let Some((revision, path)) = git_reference(&evidence.reference)
                     {
                         std::process::Command::new("git")
@@ -2014,6 +2026,20 @@ mod tests {
         let hash = format!("{:x}", Sha256::digest(&committed));
         validate_file_hash(root, reference, &hash).expect("git reference hash should match");
         assert!(read_reference(root, "git:HEAD:does/not/exist").is_err());
+    }
+
+    #[test]
+    fn historical_test_reference_checks_selector_against_committed_source() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        // This test existed at the audited revision and has since been renamed.
+        let path = "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/userdata_proxy.rs";
+        let reference = format!("{path}::abbreviate_config_is_table_with_methods");
+        assert_eq!(
+            read_reference(root, &reference).unwrap(),
+            read_reference(root, path).unwrap()
+        );
+        validate_test_reference(root, &reference).unwrap();
+        assert!(validate_test_reference(root, &format!("{path}::no_such_test")).is_err());
     }
 
     #[test]

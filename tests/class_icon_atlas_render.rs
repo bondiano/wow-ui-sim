@@ -76,6 +76,17 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
     );
 
     let mut tex_mgr = render_order_support::make_texture_manager();
+    render_order_support::supply_offline_texture(
+        &mut tex_mgr,
+        r"Interface\TargetingFrame\UI-Classes-Circles",
+        || {
+            // Opaque corners ensure the mask alone reveals the background.
+            RgbaImage::from_fn(256, 256, |x, y| {
+                image::Rgba([32, 128 + (x / 64) as u8 * 32, (y / 64) as u8 * 64, 255])
+            })
+        },
+    );
+    render_order_support::supply_portrait_mask(&mut tex_mgr, r"Interface\Masks\CircleMask", 64);
     let batch = render_order_support::build_screenshot_like_batch(
         &env,
         width,
@@ -185,5 +196,18 @@ fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
             .load(r"Interface\AddOns\SimCommands\textures\minimap-placeholder")
             .is_some()
     );
+    #[cfg(feature = "client-wowforever")]
+    supply_offline_minimap_mask(&mut textures);
     render_to_image(&batch, &mut textures, width, height, None)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_offline_minimap_mask(textures: &mut wow_ui_sim::texture::TextureManager) {
+    let mask = wow_ui_sim::atlas::get_render_atlas_info("ui-hud-minimap-frame-generic-mask")
+        .expect("Forever minimap mask atlas")
+        .info;
+    // The HUD minimap uses a grayscale mask with opaque alpha.
+    render_order_support::supply_offline_texture(textures, mask.file, || {
+        render_order_support::circle_mask(mask.width, |v| [v, v, v, 255])
+    });
 }

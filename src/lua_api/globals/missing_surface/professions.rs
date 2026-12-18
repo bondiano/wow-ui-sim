@@ -375,8 +375,11 @@ fn profession_skill_line_id(profession_id: i32) -> i32 {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn legacy_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     // Preserve the legacy global's existing nil/invalid-input tolerance.
-    let id = i32::from_stack(state, 1).unwrap_or(0);
-    state.push(Val::Num(f64::from(profession_skill_line_id(id))));
+    // Zero itself is First Aid in Forever. Do not look up a missing argument as zero.
+    let skill_line = i32::from_stack(state, 1)
+        .map(profession_skill_line_id)
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(skill_line)));
     Ok(1)
 }
 

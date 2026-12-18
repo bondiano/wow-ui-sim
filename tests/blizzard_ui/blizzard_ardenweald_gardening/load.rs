@@ -35,11 +35,24 @@ fn ardenweald_gardening_caller_shape_loads_garrison_ui() {
     assert_ardenweald_toc_has_no_dependencies();
 
     with_blizzard_addon_smoke_shape(&[NATURAL_CALLER, ROOT], &[], |_env, loaded| {
-        assert!(
-            loaded.iter().any(|name| name == NATURAL_CALLER),
-            "`{NATURAL_CALLER}` must be present when the harness models the natural \
-             `UIParentLoadAddOn(\"{ROOT}\")` caller path. Loaded set: {loaded:?}"
-        );
+        let caller_loaded = loaded.iter().any(|name| name == NATURAL_CALLER);
+        if cfg!(feature = "client-wowforever") {
+            let path = blizzard_ui_dir()
+                .join(NATURAL_CALLER)
+                .join("Blizzard_GarrisonUI.toc");
+            let toc = wow_ui_sim::toc::TocFile::from_file(&path).expect("GarrisonUI TOC");
+            assert_eq!(
+                toc.metadata.get("ExcludeLoadGameType").map(String::as_str),
+                Some("camelot")
+            );
+            assert!(toc.is_game_type_restricted());
+            assert!(!caller_loaded, "GarrisonUI must stay excluded on Camelot");
+        } else {
+            assert!(
+                caller_loaded,
+                "Missing caller {NATURAL_CALLER} in {loaded:?}"
+            );
+        }
         assert!(
             loaded.iter().any(|name| name == ROOT),
             "`{ROOT}` must still be loaded as the on-demand addon requested by the \

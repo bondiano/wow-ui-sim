@@ -16,7 +16,11 @@ fn expansion_identity_policy_preserves_other_profiles() {
         ClientProfile::Anniversary,
     ] {
         assert_eq!(profile.current_expansion_level(), 11);
-        let expected = if profile == ClientProfile::Retail { 11 } else { 10 };
+        let expected = if profile == ClientProfile::Retail {
+            11
+        } else {
+            10
+        };
         assert_eq!(profile.expansion_level(), expected);
     }
     assert_eq!(ClientProfile::WowForever.current_expansion_level(), 0);
@@ -61,7 +65,14 @@ fn non_forever_expansion_identity_keeps_existing_runtime_values() {
     assert_eq!(
         env.eval::<(i32, i32)>("return LE_EXPANSION_LEVEL_CURRENT, GetExpansionLevel()")
             .unwrap(),
-        (11, if cfg!(feature = "client-retail") { 11 } else { 10 })
+        (
+            11,
+            if cfg!(feature = "client-retail") {
+                11
+            } else {
+                10
+            }
+        )
     );
 }
 
@@ -110,16 +121,18 @@ fn wowforever_specialization_visibility_preserves_ellesmere_guards() {
 #[cfg(feature = "client-wowforever")]
 fn wowforever_specialization_visibility_keeps_namespace_state() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        state.player.class_index = 2;
-        state.player.active_spec_index = 2;
-    }
+    // Camelot has one specialization per class. Change classes to prove that
+    // namespace queries follow the player even without legacy globals.
     env.exec(
         r#"
-        assert(C_SpecializationInfo.GetSpecialization() == 2)
-        local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(2)
-        assert(id == 66 and name == "Protection" and role == "TANK")
+        for _, row in ipairs({{2, 1486, "Paladin"}, {8, 1482, "Mage"}}) do
+            A_Admin.SetPlayerClass(row[1])
+            assert(C_SpecializationInfo.GetNumSpecializationsForClassID(row[1]) == 1)
+            local index = C_SpecializationInfo.GetSpecialization()
+            assert(index == 1)
+            local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
+            assert(id == row[2] and name == row[3] and role == "DAMAGER")
+        end
         "#,
     )
     .unwrap();
@@ -148,7 +161,7 @@ fn wowforever_specialization_visibility_survives_bootstrap_replay() {
         local id, name, _, _, role = C_SpecializationInfo.GetSpecializationInfo(index)
         return index, id, name, role
     "#;
-    let expected = (1, 65, "Holy".to_owned(), "HEALER".to_owned());
+    let expected = (1, 1486, "Paladin".to_owned(), "DAMAGER".to_owned());
     assert_eq!(
         env.eval::<(i32, i32, String, String)>(query).unwrap(),
         expected
@@ -188,14 +201,21 @@ fn wowforever_profile_identity_and_manifest_are_distinct() {
     assert!(!cfg!(feature = "retail-12-0-0"));
     assert!(!cfg!(feature = "client-anniversary"));
     let entries: Vec<_> = wow_ui_sim::blizzard_ui_sync::manifest_entries().collect();
-    assert_eq!(entries.len(), 4493);
+    assert_eq!(entries.len(), 4497);
+    assert!(entries.contains(&"Blizzard_ActionBar/Camelot/ActionButtonUtilOverrides.lua"));
+    assert!(entries.contains(&"Blizzard_Game/Camelot/EventImplementationUtils.lua"));
+    assert!(entries.contains(&"Blizzard_Game/Mainline/EventImplementationUtils.lua"));
+    assert!(entries.contains(&"Blizzard_Tutorials/Camelot/Blizzard_TutorialsOverrides.lua"));
     assert!(entries.contains(&"Blizzard_SettingsDefinitions_Shared/Preset.lua"));
     assert!(entries.contains(&"Blizzard_FrameXML/Camelot/StackSplitFrame.xml"));
     assert!(entries.contains(&"Blizzard_FrameXMLBase/Blizzard_FrameXMLBase.toc"));
-    assert!(
-        wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
-            .unwrap()
-            .ends_with("blizzard-ui/wowforever/AddOns")
+    let root = wow_ui_sim::blizzard_ui_sync::default_cache_root_path().unwrap();
+    if std::env::var_os("WOW_SIM_BLIZZARD_UI_CACHE_ROOT").is_none_or(|path| path.is_empty()) {
+        assert!(root.ends_with("wow-ui-sim/blizzard-ui"));
+    }
+    assert_eq!(
+        wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap(),
+        root.join("wowforever/AddOns")
     );
 }
 

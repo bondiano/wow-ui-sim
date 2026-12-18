@@ -24,10 +24,14 @@ const MIN_HEAVY_ADDON_ALLOWED_REGRESSION: Duration = Duration::from_millis(400);
 const NEW_HEAVY_ADDON_OUTLIER_THRESHOLD: Duration = Duration::from_secs(1);
 const KNOWN_HEAVY_ADDON_BUDGETS: &[(&str, Duration)] = &[
     ("Blizzard_ActionBar", Duration::from_millis(7700)),
+    // Forever loads a separate set of gamepad bars alongside Blizzard_ActionBar.
+    #[cfg(feature = "client-wowforever")]
+    ("Blizzard_GamepadActionBars", Duration::from_secs(5)),
     ("Blizzard_UIPanels_Game", Duration::from_millis(2700)),
     ("Blizzard_Communities", Duration::from_millis(1200)),
     ("Blizzard_UnitFrame", Duration::from_millis(1200)),
     ("Blizzard_FrameXML", Duration::from_millis(900)),
+    #[cfg(not(feature = "client-wowforever"))]
     ("Blizzard_GroupFinder", Duration::from_millis(700)),
     ("Blizzard_CompactRaidFrames", Duration::from_millis(800)),
 ];
@@ -170,6 +174,12 @@ fn heaviest_blizzard_addons_stay_within_per_addon_load_budgets() {
             print_heaviest_addon_phase_report(&heaviest, loaded.addon_count);
 
             let timing_by_name = per_addon_timing_map(&loaded.per_addon_timings);
+            if cfg!(feature = "client-wowforever") {
+                // Camelot excludes the mainline finder. Its VanillaStyle replacement is LoadOnDemand.
+                for name in ["Blizzard_GroupFinder", "Blizzard_GroupFinder_VanillaStyle"] {
+                    assert!(!timing_by_name.contains_key(name), "{name} loaded eagerly");
+                }
+            }
             let regressions = collect_heavy_addon_regressions(&heaviest, &timing_by_name);
 
             assert!(

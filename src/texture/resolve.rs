@@ -315,12 +315,27 @@ impl TextureManager {
         self.sub_cache.get(&key)
     }
 
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn insert_test_texture(&mut self, wow_path: &str, data: TextureData) {
         let normalized = normalize_wow_path(wow_path);
         self.size_cache
             .insert(normalized.clone(), (data.width, data.height));
         self.cache.insert(normalized, data);
+    }
+
+    /// Give offline tests an isolated extracted-art tree. With a live install
+    /// the same tests exercise real file IDs and CASC data instead.
+    #[cfg(test)]
+    pub(crate) fn offline_texture_root(&mut self) -> Option<&Path> {
+        #[cfg(feature = "casc")]
+        if casc_enabled() {
+            return None;
+        }
+        Some(
+            self.test_art_root
+                .get_or_insert_with(|| tempfile::tempdir().unwrap())
+                .path(),
+        )
     }
 
     /// Resolve a WoW texture path to a file system path.
@@ -367,6 +382,10 @@ fn try_blizzard_interface_art_resolve(
     texture_manager: &TextureManager,
     normalized_path: &str,
 ) -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(root) = &texture_manager.test_art_root {
+        return texture_manager.try_resolve_in_dir(root.path(), normalized_path);
+    }
     let blizzard_art_root = blizzard_interface_art_root()?;
     texture_manager
         .source_index
@@ -397,17 +416,31 @@ impl TextureManager {
     /// Try to resolve a path within a given base directory.
     fn try_resolve_in_dir(&self, base: &Path, path: &str) -> Option<PathBuf> {
         self.source_index.borrow_mut().observe_source(base, path);
+        let exact_file = |relative: &str| {
+            let file_path = base.join(relative);
+            if !file_path.is_file() {
+                return None;
+            }
+            // On case-folding hosts is_file() also accepts a different spelling.
+            #[cfg(any(target_vendor = "apple", windows))]
+            if !self
+                .source_index
+                .borrow_mut()
+                .search()
+                .has_exact_spelling(base, Path::new(relative))
+            {
+                return None;
+            }
+            self.source_index.borrow_mut().observe_entry(&file_path);
+            Some(file_path)
+        };
         for ext in texture_extension_priority() {
-            let file_path = base.join(format!("{}.{}", path, ext));
-            if file_path.is_file() {
-                self.source_index.borrow_mut().observe_entry(&file_path);
+            if let Some(file_path) = exact_file(&format!("{path}.{ext}")) {
                 return Some(file_path);
             }
         }
 
-        let file_path = base.join(path);
-        if file_path.is_file() {
-            self.source_index.borrow_mut().observe_entry(&file_path);
+        if let Some(file_path) = exact_file(path) {
             return Some(file_path);
         }
 

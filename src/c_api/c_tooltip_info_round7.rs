@@ -176,7 +176,8 @@ fn item_interaction_tooltip_for_kind(
     match kind {
         ITEM_INTERACTION_CLEANSE_KIND => cleansing_item_interaction_tooltip(state, input),
         ITEM_INTERACTION_CONVERSION_KIND => conversion_item_interaction_tooltip(state, input),
-        _ => Ok(Some(empty_item_interaction_tooltip(state))),
+        _ if ACTIVE == ClientProfile::Retail => Ok(Some(empty_item_interaction_tooltip(state))),
+        _ => Ok(None),
     }
 }
 

@@ -179,7 +179,7 @@ fn should_preload_playerspells_runtime_file(file: &str) -> bool {
         .any(|prefix| lowercase_file.starts_with(&prefix.to_ascii_lowercase()))
 }
 
-fn talent_icon_file_data_ids(tree_id: u32) -> Option<HashSet<u32>> {
+pub(super) fn talent_icon_file_data_ids(tree_id: u32) -> Option<HashSet<u32>> {
     use crate::traits::TRAIT_TREE_DB;
 
     let tree = TRAIT_TREE_DB.get(&tree_id)?;

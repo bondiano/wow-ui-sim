@@ -142,6 +142,7 @@ end
 rawset(_G, "__wow_character_create_clear_altered_form_after_race_change", clear_altered_form_after_race_change)
 rawset(_G, "__wow_character_create_clear_altered_form_when_race_has_no_model", clear_altered_form_when_race_has_no_model)
 
+local categoryCamera = {}
 local function character_create_categories()
     local function choices(baseID, names)
         local out = {}
@@ -159,6 +160,8 @@ local function character_create_categories()
         {
             id = 1,
             name = "Face",
+            cameraZoomLevel = categoryCamera.Face,
+            cameraDistanceOffset = categoryCamera.distance,
             options = {
                 { id = 101, orderIndex = 1, name = "Face Shape", optionType = customization_option_type("Dropdown"), currentChoiceIndex = 1, choices = choices(1001, { "Face 1", "Face 2", "Face 3" }) },
                 { id = 102, orderIndex = 2, name = "Skin Tone", optionType = customization_option_type("Slider"), currentChoiceIndex = 2, choices = choices(1011, { "Tone 1", "Tone 2", "Tone 3" }) },
@@ -167,6 +170,8 @@ local function character_create_categories()
         {
             id = 2,
             name = "Hair",
+            cameraZoomLevel = categoryCamera.Hair,
+            cameraDistanceOffset = categoryCamera.distance,
             options = {
                 { id = 201, orderIndex = 1, name = "Hair Style", optionType = customization_option_type("Dropdown"), currentChoiceIndex = 1, choices = choices(2001, { "Style 1", "Style 2", "Style 3" }) },
                 { id = 202, orderIndex = 2, name = "Hair Color", optionType = customization_option_type("Dropdown"), currentChoiceIndex = 2, choices = choices(2011, { "Color 1", "Color 2", "Color 3" }) },
@@ -175,6 +180,8 @@ local function character_create_categories()
         {
             id = 3,
             name = "Details",
+            cameraZoomLevel = categoryCamera.Details,
+            cameraDistanceOffset = categoryCamera.distance,
             options = {
                 { id = 301, orderIndex = 1, name = "Accessories", optionType = customization_option_type("Checkbox"), currentChoiceIndex = 1, choices = choices(3001, { "Off", "On" }) },
                 { id = 302, orderIndex = 2, name = "Markings", optionType = customization_option_type("Dropdown"), currentChoiceIndex = 1, choices = choices(3011, { "Marking 1", "Marking 2" }) },
@@ -586,6 +593,11 @@ fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn creation_namespace_source() -> String {
     [
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_LUA,
+        // Forever's CustomizationFrame requires numeric camera fields. Until its
+        // DB2 projection lands, infer these synthetic categories from the pinned
+        // Retail Face, Hair and Markings rows. Host categories bypass this fallback.
+        #[cfg(feature = "client-wowforever")]
+        "categoryCamera = { Face = 100, Hair = 100, Details = 65, distance = 0 }\n",
         #[cfg(not(feature = "client-retail"))]
         LEGACY_NAME_VALIDATION_LUA,
         #[cfg(not(any(
@@ -883,10 +895,26 @@ mod tests {
             race_count >= 20,
             "expected many race defaults, got {race_count}"
         );
-        assert!(
-            class_count >= 13,
-            "expected many class defaults, got {class_count}"
-        );
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(class_count, 9, "Forever's nine playable classes");
+            env.exec(
+                r#"
+                local expected = { [1]=true, [2]=true, [3]=true, [4]=true, [5]=true,
+                                   [7]=true, [8]=true, [9]=true, [11]=true }
+                for _, class in ipairs(C_CharacterCreation.GetAvailableClasses()) do
+                    assert(expected[class.classID], "unexpected or repeated class ID")
+                    expected[class.classID] = nil
+                end
+                assert(next(expected) == nil, "missing Forever class")
+                "#,
+            )
+            .expect("Forever class roster should match the ChrClasses catalog");
+        } else {
+            assert!(
+                class_count >= 13,
+                "expected many class defaults, got {class_count}"
+            );
+        }
         assert!(
             category_count >= 3,
             "expected customization categories, got {category_count}"

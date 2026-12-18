@@ -22,10 +22,23 @@ fn test_normalize_wow_path() {
 }
 
 #[cfg(feature = "casc")]
+fn write_test_art(root: &Path, path: &str) {
+    let file = root.join(normalize_wow_path(path)).with_extension("webp");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]))
+        .save(file)
+        .unwrap();
+}
+
+#[cfg(feature = "casc")]
 #[test]
 fn test_load_webp_texture() {
     let mut mgr = TextureManager::new();
-    let result = mgr.load("Interface/BUTTONS/UI-SortArrow");
+    let path = "Interface/BUTTONS/UI-SortArrow";
+    if let Some(root) = mgr.offline_texture_root() {
+        write_test_art(root, path);
+    }
+    let result = mgr.load(path);
 
     assert!(result.is_some(), "Should load UI-SortArrow texture");
     let data = result.unwrap();
@@ -622,6 +635,17 @@ fn test_load_texture_prefer_bc_reuses_cached_bc_buffer() {
 fn test_preloaded_talent_textures_cover_active_class_atlas_entries() {
     let mut mgr = TextureManager::new();
 
+    if let Some(root) = mgr.offline_texture_root() {
+        // Include inactive class and hero sheets so filtering is observable.
+        let mut files = HashSet::new();
+        for (key, info) in crate::atlas::ATLAS_DB.entries() {
+            if (key.starts_with("talents-") || key.starts_with("talent-background-"))
+                && files.insert(info.file)
+            {
+                write_test_art(root, info.file);
+            }
+        }
+    }
     mgr.preload_talent_textures(790);
     mgr.preload_talent_panel_textures("Paladin");
 
@@ -723,6 +747,13 @@ fn test_preloaded_talent_icons_are_cached() {
         &[790]
     };
     for &tree_id in tree_ids {
+        if let Some(root) = mgr.offline_texture_root() {
+            for id in preload::talent_icon_file_data_ids(tree_id).expect("tree exists") {
+                let path =
+                    crate::manifest_interface_data::get_texture_path(id).expect("mapped icon");
+                write_test_art(root, &format!("Interface/{path}"));
+            }
+        }
         mgr.preload_talent_textures(tree_id);
         let missing = find_uncached_talent_icons(&mgr, tree_id);
         assert!(

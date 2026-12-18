@@ -388,6 +388,27 @@ fn target_nearest_enemy_picks_first_after_admin_seeding() {
 }
 
 #[test]
+fn same_name_enemies_have_distinct_guids_across_pool_replacements() {
+    let env = env();
+    env.exec(
+        r#"
+        local seen = {}
+        for round = 1, 2 do
+            A_Admin.SetEnemyPool({name="Guard"}, {name="Guard"}, {name="Guard"})
+            for i = 1, 3 do
+                TargetUnit("enemy" .. i)
+                local guid = assert(UnitGUID("target"))
+                assert(UnitName("target") == "Guard")
+                assert(not seen[guid], "reused enemy GUID " .. guid)
+                seen[guid] = true
+            end
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn target_nearest_enemy_enemy_pool_is_replaceable() {
     let env = env();
     let (first, second): (String, String) = env

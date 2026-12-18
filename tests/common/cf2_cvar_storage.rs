@@ -4,19 +4,34 @@ use std::process::Command;
 #[path = "executable_spawn.rs"]
 mod executable_spawn;
 
+fn fixture_data_dir(root: &std::path::Path) -> std::path::PathBuf {
+    if cfg!(target_os = "macos") {
+        root.join("Library/Application Support")
+    } else {
+        root.join("data")
+    }
+}
+
 pub fn run_isolated(selector: &str, body: impl FnOnce()) {
     let executable = std::env::current_exe().expect("locate integration executable");
     if executable
         .file_stem()
         .is_some_and(|name| name == "cf2-cvar-child")
     {
-        let data = executable
+        let root = executable
             .parent()
             .expect("child fixture directory")
-            .join("data");
+            .canonicalize()
+            .expect("resolve child fixture directory");
+        let data = fixture_data_dir(&root);
         assert_eq!(
-            std::env::var_os("XDG_DATA_HOME"),
-            Some(data.into_os_string())
+            std::env::var_os("XDG_DATA_HOME").as_deref(),
+            Some(data.as_os_str())
+        );
+        #[cfg(unix)]
+        assert_eq!(
+            wow_ui_sim::paths::default_session_wtf_path(),
+            data.join("wow-sim")
         );
         body();
         return;
@@ -43,15 +58,21 @@ fn run_fixture_case(selector: &str, executable: &std::path::Path) -> std::proces
         .join(format!("cf2-cvar-child{}", std::env::consts::EXE_SUFFIX));
     // Outside deps, production CVarStorage reopens the same file across environments.
     std::fs::copy(executable, &child).expect("copy integration executable into fixture");
-    let data = fixture.path().join("data");
+    let root = fixture
+        .path()
+        .canonicalize()
+        .expect("resolve fixture directory");
+    let data = fixture_data_dir(&root);
     let storage = data.join("wow-sim");
     std::fs::create_dir_all(&storage).expect("create child-only CVar directory");
     std::fs::write(storage.join("cvars.json"), b"{}").expect("seed empty CVar overrides");
-    executable_spawn::output_with_busy_retry(
-        Command::new(child)
-            .args([selector, "--exact", "--nocapture"])
-            .env("XDG_DATA_HOME", data)
-            .env_remove("CF2_TTS_ISOLATED_DATA_HOME"),
-    )
-    .expect("run exact selector with case-owned storage")
+    let mut command = Command::new(child);
+    command
+        .args([selector, "--exact", "--nocapture"])
+        .env("XDG_DATA_HOME", data)
+        .env_remove("CF2_TTS_ISOLATED_DATA_HOME");
+    #[cfg(target_os = "macos")]
+    crate::common::configure_macos_fixture_home(&mut command, &root);
+    executable_spawn::output_with_busy_retry(&mut command)
+        .expect("run exact selector with case-owned storage")
 }

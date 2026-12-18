@@ -25,13 +25,82 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
             .text_ctx(Some((&mut fonts, &mut glyphs))),
     );
     let (pixels, size, _) = glyphs.texture_data();
-    render_to_image(
-        &batch,
-        &mut TextureManager::new(),
-        WIDTH,
-        HEIGHT,
-        Some((pixels, size)),
-    )
+    let mut textures = TextureManager::new();
+    #[cfg(feature = "client-wowforever")]
+    supply_offline_panel_textures(&mut textures, root);
+    render_to_image(&batch, &mut textures, WIDTH, HEIGHT, Some((pixels, size)))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_offline_panel_textures(textures: &mut TextureManager, root: &str) {
+    #[cfg(feature = "casc")]
+    if std::env::var("WOW_SIM_CASC").as_deref() != Ok("0")
+        && asset_resolver::wow_install_path().is_some()
+    {
+        return;
+    }
+
+    // Keep the original icon paths and UVs. Distinct insets distinguish the
+    // empty head slot, equipped helm, hearthstone and food in offline renders.
+    let mut supply = |path: &str, image: RgbaImage| {
+        if textures.load(path).is_none() {
+            textures.insert_test_texture(
+                path,
+                wow_ui_sim::texture::TextureData {
+                    width: image.width(),
+                    height: image.height(),
+                    pixels: image.into_raw().into(),
+                },
+            );
+        }
+    };
+    let icon = |color| {
+        RgbaImage::from_fn(64, 64, |x, y| {
+            if (4..60).contains(&x) && (4..60).contains(&y) {
+                image::Rgba(color)
+            } else {
+                image::Rgba([156, 142, 116, 255])
+            }
+        })
+    };
+    match root {
+        "ContainerFrameContainer" => {
+            supply(
+                r"Interface\ICONS\INV_MISC_RUNE_01",
+                icon([84, 162, 232, 255]),
+            );
+            supply(
+                r"Interface\ICONS\INV_MISC_FOOD_16",
+                icon([194, 89, 46, 255]),
+            );
+        }
+        "CharacterFrame" => {
+            supply(
+                r"Interface\PaperDoll\UI-PaperDoll-Slot-Head",
+                icon([42, 48, 58, 255]),
+            );
+            supply(
+                r"Interface\ICONS\INV_Plate_RaidPaladinNerubian_D_01_Helm",
+                icon([236, 178, 85, 255]),
+            );
+        }
+        "TaxiFrame" => {
+            // DrawLine rotates a horizontal stripe by projecting the UVs
+            // outside the texture. Transparent margins expose unwanted repeats.
+            supply(
+                r"Interface\TaxiFrame\UI-Taxi-Line",
+                RgbaImage::from_fn(32, 32, |x, y| {
+                    let alpha = if (1..31).contains(&x) && (14..18).contains(&y) {
+                        255
+                    } else {
+                        0
+                    };
+                    image::Rgba([255, 255, 255, alpha])
+                }),
+            );
+        }
+        _ => {}
+    }
 }
 
 fn panel_env() -> WowLuaEnv {
@@ -246,7 +315,7 @@ fn populate_bag_slots(env: &WowLuaEnv) {
         for bag=1,4 do
             for _,slot in ipairs({1,16}) do
                 local expectedID = slot == 1 and 6948 or 117
-                local expectedIcon = slot == 1 and 134414 or 134400
+                local expectedIcon = slot == 1 and 134414 or 133972
                 local info = C_Container.GetContainerItemInfo(bag, slot)
                 local item = ContainerFrameUtil_GetItemButtonAndContainer(bag, slot)
                 assert(info.itemID == expectedID and info.iconFileID == expectedIcon)

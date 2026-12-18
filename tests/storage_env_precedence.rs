@@ -7,6 +7,11 @@ mod bounded_process;
 fn saved_variables_storage_env_precedence() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
+    let data = if cfg!(target_os = "macos") {
+        root.join("Library/Application Support")
+    } else {
+        root.join("data")
+    };
     let addons = root.join("addons");
     let addon = addons.join("StorageProbe");
     std::fs::create_dir_all(&addon).unwrap();
@@ -26,7 +31,7 @@ fn saved_variables_storage_env_precedence() {
     for (path, value) in [
         (root.join("legacy"), "env"),
         (root.join("explicit/SavedVariables"), "explicit"),
-        (root.join("data/wow-sim/SavedVariables"), "default"),
+        (data.join("wow-sim/SavedVariables"), "default"),
     ] {
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(
@@ -41,9 +46,11 @@ fn saved_variables_storage_env_precedence() {
         (None, false, "default"),
     ] {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_wow-sim"));
+        #[cfg(target_os = "macos")]
+        crate::common::configure_macos_fixture_home(&mut cmd, root);
         cmd.arg("--addons-path")
             .arg(&addons)
-            .env("XDG_DATA_HOME", root.join("data"))
+            .env("XDG_DATA_HOME", &data)
             .env("WOW_SIM_WTF_PATH", root.join("missing-wtf"))
             .env_remove("WOW_SIM_NO_SAVED_VARS")
             .env_remove("WOW_SIM_NO_ADDONS");

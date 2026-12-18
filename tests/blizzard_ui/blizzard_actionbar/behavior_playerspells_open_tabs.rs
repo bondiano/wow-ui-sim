@@ -3,6 +3,10 @@
 #[test]
 fn selected_itemref_open_helpers_do_not_toggle_visible_tabs() {
     super::behavior_assisted_combat_tooltip::with_player_spells_loaded(|env| {
+        // Camelot starts without spec selection. TrySetTab requires an eligible player.
+        #[cfg(feature = "client-wowforever")]
+        env.exec("A_Admin.SetSpecSelectionEnabled(true)")
+            .expect("supply a player eligible for the specialization link");
         let (talents_open, specializations_open): (bool, bool) = env
                 .eval(
                     r#"

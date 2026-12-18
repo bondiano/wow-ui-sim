@@ -36,6 +36,32 @@ use std::path::{Path, PathBuf};
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// macOS resolves both session data and caches under HOME even with XDG overrides.
+/// Keep child writes private while retaining the parent's pinned UI and spell inputs.
+#[cfg(target_os = "macos")]
+pub fn configure_macos_fixture_home(command: &mut std::process::Command, root: &Path) {
+    #[cfg(feature = "client-wowforever")]
+    {
+        let spells = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
+        let cache = root.join("Library/Caches/wow-ui-sim/spells/wowforever");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::copy(spells, cache.join("spells.json")).expect("copy pinned Forever spell data");
+    }
+    command.env("HOME", root).env(
+        "WOW_SIM_BLIZZARD_UI_CACHE_ROOT",
+        wow_ui_sim::blizzard_ui_sync::default_cache_root_path().expect("resolve parent UI cache"),
+    );
+}
+
+/// The Forever consumer pins use CASC line endings. The same files from
+/// the pinned Gethe tree use LF. Hash the CRLF form and execute the original.
+#[cfg(feature = "client-wowforever")]
+pub fn forever_source_hash(source: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let text = source.replace("\r\n", "\n").replace('\n', "\r\n");
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
 /// Construct the headless environment used by cursor consumer fixtures.
 pub fn new_headless_cursor_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create headless cursor environment");
@@ -84,8 +110,20 @@ pub(crate) fn with_performance_timeout_at<F: FnOnce() + Send + 'static>(
     timeout_reexec::run_at(secs, path, workload_gate::Mode::Exclusive, f);
 }
 
+// Non-Linux test cases share one process. Keep the queue outside the timed
+// section, just like the Linux re-exec gate, so parallel loads do not inflate
+// the measured duration of a performance case.
+#[cfg(not(target_os = "linux"))]
+static TIMED_WORKLOADS: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
 #[cfg(not(target_os = "linux"))]
 pub fn with_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
+    let _shared = TIMED_WORKLOADS.read().unwrap_or_else(|e| e.into_inner());
+    run_timed_thread(secs, f);
+}
+
+#[cfg(not(target_os = "linux"))]
+fn run_timed_thread<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
     let (tx, rx) = std::sync::mpsc::channel();
     let handle = std::thread::spawn(move || {
         f();
@@ -104,7 +142,8 @@ pub fn with_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
 
 #[cfg(not(target_os = "linux"))]
 pub fn with_performance_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
-    with_timeout(secs, f);
+    let _exclusive = TIMED_WORKLOADS.write().unwrap_or_else(|e| e.into_inner());
+    run_timed_thread(secs, f);
 }
 
 /// Run an ordinary expensive workload alongside other shared workloads.

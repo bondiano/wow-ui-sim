@@ -16,11 +16,34 @@ fn patch_8_0_1_world_position_requires_a_real_projection() {
     assert_eq!(count, 0);
 }
 
-// Explicit world-rectangle fixtures, not native map geography parity.
+// A rectangle requires a known map. Neither Retail ID is in the Forever catalog.
+fn projection_fixture() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    let mut sim = env.state().borrow_mut();
+    for ui_map_id in [84, 2248] {
+        sim.maps
+            .entry(ui_map_id)
+            .or_insert_with(|| wow_ui_sim::lua_api::state::MapData {
+                ui_map_id,
+                name: format!("Projection fixture {ui_map_id}"),
+                map_type: 3,
+                parent_map_id: 0,
+                flags: 0,
+                child_map_ids: vec![],
+                child_rects: vec![],
+                rect_on_parent: None,
+                map_group_id: None,
+                map_group_relative_height_index: 0,
+                levels: None,
+            });
+    }
+    drop(sim);
+    env
+}
 
 #[test]
 fn patch_8_0_1_map_position_to_world_prefers_explicit_rectangle() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = projection_fixture();
     env.state().borrow_mut().map_world_rects.insert(
         2248,
         wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {
@@ -52,7 +75,7 @@ fn patch_8_0_1_map_position_to_world_prefers_explicit_rectangle() {
 
 #[test]
 fn patch_8_0_1_world_position_projects_into_explicit_map_rectangles() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = projection_fixture();
     env.state().borrow_mut().map_world_rects.insert(
         2248,
         wow_ui_sim::c_api::map_world_coordinates::MapWorldRect {

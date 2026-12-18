@@ -219,13 +219,13 @@
       "evidence": [
         {
           "kind": "runtime",
-          "reference": "src/lua_api/globals/auras.rs",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/lua_api/globals/auras.rs",
           "summary": "Delegates to existing state-backed aura collection; focused 12.1 bridge test.",
           "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -250,13 +250,13 @@
       "evidence": [
         {
           "kind": "runtime",
-          "reference": "src/lua_api/globals/auras.rs",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/lua_api/globals/auras.rs",
           "summary": "Rust validator accepts nonempty `HELPFUL`, `HARMFUL`, `RAID`, `INCLUDE_NAME_PLATE_ONLY`, and `PLAYER` token combinations; focused 12.1 bridge test.",
           "source_hash": "193e8887641f416818f47d6fa473c7e19c796a4d95b525b47308c923f60a8b33"
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -872,7 +872,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -903,7 +903,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -934,7 +934,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -965,7 +965,7 @@
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
       ],
       "assertions": [
         {
@@ -2693,7 +2693,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "tests/blizzard_item_upgrade_ui_loads.rs::ptr_item_upgrade_publishes_hide_wrapper_from_pinned_bootstrap",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/blizzard_item_upgrade_ui_loads.rs::ptr_item_upgrade_publishes_hide_wrapper_from_pinned_bootstrap",
           "summary": "Focused PTR test loads the full game UI plus the load-on-demand addon, asserts the global is a function whose debug source is the pinned bootstrap, invokes it, and confirms ItemUpgradeFrame stays hidden.",
           "source_hash": "523e218e15ec952ac5b7926335826ab8ed53c0ecb6ecf034c70ae3ac238ce9d3"
         }
@@ -3313,7 +3313,7 @@
       "evidence": [
         {
           "kind": "runtime",
-          "reference": "src/loader/tests/wow_api_globals/global_functions.rs",
+          "reference": "git:127ecfa311b4a43d1674f5882f03f2839c9cd3c9:src/loader/tests/wow_api_globals/global_functions.rs",
           "summary": "Original PTR Blizzard_SharedXML/AddOnUtil.lua:3-11 calls C_AddOns.LoadAddOn and returns its loaded result. Preservation test executes that owner; the UIParentLoadAddOn wrapper was retired in 6a786fbd8 before d54da90d9.",
           "source_hash": "647f895122d780a56a96cee530c85319b948aac4bfd00aa6728a713d9901010d"
         }
@@ -3404,7 +3404,7 @@
       "evidence": [
         {
           "kind": "runtime",
-          "reference": "tests/blizzard_macro_ui_loads.rs",
+          "reference": "git:127ecfa311b4a43d1674f5882f03f2839c9cd3c9:tests/blizzard_macro_ui_loads.rs",
           "summary": "PTR tests prove MacroFrame_SaveMacro is absent after selected startup loading, then explicit Blizzard_MacroUI LoD loading publishes a callable delegate to MacroFrame:SaveMacro.",
           "source_hash": "5d26cdf2ef194f167d6d2e9cfb74bfd89d9d08dcc69cb9297d3f7bb5a2cdc354"
         }
@@ -6049,7 +6049,7 @@
       "evidence": [
         {
           "kind": "runtime",
-          "reference": "tests/blizzard_macro_ui_loads.rs",
+          "reference": "git:127ecfa311b4a43d1674f5882f03f2839c9cd3c9:tests/blizzard_macro_ui_loads.rs",
           "summary": "PTR tests prove MacroFrame_SaveMacro is absent after selected startup loading, then explicit Blizzard_MacroUI LoD loading publishes a callable delegate to MacroFrame:SaveMacro.",
           "source_hash": "5d26cdf2ef194f167d6d2e9cfb74bfd89d9d08dcc69cb9297d3f7bb5a2cdc354"
         }

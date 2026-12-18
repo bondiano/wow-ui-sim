@@ -269,26 +269,44 @@ fn original_edit_mode_consumer_switches_to_saved_layout_after_startup() {
     }
 }
 
+// Each case loads the entire game UI and needs its own startup deadline.
 #[test]
 fn explicit_layout_overrides_keep_widescreen_through_whole_startup() {
+    assert_widescreen_override("Widescreen");
+}
+
+#[test]
+fn explicit_layout_mixed_case_keeps_widescreen_through_whole_startup() {
+    assert_widescreen_override("wIdEsCrEeN");
+}
+
+#[test]
+fn explicit_layout_saved_index_keeps_widescreen_through_whole_startup() {
+    assert_widescreen_override("2");
+}
+
+#[test]
+fn explicit_layout_combined_index_keeps_widescreen_through_whole_startup() {
+    assert_widescreen_override("10");
+}
+
+fn assert_widescreen_override(preferred: &'static str) {
     test_timeout! {
-        for preferred in ["Widescreen", "wIdEsCrEeN", "2", "10"] {
-            let temp = tempfile::tempdir().expect("create isolated override fixture");
-            let env = WowLuaEnv::new().expect("fresh pre-addon environment");
-            env.set_display_size(1920.0, 1080.0).expect("display input");
-            import_cache(&env, temp.path(), Some(preferred), ACCOUNT_CACHE, CHARACTER_CACHE);
-            let warnings = load_whole_game_ui(&env);
-            env.exec(r#"
-                local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-                assert(EditModeManagerFrame.layoutInfo.activeLayout == #presets + 2,
-                    'explicit Widescreen override must address the combined list')
-                assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen',
-                    'explicit override identity must survive preset insertion')
-                local width, height = MicroMenu:GetSize()
-                assert(width > 0 and height > width,
-                    'explicit Widescreen retains its vertical Micro Menu')
-            "#).unwrap_or_else(|error| panic!("whole startup override {preferred}: {error}"));
-            assert!(warnings.is_empty(), "startup warnings for {preferred}: {warnings:?}");
-        }
+        let temp = tempfile::tempdir().expect("create isolated override fixture");
+        let env = WowLuaEnv::new().expect("fresh pre-addon environment");
+        env.set_display_size(1920.0, 1080.0).expect("display input");
+        import_cache(&env, temp.path(), Some(preferred), ACCOUNT_CACHE, CHARACTER_CACHE);
+        let warnings = load_whole_game_ui(&env);
+        env.exec(r#"
+            local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
+            assert(EditModeManagerFrame.layoutInfo.activeLayout == #presets + 2,
+                'explicit Widescreen override must address the combined list')
+            assert(EditModeManagerFrame:GetActiveLayoutInfo().layoutName == 'Widescreen',
+                'explicit override identity must survive preset insertion')
+            local width, height = MicroMenu:GetSize()
+            assert(width > 0 and height > width,
+                'explicit Widescreen retains its vertical Micro Menu')
+        "#).unwrap_or_else(|error| panic!("whole startup override {preferred}: {error}"));
+        assert!(warnings.is_empty(), "startup warnings for {preferred}: {warnings:?}");
     }
 }

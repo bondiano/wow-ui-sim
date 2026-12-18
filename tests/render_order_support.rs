@@ -39,6 +39,50 @@ pub(crate) fn make_texture_manager() -> TextureManager {
     TextureManager::new()
 }
 
+pub(crate) fn supply_offline_texture(
+    textures: &mut TextureManager,
+    path: &str,
+    image: impl FnOnce() -> RgbaImage,
+) {
+    #[cfg(feature = "casc")]
+    if std::env::var("WOW_SIM_CASC").as_deref() != Ok("0")
+        && asset_resolver::wow_install_path().is_some()
+    {
+        return;
+    }
+    if textures.load(path).is_some() {
+        return;
+    }
+    let image = image();
+    textures.insert_test_texture(
+        path,
+        wow_ui_sim::texture::TextureData {
+            width: image.width(),
+            height: image.height(),
+            pixels: image.into_raw().into(),
+        },
+    );
+}
+
+pub(crate) fn circle_mask(size: u32, pixel: fn(u8) -> [u8; 4]) -> RgbaImage {
+    let radius = size as f32 * 0.5;
+    RgbaImage::from_fn(size, size, |x, y| {
+        let dx = x as f32 + 0.5 - radius;
+        let dy = y as f32 + 0.5 - radius;
+        let value = if dx * dx + dy * dy <= radius * radius {
+            255
+        } else {
+            0
+        };
+        image::Rgba(pixel(value))
+    })
+}
+
+pub(crate) fn supply_portrait_mask(textures: &mut TextureManager, path: &str, size: u32) {
+    // Regular mask textures use alpha alone, even for opaque black pixels.
+    supply_offline_texture(textures, path, || circle_mask(size, |a| [0, 0, 0, a]));
+}
+
 pub(crate) fn build_screenshot_like_batch(
     env: &WowLuaEnv,
     width: u32,

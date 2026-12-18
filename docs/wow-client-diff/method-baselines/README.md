@@ -10,10 +10,12 @@ Byte-for-byte copies of reviewed `complete-diff_methods_{extra,missing}.txt` fil
 | mists | no-retail-epoch | 0 | 0 | 11633 | 38 |
 | era | no-retail-epoch | 0 | 0 | 11633 | 38 |
 | anniversary | no-retail-epoch | 0 | 0 | 11633 | 38 |
-| wowforever | no-retail-epoch | 1 | 1 | 11825 | 38 |
+| wowforever | no-retail-epoch | 1 | 1 | 11798 | 38 |
 
 Layout: `<profile>/<actual-epoch>/forbidden-<0or1>-on-update-<0or1>/diff_methods_{extra,missing}.txt`.
 
 PROVENANCE: Retail 12.1.5 baseline generated twice on 2026-11-03 from build `fef520c5b` with `integration method_diff_coverage::refresh_method_diff_files --exact --ignored --nocapture`. Both runs were byte-identical. Against the root Retail 12.1.0 baseline, the extra set adds 32 rounding rows and `MessageFrame:RemoveMessagesByAccessID`; the missing set is unchanged. Rounding is declared by pinned `Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua:202,653`. The message method remains on MessageFrame by the tested simulator contract; the frozen discovery is not a native oracle.
+
+The Forever baseline tracks the current simulator metatables. The extra set excludes path-only `CreateControlPoint` and four mixin helpers. It includes the shared focus, text-width and slot-visibility methods, texture-only file dimensions and `MessageFrame:RemoveMessagesByAccessID`. The missing set is unchanged.
 
 Configuration-specific selection follows the user-approved policy; these files retain reviewed simulator comparison results, not native catalogs. Selection is for the current explicit configuration, not automatic execution of the full matrix. The root [extra](../diff_methods_extra.txt) and [missing](../diff_methods_missing.txt) files retain the Retail 12.1.0 baseline. Frozen WowDiscovery remains unchanged.

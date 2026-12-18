@@ -460,6 +460,11 @@ fn is_spellbook_shown(app: &App) -> crate::Result<bool> {
 
 fn is_lfg_panel_shown(app: &App) -> crate::Result<bool> {
     let env = app.env.borrow();
+    if cfg!(feature = "client-wowforever") {
+        return env.eval::<bool>(
+            "return LFGParentFrame ~= nil and LFGParentFrame:IsVisible() and LFGListingFrame ~= nil and LFGListingFrame:IsVisible()",
+        );
+    }
     env.eval::<bool>(
         "return PVEFrame ~= nil and PVEFrame:IsShown() and GroupFinderFrame ~= nil and GroupFinderFrame:IsShown()",
     )

@@ -15,13 +15,16 @@ const MAX_BACKOFF: Duration = Duration::from_millis(50);
 /// until the child execs, so our exec of the freshly written file fails with
 /// ETXTBSY. Cargo retries the same condition.
 pub(crate) fn output_with_busy_retry(command: &mut Command) -> io::Result<Output> {
+    retry_busy(|| command.output())
+}
+
+pub(crate) fn retry_busy(mut spawn: impl FnMut() -> io::Result<Output>) -> io::Result<Output> {
     let mut attempts = 1;
     let mut backoff = INITIAL_BACKOFF;
     loop {
-        match command.output() {
+        match spawn() {
             Err(error)
-                if error.kind() == io::ErrorKind::ExecutableFileBusy
-                    && attempts < MAX_ATTEMPTS =>
+                if error.kind() == io::ErrorKind::ExecutableFileBusy && attempts < MAX_ATTEMPTS =>
             {
                 attempts += 1;
                 thread::sleep(backoff);

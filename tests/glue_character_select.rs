@@ -1651,21 +1651,7 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
     "#,
         )
     });
-    let first_error = env.state().borrow().lua_errors[errors_before..]
-        .first()
-        .map(|error| error.lines().next().unwrap_or_default().to_owned());
-    if let Some(first_error) = first_error {
-        const EXPECTED_R79_STOP: &str = concat!(
-            "bad argument #1 to 'SetCameraZoomLevel' ",
-            "(Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom]))"
-        );
-        assert_eq!(
-            first_error, EXPECTED_R79_STOP,
-            "unexpected real-control first error"
-        );
-        // Assert the exact boundary, then remain RED: this is not error tolerance.
-        panic!("R79 real Create-button RED at verified first error: {first_error}");
-    }
+    assert_no_new_character_create_lua_errors(env, errors_before);
     submission.expect("real character creation controls should submit");
     let observed: (i32, i32, String) = env
         .eval(
@@ -1804,18 +1790,12 @@ fn assert_creation_usage(env: &WowLuaEnv, arguments: &str, usage: &str) {
     assert!(error.to_string().contains(usage), "{error}");
 }
 
-// Stays RED until the R79 DB2-backed customization provider lands; it runs
-// under optional-tests until then and returns to the normal suite when GREEN.
 #[test]
 #[cfg(all(
     feature = "optional-tests",
     any(feature = "client-retail", feature = "client-wowforever")
 ))]
 fn character_creation_submit_real_controls_wait_for_host_result() {
-    // Current reachability RED (#228): customization category cameraZoomLevel is nil.
-    // Exact first line: bad argument #1 to 'SetCameraZoomLevel'
-    // (Usage: C_CharacterCreation.SetCameraZoomLevel(zoomLevel [, keepCustomZoom])).
-    // Do not tolerate/skip it or weaken the evidenced zoom argument gate.
     test_timeout! {
         let env = load_blizzard_screen(ScreenKind::CharacterSelect);
         let original_name: String = env.eval("return UnitName('player')").unwrap();
@@ -2603,7 +2583,17 @@ fn character_create_screen_populates_races_classes_and_customizations() {
             .expect("character create data should be queryable");
 
         assert!(race_count >= 20, "expected a full race list, got {race_count}");
-        assert!(class_count >= 13, "expected a full class list, got {class_count}");
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(class_count, 9, "Forever's nine playable classes");
+            env.exec(r#"
+                for _, category in ipairs(C_CharacterCreation.GetAvailableCustomizations()) do
+                    assert(type(category.cameraZoomLevel) == "number", category.name)
+                    assert(type(category.cameraDistanceOffset) == "number", category.name)
+                end
+            "#).expect("all Forever categories should provide camera settings");
+        } else {
+            assert!(class_count >= 13, "expected a full class list, got {class_count}");
+        }
         assert!(
             category_count >= 3 && option_count >= 6,
             "expected populated customization categories/options, got {category_count} categories and {option_count} options"

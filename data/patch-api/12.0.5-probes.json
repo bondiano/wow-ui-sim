@@ -30,7 +30,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/runtime_subsystems.rs::test_animation_script_handler_matrix_matches_retail_probe",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/runtime_subsystems.rs::test_animation_script_handler_matrix_matches_retail_probe",
           "summary": "Frame, AnimationGroup, and all nine animation subtypes directly match the retained HasScript/SetScript handler matrix.",
           "source_hash": "d91042266e212c336baddb1c9238af0a9c2ccb7adc1ef5b5d43e82371eff5d2e"
         }
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/test_showuipanel.rs::repeated_show_ui_panel_pulse_closes_active_panel_stack",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/test_showuipanel.rs::repeated_show_ui_panel_pulse_closes_active_panel_stack",
           "summary": "Sequential center-panel shows replace the first panel, and CloseAllWindows hides the active second panel.",
           "source_hash": "dacaec191db2995c2b6f879429b61f67da4d257dd08fd1ebcfbbd2bc40a99632"
         }
@@ -150,7 +150,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/admin_event_api.rs::test_register_unit_event_reports_registered_unit",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/admin_event_api.rs::test_register_unit_event_reports_registered_unit",
           "summary": "Valid and invalid RegisterUnitEvent filter behavior is directly regression-tested.",
           "source_hash": "a8a9d5c5e0253abd8b8e227553f9c1f6a409085fc3854427124ab4eb5d76e81c"
         }
@@ -222,7 +222,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/frame_level.rs::test_raise_lower_do_not_change_lua_visible_raised_frame_level",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/frame_level.rs::test_raise_lower_do_not_change_lua_visible_raised_frame_level",
           "summary": "Raise/Lower tie ordering and raw frame-level boundaries are directly regression-tested.",
           "source_hash": "9b014aa7a3b8e8c42d7518e438530e6db7f8ddfecc221348790a03d7e5de58e2"
         }
@@ -247,7 +247,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/iced_app/mouse_tests.rs::mouse_focus_order_tracks_gui_hover_after_raise_and_lower",
           "summary": "GUI mouse-move hit testing keeps the higher raw-level frame as both GetMouseFocus and GetMouseFoci()[1] across Raise and Lower, then clears focus when hidden.",
           "source_hash": "7547737232f4e1779763829b063d0fdc49506472412a6307b5b24bc449c92c4d"
         }
@@ -271,7 +271,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/blizzard_debug_tools_loads.rs::devtools_dump_captures_frame_array_metadata",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/blizzard_debug_tools_loads.rs::devtools_dump_captures_frame_array_metadata",
           "summary": "Frame array insertion, slot retrieval, DevTools_Dump return shape, and emitted metadata are directly regression-tested.",
           "source_hash": "476a5ce352d55aacd6c871beffcee4b308bd01ce4210d9e7f8dc1a8b2069c77c"
         }
@@ -319,7 +319,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/security_api.rs::test_frame_identity_slots_dispatch_surrogate_methods",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/security_api.rs::test_frame_identity_slots_dispatch_surrogate_methods",
           "summary": "Frame slot zero redirects method/protection dispatch, while a slot-one-only surrogate is rejected.",
           "source_hash": "1dcb89aa8828b0142b1bf996af43d62c5d7e6aaf544f1546e170aea53bfcd3d8"
         }
@@ -368,7 +368,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/hook_script.rs::test_hook_script_rejects_pre_and_post_binding_slots",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/hook_script.rs::test_hook_script_rejects_pre_and_post_binding_slots",
           "summary": "The normal binding slot chains while explicit slots 0 and 2 return false and remain absent from GetScript.",
           "source_hash": "4765c6733be655a033a40653384c09246a1b66a3f6107ce0661181ceb66ecdd4"
         }
@@ -393,7 +393,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/security_api.rs::test_protect_methods_are_not_public_addon_surface",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/security_api.rs::test_protect_methods_are_not_public_addon_surface",
           "summary": "Legacy Protect and SetProtected methods are absent and calls fail.",
           "source_hash": "1dcb89aa8828b0142b1bf996af43d62c5d7e6aaf544f1546e170aea53bfcd3d8"
         }
@@ -417,7 +417,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/startup_warnings/late.rs::test_secure_action_button_template_is_protected_tuple_after_blizzard_framexml_load",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/startup_warnings/late.rs::test_secure_action_button_template_is_protected_tuple_after_blizzard_framexml_load",
           "summary": "SecureActionButtonTemplate instances report protected state after Blizzard FrameXML loads.",
           "source_hash": "23b237b118eb2f37812cf997db6a170505a13962138e8148d8d180ab8836531d"
         }
@@ -465,7 +465,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_without_anchors_uses_justify_h_default_point",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/xml_basics_extra.rs::layer_fontstring_without_anchors_uses_justify_h_default_point",
           "summary": "Unanchored frame-layer FontStrings receive one LEFT, CENTER, or RIGHT parent-relative point selected by justifyH while justifyV does not alter it.",
           "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
         }
@@ -513,7 +513,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_size_variants_keep_justify_h_default_points",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/xml_basics_extra.rs::layer_fontstring_size_variants_keep_justify_h_default_points",
           "summary": "No-size, width-only, height-only, and width-plus-height FontStrings retain justifyH-selected default points while configured dimensions remain intact.",
           "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
         }
@@ -537,7 +537,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "src/loader/tests/xml_basics_extra.rs::layer_fontstring_explicit_anchors_remain_authoritative",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/xml_basics_extra.rs::layer_fontstring_explicit_anchors_remain_authoritative",
           "summary": "TOP, BOTTOM, LEFT, RIGHT, and TOPLEFT explicit anchors remain the sole point regardless of justifyH.",
           "source_hash": "8ad833ad4b2a983bfc8a9a643d19cdb4c3d23c223272941f522179f074cf0890"
         }
@@ -633,7 +633,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/xml_frame_strata.rs::test_xml_protected_frame_retains_protection_and_lacks_legacy_setters",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_protected_frame_retains_protection_and_lacks_legacy_setters",
           "summary": "An XML frame with protected=true remains protected and unforbidden while legacy protection setters stay absent and fail when called.",
           "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
         }
@@ -727,7 +727,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/set_atlas_arguments.rs::test_set_atlas_argument_validation_matches_retail",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/set_atlas_arguments.rs::test_set_atlas_argument_validation_matches_retail",
           "summary": "No-argument and boolean calls raise usage errors, nil clears successfully, and numeric atlas IDs are accepted.",
           "source_hash": "657a1aa59b5b4165aa4167aa1adc4bf3463bb8b38bbead088b760079b151b176"
         },
@@ -739,7 +739,7 @@
         },
         {
           "kind": "test",
-          "reference": "tests/methods_texture.rs::test_set_atlas_unknown",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/methods_texture.rs::test_set_atlas_unknown",
           "summary": "An unknown atlas name remains observable without fabricating a texture path.",
           "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
         }
@@ -765,7 +765,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
           "summary": "Known texture path resolution to retained FDID 130828 is directly regression-tested.",
           "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
         }
@@ -789,7 +789,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/methods_texture.rs::test_set_texture_known_path_returns_fdid_and_no_args_clear",
           "summary": "Nil and no-argument texture clearing are directly regression-tested.",
           "source_hash": "18ba440b317bc2353a5ece206929eda1b6012145f0d4e015d5ec45000bbe3d36"
         }
@@ -814,14 +814,14 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
           "summary": "Bare absolute and fixed XML frame-level behavior is directly regression-tested.",
           "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
         }
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset"
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset"
       ],
       "assertions": [],
       "commit": "11543bc5c",
@@ -839,7 +839,7 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
           "summary": "Parent-level propagation and fixed/non-fixed reparent behavior are directly regression-tested.",
           "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
         }
@@ -865,14 +865,14 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
+          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
           "summary": "Fixed and use-parent-level query behavior is directly regression-tested.",
           "source_hash": "4d296cb8c012be5d5d87b68c2b16047fcca63970bd580f00b122cc6994364216"
         }
       ],
       "tests": [
         "tests/xml_frame_strata.rs::test_xml_frame_level_uses_parent_relative_offset",
-        "tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset",
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/xml_frame_strata.rs::test_xml_fixed_frame_level_stops_parent_propagation_after_initial_offset",
         "tests/xml_frame_strata.rs::test_xml_use_parent_level_overrides_inherited_frame_level"
       ],
       "assertions": [],

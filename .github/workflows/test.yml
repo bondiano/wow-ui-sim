@@ -36,6 +36,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Patch audit evidence points to historical blobs and ancestor commits.
+          fetch-depth: ${{ inputs.full-suite && '0' || '1' }}
           persist-credentials: false
 
       - name: Make space on the hosted runner for the optional test binaries

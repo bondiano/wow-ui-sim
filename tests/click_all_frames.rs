@@ -48,6 +48,9 @@ fn setup_full_ui() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     load_all_blizzard_addons(&env);
     preload_click_panels(&env);
+    // ToggleGuildFrame requires BNConnected() when communities are enabled.
+    #[cfg(feature = "client-wowforever")]
+    common::supply_connected_battle_net(&env);
     install_test_error_handler(&env);
     install_test_ui_error_capture(&env);
     fire_startup_events(&env);

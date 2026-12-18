@@ -53,6 +53,7 @@ fn forever_missing_spell_data_reports_generation_command() {
         .args(["issue13_spell_range::forever_missing_spell_data_reports_generation_command", "--exact", "--nocapture"])
         .env("WOW_SIM_TEST_MISSING_FOREVER_SPELLS", "1")
         .env("XDG_CACHE_HOME", cache.path())
+        .env("HOME", cache.path())
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));

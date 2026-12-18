@@ -66,6 +66,13 @@ fn run_fixture_case(selector: &str, executable: &std::path::Path) -> std::proces
     let storage = data.join("wow-sim");
     std::fs::create_dir_all(&storage).expect("create child-only CVar directory");
     std::fs::write(storage.join("cvars.json"), b"{}").expect("seed empty CVar overrides");
+    #[cfg(all(target_os = "macos", feature = "client-wowforever"))]
+    {
+        let spells = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
+        let cache = root.join("Library/Caches/wow-ui-sim/spells/wowforever");
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::copy(spells, cache.join("spells.json")).expect("copy pinned Forever spell data");
+    }
     let mut command = Command::new(child);
     command
         .args([selector, "--exact", "--nocapture"])

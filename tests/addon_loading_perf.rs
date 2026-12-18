@@ -24,6 +24,9 @@ const MIN_HEAVY_ADDON_ALLOWED_REGRESSION: Duration = Duration::from_millis(400);
 const NEW_HEAVY_ADDON_OUTLIER_THRESHOLD: Duration = Duration::from_secs(1);
 const KNOWN_HEAVY_ADDON_BUDGETS: &[(&str, Duration)] = &[
     ("Blizzard_ActionBar", Duration::from_millis(7700)),
+    // Forever loads a separate set of gamepad bars alongside Blizzard_ActionBar.
+    #[cfg(feature = "client-wowforever")]
+    ("Blizzard_GamepadActionBars", Duration::from_secs(5)),
     ("Blizzard_UIPanels_Game", Duration::from_millis(2700)),
     ("Blizzard_Communities", Duration::from_millis(1200)),
     ("Blizzard_UnitFrame", Duration::from_millis(1200)),

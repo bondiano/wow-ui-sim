@@ -84,8 +84,20 @@ pub(crate) fn with_performance_timeout_at<F: FnOnce() + Send + 'static>(
     timeout_reexec::run_at(secs, path, workload_gate::Mode::Exclusive, f);
 }
 
+// Non-Linux test cases share one process. Keep the queue outside the timed
+// section, just like the Linux re-exec gate, so parallel loads do not inflate
+// the measured duration of a performance case.
+#[cfg(not(target_os = "linux"))]
+static TIMED_WORKLOADS: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
 #[cfg(not(target_os = "linux"))]
 pub fn with_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
+    let _shared = TIMED_WORKLOADS.read().unwrap_or_else(|e| e.into_inner());
+    run_timed_thread(secs, f);
+}
+
+#[cfg(not(target_os = "linux"))]
+fn run_timed_thread<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
     let (tx, rx) = std::sync::mpsc::channel();
     let handle = std::thread::spawn(move || {
         f();
@@ -104,7 +116,8 @@ pub fn with_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
 
 #[cfg(not(target_os = "linux"))]
 pub fn with_performance_timeout<F: FnOnce() + Send + 'static>(secs: u64, f: F) {
-    with_timeout(secs, f);
+    let _exclusive = TIMED_WORKLOADS.write().unwrap_or_else(|e| e.into_inner());
+    run_timed_thread(secs, f);
 }
 
 /// Run an ordinary expensive workload alongside other shared workloads.

@@ -883,10 +883,26 @@ mod tests {
             race_count >= 20,
             "expected many race defaults, got {race_count}"
         );
-        assert!(
-            class_count >= 13,
-            "expected many class defaults, got {class_count}"
-        );
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(class_count, 9, "Forever's nine playable classes");
+            env.exec(
+                r#"
+                local expected = { [1]=true, [2]=true, [3]=true, [4]=true, [5]=true,
+                                   [7]=true, [8]=true, [9]=true, [11]=true }
+                for _, class in ipairs(C_CharacterCreation.GetAvailableClasses()) do
+                    assert(expected[class.classID], "unexpected or repeated class ID")
+                    expected[class.classID] = nil
+                end
+                assert(next(expected) == nil, "missing Forever class")
+                "#,
+            )
+            .expect("Forever class roster should match the ChrClasses catalog");
+        } else {
+            assert!(
+                class_count >= 13,
+                "expected many class defaults, got {class_count}"
+            );
+        }
         assert!(
             category_count >= 3,
             "expected customization categories, got {category_count}"

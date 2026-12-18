@@ -245,7 +245,7 @@ mod tests {
                 if isExpansionTrial ~= false or expansionTrialRemaining ~= __TRIAL_REMAINING__ then return "expansion_trial_info" end
                 if IsTrialAccount() ~= false or IsRestrictedAccount() ~= false then return "account_restrictions" end
                 if IsVeteranTrialAccount() ~= false or IsAccountSecured() ~= true then return "account_status" end
-                if IsMacClient() ~= false or IsWindowsClient() ~= false then return "platform" end
+                if IsMacClient() ~= __MAC__ or IsWindowsClient() ~= __WINDOWS__ then return "platform" end
                 local primaryGraphicsApi, fallbackGraphicsApi = GetGraphicsAPIs()
                 if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
@@ -306,7 +306,7 @@ mod tests {
     fn client_info_probe() -> String {
         let (version, build) = crate::client_profile::client_identity().unwrap();
         let expansion = crate::client_profile::ACTIVE.expansion_level().to_string();
-        let modeled_realm = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        let modeled_client = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
         CLIENT_INFO_PROBE
             .replace("__VERSION__", &version)
             .replace("__BUILD__", &build)
@@ -317,7 +317,9 @@ mod tests {
             .replace("__EXPANSION__", &expansion)
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
-            .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
+            .replace("__MAC__", &(modeled_client && cfg!(target_os = "macos")).to_string())
+            .replace("__WINDOWS__", &(modeled_client && cfg!(target_os = "windows")).to_string())
+            .replace("__REALM_ID__", if modeled_client { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
             // Retail supplies no native graphics API by default; Auto is the final choice.

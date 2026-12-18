@@ -38,14 +38,18 @@ fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() 
             '1:base:1,1:hook:1,1:last:1,2:base:1,2:hook:1,2:last:1,1:base:2,1:hook:2,1:last:2')
 
         local solo = create('Frame')
+        local calls = 0
         local hook = function(self, value)
             assert(self == solo and value == payload)
+            calls = calls + 1
             return 'solo', nil, 13
         end
         assert(solo:HookScript('OnEvent', hook) == true)
-        assert(solo:GetScript('OnEvent') == hook)
-        local text, missing, number = solo:GetScript('OnEvent')(solo, payload)
-        assert(text == 'solo' and missing == nil and number == 13)
+        -- Even a first hook is protected by a composite that discards its returns.
+        local soloChain = solo:GetScript('OnEvent')
+        assert(soloChain ~= hook)
+        assert(select('#', soloChain(solo, payload)) == 0)
+        assert(calls == 1)
         assert(CreateFrame == create and type == luaType)
         "#,
     )
@@ -53,7 +57,7 @@ fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() 
 }
 
 #[test]
-fn reload_factory_hook_errors_abort_the_chain_but_not_other_event_listeners() {
+fn reload_factory_original_errors_abort_the_chain_but_hook_errors_allow_outer_hooks() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
@@ -65,7 +69,9 @@ fn reload_factory_hook_errors_abort_the_chain_but_not_other_event_listeners() {
             HookFailureLog[#HookFailureLog + 1] = 'base'
             error('factory old-handler failure')
         end)
-        bad:HookScript('OnEvent', function() error('unreachable hook') end)
+        bad:HookScript('OnEvent', function()
+            HookFailureLog[#HookFailureLog + 1] = 'unreachable hook'
+        end)
         good:SetScript('OnEvent', function(self, event)
             assert(self == good and event == 'PLAYER_ENTERING_WORLD')
             HookFailureLog[#HookFailureLog + 1] = 'other-frame'
@@ -76,11 +82,17 @@ fn reload_factory_hook_errors_abort_the_chain_but_not_other_event_listeners() {
         HookFailureLog = {}
 
         local hooked = CreateFrame('Frame')
+        local reports, outerCalls = {}, 0
+        local previous = geterrorhandler()
+        seterrorhandler(function(message) reports[#reports + 1] = message end)
         hooked:SetScript('OnEvent', function() end)
         hooked:HookScript('OnEvent', function() error('factory hook failure') end)
-        hooked:HookScript('OnEvent', function() error('unreachable last hook') end)
+        hooked:HookScript('OnEvent', function() outerCalls = outerCalls + 1 end)
         local success, failure = pcall(hooked:GetScript('OnEvent'), hooked)
-        assert(not success and tostring(failure):find('factory hook failure', 1, true))
+        seterrorhandler(previous)
+        assert(success, failure)
+        assert(#reports == 1 and reports[1]:find('factory hook failure', 1, true))
+        assert(outerCalls == 1)
         "#,
     )
     .unwrap();

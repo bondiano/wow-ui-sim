@@ -12,11 +12,12 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use std::sync::atomic::{AtomicU64, Ordering};
 
-/// Build a `TargetInfo` with default stats from admin-supplied unit
-/// parameters. GUID is stamped with the subsecond clock so repeated
-/// admin calls produce distinguishable GUIDs without requiring the
-/// caller to supply one.
+// A single SetEnemyPool can create multiple enemies in one clock tick.
+// Start above the low IDs reserved for seeded player and party members.
+static NEXT_ADMIN_UNIT_ID: AtomicU64 = AtomicU64::new(1_000_000);
+
 pub(super) fn make_target_info(
     unit_id: &str,
     name: &str,
@@ -24,14 +25,11 @@ pub(super) fn make_target_info(
     class_index: i32,
     is_enemy: bool,
 ) -> TargetInfo {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.subsec_nanos())
-        .unwrap_or(0);
+    let id = NEXT_ADMIN_UNIT_ID.fetch_add(1, Ordering::Relaxed);
     let guid = if is_enemy {
-        format!("Creature-0-0-0-0-0-{}", nanos % 1_000_000)
+        format!("Creature-0-0-0-0-0-{id}")
     } else {
-        format!("Player-0000-{:08}", nanos % 100_000_000)
+        format!("Player-0000-{id:08}")
     };
     TargetInfo {
         unit_id: unit_id.to_string(),

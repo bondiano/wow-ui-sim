@@ -15,14 +15,23 @@
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(crate) fn register_c_wow_survey_surface(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_WowSurvey")?;
     table_set_rust_fn_static(state, namespace, "OpenSurvey", open_survey)?;
+    #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "TriggerSurveyServe", trigger_survey_serve)?;
+    #[cfg(feature = "client-wowforever")]
+    crate::c_api::helpers::register_namespace_function_with_flags(
+        state,
+        "C_WowSurvey",
+        "TriggerSurveyServe",
+        trigger_survey_serve,
+        3,
+    )?;
     Ok(())
 }
 
@@ -41,7 +50,25 @@ fn trigger_survey_serve(state: &mut LuaState) -> LuaResult<u32> {
     // no `SURVEY_DELIVERED` dispatch. UNKNOWN: nil-argument behavior (the
     // reader helper contract is UNKNOWN); this keeps the strict
     // required-integer read, which errors on nil, as a labeled guess.
-    let moment = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-retail")]
+    let moment = <i32 as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    let moment = forever_delivery_moment(state)?;
     borrow_state_mut(state)?.wow_survey_last_moment = Some(moment);
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn forever_delivery_moment(state: &LuaState) -> LuaResult<i32> {
+    use crate::c_api::helpers::{bad_argument, read_untainted_value};
+    // Forever WowSurveyDocumentation.lua requires a SurveyDeliveryMoment enum.
+    const NAME: &str = "TriggerSurveyServe";
+    const USAGE: &str = "expected SurveyDeliveryMoment";
+    let (moment, _) = read_untainted_value(state, 1, NAME, USAGE)?;
+    match moment {
+        rilua::Val::Num(value) if value.fract() == 0.0 && (0.0..=7.0).contains(&value) => {
+            Ok(value as i32)
+        }
+        _ => Err(bad_argument(1, NAME, USAGE)),
+    }
 }

@@ -125,7 +125,13 @@ fn forever_gamepad_cvar_defaults_drive_vendor_mapping_and_events() {
 #[test]
 #[cfg(feature = "client-wowforever")]
 fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
-    let env = WowLuaEnv::new().unwrap();
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, build_blizzard_addon_closure_env,
+    };
+
+    // InitializePossessBar registers with SharedXMLBase's GlobalCallbackRegistry.
+    let cache = blizzard_ui_dir();
+    let (env, _) = build_blizzard_addon_closure_env(&cache, &["Blizzard_SharedXMLBase"], &[]);
     env.exec(
         r#"
         GamepadActionBarMixin = {}
@@ -138,7 +144,6 @@ fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
     "#,
     )
     .unwrap();
-    let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     for file in ["GamepadOverrideBarMixin.lua", "PossessBar.lua"] {
         env.exec(
             &std::fs::read_to_string(cache.join("Blizzard_GamepadActionBars").join(file)).unwrap(),

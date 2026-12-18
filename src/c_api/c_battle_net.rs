@@ -872,6 +872,10 @@ fn write_game_account_character(state: &mut LuaState, t: Val, ga: &BnetGameAccou
     table_set(state, t, "realmName", realm_name);
     table_set(state, t, "realmDisplayName", realm_display_name);
     table_set(state, t, "realmID", Val::Num(ga.realm_id as f64));
+    // Camelot's travel-pass menu consumes the non-nil flag from
+    // BattleNetDocumentation.lua. A zero realm ID denotes missing realm data.
+    #[cfg(feature = "client-wowforever")]
+    table_set(state, t, "hasRealmInfo", Val::Bool(ga.realm_id > 0));
     table_set(state, t, "classID", Val::Num(ga.class_id as f64));
     table_set(state, t, "className", class_name);
     table_set(

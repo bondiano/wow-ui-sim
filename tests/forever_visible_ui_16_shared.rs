@@ -260,6 +260,11 @@ fn original_forever_travel_pass_lookup() {
             account.is_online = true;
         }
     }
+    let realm = env.state().borrow().bnet_friends[0].game_accounts[0].realm_id;
+    env.state().borrow_mut().bnet_friends[0].game_accounts[0].realm_id = 0;
+    env.exec("assert(C_BattleNet.GetFriendGameAccountInfo(1,1).hasRealmInfo == false)").unwrap();
+    env.state().borrow_mut().bnet_friends[0].game_accounts[0].realm_id = realm;
+    env.exec("assert(C_BattleNet.GetFriendGameAccountInfo(1,1).hasRealmInfo == true)").unwrap();
     for (index, id) in [(2, 200001), (3, 200002)] {
         env.exec(&format!(r#"
             FriendsFrame_SetupTravelPassDropdown(1, FriendsFrame)

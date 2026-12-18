@@ -15,7 +15,7 @@ const LANE_FILE_SCOPE_MIXINS: &[&str] = &[
     "AchievementCategoryTemplateMixin",
     "AchievementCategoryTemplateButtonMixin",
     "AchievementTemplateMixin",
-    "AchivementButtonCheckMixin",
+    super::BUTTON_CHECK_MIXIN,
     "AchievementsObjectivesMixin",
     "AchievementStatTemplateMixin",
     "AchievementMetaCriteriaMixin",
@@ -68,21 +68,8 @@ fn achievement_ui_load_emits_no_lane_specific_lua_errors() {
 
         assert!(
             lane_lua_errors.is_empty(),
-            "Blizzard_AchievementUI emitted lane-specific Lua errors during the smoke-shape \
-             closure load. The addon defines AchievementCategoryTemplateMixin / \
-             AchievementCategoryTemplateButtonMixin / AchievementTemplateMixin / \
-             AchivementButtonCheckMixin / AchievementsObjectivesMixin / \
-             AchievementStatTemplateMixin / AchievementMetaCriteriaMixin / \
-             AchievementComparisonTemplateMixin / AchivementComparisonStatMixin / \
-             AchievementFullSearchResultsButtonMixin at file scope across one Lua file plus its \
-             XML sibling — any nil-call, missing global, or template-resolution failure would \
-             surface here. The filter matches any error message containing the substring \
-             `Achievement` or `Achivement` (the source has typo'd mixin names \
-             `AchivementButtonCheckMixin` / `AchivementComparisonStatMixin` at \
-             Blizzard_AchievementUI.lua:1629,2908 — preserved verbatim because Blizzard's API \
-             contract uses the misspelling). The disjunction covers both file paths \
-             (`Interface/BlizzardUI/Blizzard_AchievementUI/...`) and global identifiers \
-             (`Achievement*Mixin`, `Achivement*Mixin`). Got:\n  {}",
+            "Blizzard_AchievementUI emitted errors during the smoke-shape closure load. \
+             Checked both Achievement and Achivement spellings:\n  {}",
             lane_lua_errors.join("\n  ")
         );
     });
@@ -175,16 +162,7 @@ fn achievement_ui_load_on_demand_root_executes_file_scope_code() {
 
             assert!(
                 is_table,
-                "Mixin `{mixin_name}` MUST be a table after the smoke-shape harness loads \
-                 `Blizzard_AchievementUI`. Each entry in `LANE_FILE_SCOPE_MIXINS` is declared \
-                 via `Mixin = {{}}` at file scope across the lane's single Lua file \
-                 (Blizzard_AchievementUI.lua:496,571,1039,1629,1674,2125,2580,2682,2908,3392). \
-                 If the LoadOnDemand flag silently skipped the addon's load, the closure walker \
-                 would still list it in `loaded` (since LoD routing happens upstream) but the \
-                 file chunks would never run — leaving these globals as nil. A nil reading here \
-                 means the LoadOnDemand handling in `load_addon` regressed: the addon was \
-                 discovered but its file chunks didn't execute. Got \
-                 `type({mixin_name}) == \"table\"` returned false."
+                "Expected file-scope mixin `{mixin_name}` to be a table after loading `{ROOT}`"
             );
         }
 
@@ -266,8 +244,7 @@ fn achievement_ui_loaded_set_contains_every_declared_toc_dependency() {
     declared_deps.extend(toc.optional_deps());
 
     assert_eq!(
-        declared_deps,
-        CURRENT_TOC_DEPENDENCIES,
+        declared_deps, CURRENT_TOC_DEPENDENCIES,
         "`{ROOT}` currently declares these direct dependencies. Update this source \
          contract with the TOC if retail changes it."
     );

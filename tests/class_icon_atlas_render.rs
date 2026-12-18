@@ -86,7 +86,7 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
             })
         },
     );
-    render_order_support::supply_circle_mask(&mut tex_mgr, r"Interface\Masks\CircleMask", 64);
+    render_order_support::supply_portrait_mask(&mut tex_mgr, r"Interface\Masks\CircleMask", 64);
     let batch = render_order_support::build_screenshot_like_batch(
         &env,
         width,
@@ -206,5 +206,8 @@ fn supply_offline_minimap_mask(textures: &mut wow_ui_sim::texture::TextureManage
     let mask = wow_ui_sim::atlas::get_render_atlas_info("ui-hud-minimap-frame-generic-mask")
         .expect("Forever minimap mask atlas")
         .info;
-    render_order_support::supply_circle_mask(textures, mask.file, mask.width);
+    // The HUD minimap uses a grayscale mask with opaque alpha.
+    render_order_support::supply_offline_texture(textures, mask.file, || {
+        render_order_support::circle_mask(mask.width, |v| [v, v, v, 255])
+    });
 }

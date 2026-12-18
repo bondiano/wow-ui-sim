@@ -266,7 +266,7 @@ fn supply_target_portrait_art(env: &WowLuaEnv, textures: &mut wow_ui_sim::textur
     let mask = wow_ui_sim::atlas::get_render_atlas_info("CircleMask")
         .expect("portrait mask atlas")
         .info;
-    render_order_support::supply_circle_mask(textures, mask.file, mask.width);
+    render_order_support::supply_portrait_mask(textures, mask.file, mask.width);
     render_order_support::supply_offline_texture(textures, icon.file, || {
         // Fill only the selected cell. Its corners stay opaque so a missing
         // mask cannot pass the comparison against the hidden portrait.

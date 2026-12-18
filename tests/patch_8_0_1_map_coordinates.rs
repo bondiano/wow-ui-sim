@@ -16,13 +16,27 @@ fn patch_8_0_1_world_position_requires_a_real_projection() {
     assert_eq!(count, 0);
 }
 
-// A rectangle is only eligible if its map exists. Forever has no Retail map 2248.
+// A rectangle requires a known map. Neither Retail ID is in the Forever catalog.
 fn projection_fixture() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let mut sim = env.state().borrow_mut();
-    let mut map = sim.maps[&84].clone();
-    map.ui_map_id = 2248;
-    sim.maps.entry(2248).or_insert(map);
+    for ui_map_id in [84, 2248] {
+        sim.maps
+            .entry(ui_map_id)
+            .or_insert_with(|| wow_ui_sim::lua_api::state::MapData {
+                ui_map_id,
+                name: format!("Projection fixture {ui_map_id}"),
+                map_type: 3,
+                parent_map_id: 0,
+                flags: 0,
+                child_map_ids: vec![],
+                child_rects: vec![],
+                rect_on_parent: None,
+                map_group_id: None,
+                map_group_relative_height_index: 0,
+                levels: None,
+            });
+    }
     drop(sim);
     env
 }

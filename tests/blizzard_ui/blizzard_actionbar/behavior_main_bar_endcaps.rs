@@ -65,10 +65,15 @@ fn main_bar_endcaps_follow_camelot_hidden_setting_and_edit_mode() {
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         assert_alliance_endcap_atlases(env);
+        // Camelot hides default-position caps that do not fit the screen.
+        // Leave room for both and let the next-frame resize callbacks run.
+        env.set_screen_size(1600.0, 1200.0);
+        wow_ui_sim::startup::run_extra_update_ticks(env, 1);
         env.exec(r#"
             local caps = MainActionBar.EndCaps
             local hidden = Enum.EditModeMainActionBarEndCapSetting.Hidden
             for _, cap in ipairs({caps.LeftEndCap, caps.RightEndCap}) do
+                assert(cap:DoesFitOnScreen(), "endcap must fit before testing Hidden")
                 for _, value in ipairs({0, 1, 0}) do
                     cap:UpdateSystemSettingValue(hidden, value)
                     assert(cap:IsShown() == (value == 0), "Hidden setting controls this endcap")

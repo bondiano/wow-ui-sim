@@ -217,6 +217,8 @@ mod tests {
     fn run_cache_test_mode(mode: &str) {
         match mode {
             "cold" => assert_cold_cache(),
+            #[cfg(feature = "optional-tests")]
+            "live" => assert_live_cache(),
             "disabled" => super::prepare_gui_casc_resolution_cache()
                 .expect("disabled CASC must not open an invalid install"),
             "failure" => {
@@ -332,6 +334,32 @@ mod tests {
             "live CASC cache smoke test: product={product} install={}",
             install.display()
         );
+        // A cold rebuild replaces the SQLite database and its journal. Other
+        // tests can open the same build concurrently, and resolver paths are
+        // cached process-wide, so give the live install a private child cache.
+        let cache = tempfile::tempdir().unwrap();
+        let output = bounded_process::output(
+            90,
+            Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", CACHE_TEST, "--nocapture"])
+                .env("WOW_SIM_GUI_CACHE_TEST_MODE", "live")
+                .env("WOW_INSTALL_PATH", install)
+                .env("WOW_PRODUCT", product)
+                .env("ASSET_RESOLVER_CACHE_DIR", cache.path()),
+        )
+        .unwrap();
+        assert!(
+            output.status.success(),
+            "live cache preparation failed:\n{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(cache.path().join("casc").is_dir());
+    }
+
+    #[cfg(feature = "optional-tests")]
+    fn assert_live_cache() {
+        let install = asset_resolver::wow_install_path().expect("selected live install");
         super::prepare_gui_casc_resolution_cache()
             .expect("live install must provide readable GUI CASC bootstrap content");
         let cache_dir = asset_resolver::casc_resolver::casc_cache_dir_for_install(install)

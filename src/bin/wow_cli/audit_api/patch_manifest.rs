@@ -2031,8 +2031,9 @@ mod tests {
     #[test]
     fn historical_test_reference_checks_selector_against_committed_source() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let path = "git:HEAD:src/bin/wow_cli/audit_api/patch_manifest.rs";
-        let reference = format!("{path}::checked_in_patch_manifests_parse");
+        // This test existed at the audited revision and has since been renamed.
+        let path = "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/userdata_proxy.rs";
+        let reference = format!("{path}::abbreviate_config_is_table_with_methods");
         assert_eq!(
             read_reference(root, &reference).unwrap(),
             read_reference(root, path).unwrap()

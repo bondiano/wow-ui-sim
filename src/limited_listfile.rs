@@ -62,9 +62,16 @@ pub fn blizzard_ui_entries() -> impl Iterator<Item = ListfileEntry> {
 }
 
 fn parse_bundled_listfile() -> HashMap<String, ListfileEntry> {
-    BUNDLED_LISTFILE
+    let rows = BUNDLED_LISTFILE.lines();
+    // The shared subset is generated from the base atlas. Forever's DB2
+    // export also pins the file IDs for its additional atlas sheets.
+    #[cfg(feature = "client-wowforever")]
+    let rows = include_str!("../data/db2/wowforever-1.60.1.71139/listfile.csv")
         .lines()
-        .filter_map(parse_row)
+        // Synthetic filedataid/ addresses are not filenames for reverse lookup.
+        .filter(|row| row.contains(";interface/"))
+        .chain(rows);
+    rows.filter_map(parse_row)
         .map(|entry| (normalize_path(entry.path), entry))
         .collect()
 }
@@ -89,6 +96,19 @@ mod tests {
             lookup_path("Interface\\Icons\\Trade_Engineering.blp"),
             Some(136243)
         );
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_talent_atlas_sheets_resolve_to_pinned_file_ids() {
+        for (key, id) in [
+            ("talents-down-c60", 7960142),
+            ("talents-background-c60", 8116735),
+            ("talents-small-divider-c60-2x", 8116737),
+        ] {
+            let path = crate::atlas::ATLAS_DB.get(key).unwrap().file;
+            assert_eq!(super::lookup_texture_path(path), Some(id), "{key}");
+        }
     }
 
     #[test]

@@ -323,6 +323,21 @@ impl TextureManager {
         self.cache.insert(normalized, data);
     }
 
+    /// Give offline tests an isolated extracted-art tree. With a live install
+    /// the same tests exercise real file IDs and CASC data instead.
+    #[cfg(test)]
+    pub(crate) fn offline_texture_root(&mut self) -> Option<&Path> {
+        #[cfg(feature = "casc")]
+        if casc_enabled() {
+            return None;
+        }
+        Some(
+            self.test_art_root
+                .get_or_insert_with(|| tempfile::tempdir().unwrap())
+                .path(),
+        )
+    }
+
     /// Resolve a WoW texture path to a file system path.
     pub fn resolve_path(&self, normalized_path: &str) -> Option<PathBuf> {
         self.source_index.borrow_mut().begin_resolution();
@@ -367,6 +382,10 @@ fn try_blizzard_interface_art_resolve(
     texture_manager: &TextureManager,
     normalized_path: &str,
 ) -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(root) = &texture_manager.test_art_root {
+        return texture_manager.try_resolve_in_dir(root.path(), normalized_path);
+    }
     let blizzard_art_root = blizzard_interface_art_root()?;
     texture_manager
         .source_index

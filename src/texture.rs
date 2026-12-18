@@ -38,6 +38,8 @@ use sim_texture::{is_blp_file, load_bc_texture_from_blp, load_texture_file};
 pub struct TextureManager {
     /// Base paths to addon directories (for addon textures).
     addons_paths: Vec<PathBuf>,
+    #[cfg(test)]
+    test_art_root: Option<tempfile::TempDir>,
     source_index: std::cell::RefCell<source_index::SourceIndex>,
     /// Negative CPU loads keyed by normalized request in this root/profile context.
     rgba_unavailable: HashMap<String, source_index::SourceObservation>,
@@ -59,6 +61,8 @@ impl TextureManager {
     pub fn new() -> Self {
         Self {
             addons_paths: Vec::new(),
+            #[cfg(test)]
+            test_art_root: None,
             source_index: Default::default(),
             rgba_unavailable: HashMap::new(),
             bc_unavailable: HashMap::new(),

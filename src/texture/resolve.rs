@@ -315,7 +315,7 @@ impl TextureManager {
         self.sub_cache.get(&key)
     }
 
-    #[cfg(test)]
+    #[doc(hidden)]
     pub fn insert_test_texture(&mut self, wow_path: &str, data: TextureData) {
         let normalized = normalize_wow_path(wow_path);
         self.size_cache

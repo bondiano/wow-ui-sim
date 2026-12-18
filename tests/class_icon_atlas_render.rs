@@ -186,19 +186,12 @@ fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
             .is_some()
     );
     #[cfg(feature = "client-wowforever")]
-    let batch = {
-        let mut batch = batch;
-        supply_offline_minimap_mask(&mut batch, &mut textures);
-        batch
-    };
+    supply_offline_minimap_mask(&mut textures);
     render_to_image(&batch, &mut textures, width, height, None)
 }
 
 #[cfg(feature = "client-wowforever")]
-fn supply_offline_minimap_mask(
-    batch: &mut wow_ui_sim::render::QuadBatch,
-    textures: &mut wow_ui_sim::texture::TextureManager,
-) {
+fn supply_offline_minimap_mask(textures: &mut wow_ui_sim::texture::TextureManager) {
     // The pinned Camelot UI uses this full-sheet mask in both modes. Keep
     // testing the installed asset whenever CASC is enabled and available.
     #[cfg(feature = "casc")]
@@ -210,27 +203,21 @@ fn supply_offline_minimap_mask(
     let mask = wow_ui_sim::atlas::get_render_atlas_info("ui-hud-minimap-frame-generic-mask")
         .expect("Forever minimap mask atlas")
         .info;
-    for request in &mut batch.mask_texture_requests {
-        if request.path != mask.file {
-            continue;
-        }
-        // Supply only the missing pixels through the texture manager's
-        // full-image crop cache. Opaque alpha forces the shader to use RGB.
-        let image = RgbaImage::from_fn(256, 256, |x, y| {
-            let r2 = (x as f32 - 127.5).powi(2) + (y as f32 - 127.5).powi(2);
-            let value = if r2 <= 128.0 * 128.0 { 255 } else { 0 };
-            image::Rgba([value, value, value, 255])
-        });
-        request
-            .path
-            .push_str("@crop:0.000000,1.000000,0.000000,1.000000");
-        let data = wow_ui_sim::texture::TextureData {
+    if textures.load(mask.file).is_some() {
+        return;
+    }
+    // Opaque alpha forces the shader to use the mask's RGB luminance.
+    let image = RgbaImage::from_fn(256, 256, |x, y| {
+        let r2 = (x as f32 - 127.5).powi(2) + (y as f32 - 127.5).powi(2);
+        let value = if r2 <= 128.0 * 128.0 { 255 } else { 0 };
+        image::Rgba([value, value, value, 255])
+    });
+    textures.insert_test_texture(
+        mask.file,
+        wow_ui_sim::texture::TextureData {
             width: image.width(),
             height: image.height(),
             pixels: image.into_raw().into(),
-        };
-        textures
-            .cache_crop_request_alias(&request.path, &data)
-            .unwrap();
-    }
+        },
+    );
 }

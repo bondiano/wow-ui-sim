@@ -34,6 +34,9 @@ struct DirectorySnapshot {
     complete: bool,
     // Preserve first read_dir match (including directories), just like paths.rs.
     entries: HashMap<String, PathBuf>,
+    // Case-sensitive volumes can contain more than one spelling of a name.
+    #[cfg(any(target_vendor = "apple", windows))]
+    alternate_spellings: HashSet<std::ffi::OsString>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,6 +97,29 @@ pub struct DirectorySearch<'a> {
 }
 
 impl DirectorySearch<'_> {
+    /// A successful metadata lookup can be case-insensitive. Check each
+    /// requested component against the names stored on this volume.
+    #[cfg(any(target_vendor = "apple", windows))]
+    pub fn has_exact_spelling(&mut self, base: &Path, relative: &Path) -> bool {
+        let mut dir = base.to_path_buf();
+        for component in relative.components() {
+            if let std::path::Component::Normal(name) = component {
+                let Some(found) = self.read_match(&dir, &name.to_string_lossy()) else {
+                    return false;
+                };
+                if found.file_name() != Some(name)
+                    && !self.index.directories[&dir]
+                        .alternate_spellings
+                        .contains(name)
+                {
+                    return false;
+                }
+            }
+            dir.push(component);
+        }
+        true
+    }
+
     pub fn read_match(&mut self, dir: &Path, name: &str) -> Option<PathBuf> {
         self.index.observe_entry(dir);
         let stamp = read_source_stamp(dir)?;
@@ -124,30 +150,25 @@ impl DirectorySearch<'_> {
         self.index.directories.remove(dir);
         self.refreshed.insert(dir.to_path_buf());
         let stamp = read_source_stamp(dir)?;
-        let Some((entries, complete)) = read_directory_entries(dir) else {
+        let Some(snapshot) = read_directory_entries(dir, stamp) else {
             self.index.disallow_negative_cache();
             return None;
         };
-        if !complete {
+        if !snapshot.complete {
             self.index.disallow_negative_cache();
         }
-        if read_source_stamp(dir)? != stamp {
+        if read_source_stamp(dir)? != snapshot.stamp {
             return None;
         }
-        self.index.directories.insert(
-            dir.to_path_buf(),
-            DirectorySnapshot {
-                stamp,
-                complete,
-                entries,
-            },
-        );
+        self.index.directories.insert(dir.to_path_buf(), snapshot);
         Some(())
     }
 }
 
-fn read_directory_entries(dir: &Path) -> Option<(HashMap<String, PathBuf>, bool)> {
+fn read_directory_entries(dir: &Path, stamp: DirectoryStamp) -> Option<DirectorySnapshot> {
     let mut entries = HashMap::new();
+    #[cfg(any(target_vendor = "apple", windows))]
+    let mut alternate_spellings = HashSet::new();
     let mut complete = true;
     for entry in std::fs::read_dir(dir).ok()? {
         let Ok(entry) = entry else {
@@ -155,9 +176,20 @@ fn read_directory_entries(dir: &Path) -> Option<(HashMap<String, PathBuf>, bool)
             continue;
         };
         let key = entry.file_name().to_string_lossy().to_lowercase();
-        entries.entry(key).or_insert_with(|| entry.path());
+        if let std::collections::hash_map::Entry::Vacant(slot) = entries.entry(key) {
+            slot.insert(entry.path());
+        } else {
+            #[cfg(any(target_vendor = "apple", windows))]
+            alternate_spellings.insert(entry.file_name());
+        }
     }
-    Some((entries, complete))
+    Some(DirectorySnapshot {
+        stamp,
+        complete,
+        entries,
+        #[cfg(any(target_vendor = "apple", windows))]
+        alternate_spellings,
+    })
 }
 
 fn read_source_stamp(path: &Path) -> Option<DirectoryStamp> {

@@ -416,17 +416,31 @@ impl TextureManager {
     /// Try to resolve a path within a given base directory.
     fn try_resolve_in_dir(&self, base: &Path, path: &str) -> Option<PathBuf> {
         self.source_index.borrow_mut().observe_source(base, path);
+        let exact_file = |relative: &str| {
+            let file_path = base.join(relative);
+            if !file_path.is_file() {
+                return None;
+            }
+            // On case-folding hosts is_file() also accepts a different spelling.
+            #[cfg(any(target_vendor = "apple", windows))]
+            if !self
+                .source_index
+                .borrow_mut()
+                .search()
+                .has_exact_spelling(base, Path::new(relative))
+            {
+                return None;
+            }
+            self.source_index.borrow_mut().observe_entry(&file_path);
+            Some(file_path)
+        };
         for ext in texture_extension_priority() {
-            let file_path = base.join(format!("{}.{}", path, ext));
-            if file_path.is_file() {
-                self.source_index.borrow_mut().observe_entry(&file_path);
+            if let Some(file_path) = exact_file(&format!("{path}.{ext}")) {
                 return Some(file_path);
             }
         }
 
-        let file_path = base.join(path);
-        if file_path.is_file() {
-            self.source_index.borrow_mut().observe_entry(&file_path);
+        if let Some(file_path) = exact_file(path) {
             return Some(file_path);
         }
 

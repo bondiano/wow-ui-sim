@@ -98,17 +98,15 @@ fn toc_has_no_allow_load_or_game_type_restriction_or_secure_env() {
 
 post_wrath_ui_fixture! {
 #[test]
-fn allow_load_absent_restricts_to_game_screen_only() {
+fn allow_load_matches_active_profile_screens() {
     let toc = TocFile::from_file(&subscription_interstitial_toc()).expect("TOC parses");
 
-    assert!(
-        toc.allows_screen(ScreenKind::Game),
-        "AllowLoad absent → toc.rs:305-313 None branch → Game-only"
-    );
+    assert!(toc.allows_screen(ScreenKind::Game));
     for screen in GLUE_SCREENS {
-        assert!(
-            !toc.allows_screen(*screen),
-            "Glue screen {screen:?} excluded — sub nag only fires in-world"
+        assert_eq!(
+            toc.allows_screen(*screen),
+            toc_layout::forever(),
+            "Forever declares AllowLoad: Both, other profiles default to Game only ({screen:?})"
         );
     }
 }
@@ -136,7 +134,11 @@ fn toc_raw_bytes_pin_metadata_and_bootstrap_xml_body() {
     assert!(!raw.contains("## Dependencies"));
     assert!(!raw.contains("## RequiredDep"));
     assert!(!raw.contains("## OptionalDep"));
-    assert!(!raw.contains("## AllowLoad"));
+    if toc_layout::forever() {
+        assert!(raw.lines().any(|line| line == "## AllowLoad: Both"));
+    } else {
+        assert!(!raw.contains("## AllowLoad"));
+    }
     assert!(!raw.contains("## SavedVariables"));
     assert!(!raw.contains("## UseSecureEnvironment"));
     assert!(!raw.contains("## LoadFirst"));

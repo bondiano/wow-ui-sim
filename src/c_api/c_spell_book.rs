@@ -42,7 +42,7 @@ pub struct SpellBookItemAutoCast {
     pub auto_cast_enabled: bool,
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) mod intro;
 
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
@@ -54,15 +54,23 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_catalog_projections(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     supplemental::register(state, table_ref)?;
+    #[cfg(modern_retail_api)]
     register_profile_spell_queries(state, table_ref)?;
     register_spell_flyout_queries(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    intro::register(state, table_ref)?;
+    #[cfg(modern_retail_api)]
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        intro::register(state, table_ref)?;
+    }
     #[cfg(feature = "client-mists")]
     crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
     Ok(())
 }
 
+#[cfg(modern_retail_api)]
 fn register_profile_spell_queries(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -161,6 +169,7 @@ fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
 
 // INFERRED R88h83: resolve the slot and bank to the spell before reading its
 // learned-level metadata. Retail SpellBookDocumentation.lua:287; Forever/PTR:307.
+#[cfg(modern_retail_api)]
 fn catalog_learn_level(state: &mut LuaState) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
     let level = id
@@ -290,6 +299,7 @@ fn register_spell_book_item_queries(
 ) -> LuaResult<()> {
     register_spell_book_item_identity_queries(state, table_ref)?;
     register_spell_book_item_runtime_queries(state, table_ref)?;
+    #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
@@ -763,6 +773,7 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn is_spell_book_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     return read_spell_book_item_flag(state, spellbook_data::is_lower_rank);
@@ -770,12 +781,14 @@ fn is_spell_book_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim, id| sim.spellbook_low_rank.contains(&id))
 }
 
+#[cfg(modern_retail_api)]
 fn is_spell_book_item_loose_flyout_member(state: &mut LuaState) -> LuaResult<u32> {
     read_spell_book_item_flag(state, |sim, id| {
         sim.spellbook_loose_flyout_members.contains(&id)
     })
 }
 
+#[cfg(modern_retail_api)]
 fn read_spell_book_item_flag(
     state: &mut LuaState,
     select: fn(&crate::lua_api::state::SimState, u32) -> bool,
@@ -796,6 +809,7 @@ fn read_spell_book_item_flag(
     Ok(1)
 }
 
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn resolve_player_spellbook_entry(state: &LuaState, slot: Val, bank: Val) -> Option<u32> {
     const PLAYER_SPELL_BANK: f64 = 0.0;
     if !matches!(bank, Val::Num(bank) if bank == PLAYER_SPELL_BANK) {

@@ -134,6 +134,8 @@ fn forever_possess_default_selects_vendor_page_one_bottom_bar() {
     let (env, _) = build_blizzard_addon_closure_env(&cache, &["Blizzard_SharedXMLBase"], &[]);
     env.exec(
         r#"
+        -- Bare env does not load Blizzard_SharedXML; PossessBar only registers a callback.
+        EventRegistry = { RegisterCallback = function() end }
         GamepadActionBarMixin = {}
         GamepadActionBarPageUnitMixin = {
             GetTopAnchorFrame = function(self) return self.top end,

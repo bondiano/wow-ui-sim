@@ -16,7 +16,7 @@ mod resolve;
 
 const FILE_DATA_ID_PREFIX: &str = "FileDataID\\";
 
-pub(crate) fn file_data_id_texture_path(file_data_id: u32) -> Option<String> {
+pub fn file_data_id_texture_path(file_data_id: u32) -> Option<String> {
     cfg!(feature = "casc").then(|| format!("{FILE_DATA_ID_PREFIX}{file_data_id}"))
 }
 
@@ -38,7 +38,7 @@ use sim_texture::{is_blp_file, load_bc_texture_from_blp, load_texture_file};
 pub struct TextureManager {
     /// Base paths to addon directories (for addon textures).
     addons_paths: Vec<PathBuf>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-textures"))]
     test_art_root: Option<tempfile::TempDir>,
     source_index: std::cell::RefCell<source_index::SourceIndex>,
     /// Negative CPU loads keyed by normalized request in this root/profile context.
@@ -61,7 +61,7 @@ impl TextureManager {
     pub fn new() -> Self {
         Self {
             addons_paths: Vec::new(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-textures"))]
             test_art_root: None,
             source_index: Default::default(),
             rgba_unavailable: HashMap::new(),
@@ -87,7 +87,7 @@ impl TextureManager {
     }
 
     #[cfg(feature = "gui")]
-    pub(crate) fn source_roots(&self) -> &[PathBuf] {
+    pub fn source_roots(&self) -> &[PathBuf] {
         &self.addons_paths
     }
 

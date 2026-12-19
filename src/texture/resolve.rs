@@ -325,8 +325,9 @@ impl TextureManager {
 
     /// Give offline tests an isolated extracted-art tree. With a live install
     /// the same tests exercise real file IDs and CASC data instead.
-    #[cfg(test)]
-    pub(crate) fn offline_texture_root(&mut self) -> Option<&Path> {
+    #[cfg(any(test, feature = "test-textures"))]
+    #[doc(hidden)]
+    pub fn offline_texture_root(&mut self) -> Option<&Path> {
         #[cfg(feature = "casc")]
         if casc_enabled() {
             return None;
@@ -382,7 +383,7 @@ fn try_blizzard_interface_art_resolve(
     texture_manager: &TextureManager,
     normalized_path: &str,
 ) -> Option<PathBuf> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-textures"))]
     if let Some(root) = &texture_manager.test_art_root {
         return texture_manager.try_resolve_in_dir(root.path(), normalized_path);
     }

@@ -1,6 +1,101 @@
 #![cfg(feature = "client-wowforever")]
 
+use std::collections::BTreeMap;
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[path = "common/pinned_enums.rs"]
+mod pinned_enums;
+
+fn assert_pinned_identity(env: &WowLuaEnv, name: &str) {
+    let identity: (bool, bool) = env
+        .eval(&format!(
+            "return rawequal(__laneHPinnedValues, Enum.{name}), \
+             rawequal(__laneHPinnedMeta, Enum.{name}Meta)"
+        ))
+        .unwrap();
+    assert_eq!(identity, (true, true), "Enum.{name} identity");
+}
+
+fn lua_map(values: &BTreeMap<String, i64>) -> String {
+    values
+        .iter()
+        .map(|(key, value)| format!("[{key:?}] = {value}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn pinned_check_query(name: &str, expected: &BTreeMap<String, i64>) -> String {
+    let minimum = expected.values().min().unwrap();
+    let maximum = expected.values().max().unwrap();
+    let count = expected.len();
+    let members = lua_map(expected);
+    format!(
+        r#"local expected = {{{members}}}
+local expectedMeta = {{MinValue = {minimum}, MaxValue = {maximum}, NumValues = {count}}}
+local values, meta = Enum.{name}, Enum.{name}Meta
+local valueCount = 0
+for key, value in pairs(expected) do
+    assert(values[key] == value, key .. ": wrong value")
+    valueCount = valueCount + 1
+end
+for key in pairs(values) do
+    assert(expected[key] ~= nil, key .. ": extra value")
+end
+assert(valueCount == {count}, "value count")
+local metaCount = 0
+for key, value in pairs(expectedMeta) do
+    assert(meta[key] == value, key .. ": wrong metadata")
+    metaCount = metaCount + 1
+end
+for key in pairs(meta) do
+    assert(expectedMeta[key] ~= nil, key .. ": extra metadata")
+end
+assert(metaCount == 3, "metadata count")
+return true"#
+    )
+}
+
+fn assert_pinned_publication(source: &str, name: &str) {
+    let expected = pinned_enums::read_pinned_enum(source, name).values;
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        "__laneHPinnedValues = Enum.{name}; __laneHPinnedMeta = Enum.{name}Meta"
+    ))
+    .unwrap();
+    let query = pinned_check_query(name, &expected);
+    for _ in 0..2 {
+        let verified: bool = env.eval(&query).unwrap();
+        assert!(
+            verified,
+            "Enum.{name} and metadata did not match pinned values"
+        );
+        env.loader_env().restore_post_cleanup_globals().unwrap();
+        assert_pinned_identity(&env, name);
+    }
+}
+
+#[test]
+fn forever_bonus_stat_index_matches_pinned_publication() {
+    assert_pinned_publication("ItemConstantsDocumentation.lua", "BonusStatIndex");
+}
+
+#[test]
+fn forever_cursor_mode_matches_pinned_publication() {
+    assert_pinned_publication("CursorConstDocumentation.lua", "Cursormode");
+}
+
+#[test]
+fn forever_fragment_id_matches_pinned_publication() {
+    assert_pinned_publication("WowCSConstantsDocumentation.lua", "FragmentID");
+}
+
+#[test]
+fn forever_photo_upload_status_matches_pinned_publication() {
+    assert_pinned_publication(
+        "ImageSharingConstantsDocumentation.lua",
+        "PhotoSharingUploadStatus",
+    );
+}
 
 fn load(env: &WowLuaEnv, path: &str) {
     let root = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
@@ -423,28 +518,18 @@ fn forever_finite_constants_load_ping_and_transmog_consumers() {
     env.exec("assert(type(PingManager.SetupDefaultPingOptions) == 'function'); assert(type(TransmogUtil.GetInfoForEquippedSlot) == 'function')").unwrap();
 }
 
-#[test]
-fn forever_stance_override_initializes_vendor_mapping() {
-    let env = WowLuaEnv::new().unwrap();
-    // Supply the page owner's anchor contract without loading its unrelated UI.
-    env.exec(
-        r#"
-        GamepadActionBarMixin = {}
-        GamepadActionBarPageUnitMixin = {
-            GetTopAnchorFrame = function(self) return self.top end,
-            GetLeftAnchorFrame = function(self) return self.left end,
-            GetRightAnchorFrame = function(self) return self.right end,
-            GetBottomAnchorFrame = function(self) return self.bottom end,
-        }
-    "#,
-    )
-    .unwrap();
-    load(
-        &env,
-        "Blizzard_GamepadActionBars/GamepadOverrideBarMixin.lua",
-    );
-    load(&env, "Blizzard_GamepadActionBars/StanceBar.lua");
-    env.exec(r#"
+// Supply the page owner's anchor contract without loading its unrelated UI.
+const STANCE_PAGE_ANCHORS: &str = r#"
+    GamepadActionBarMixin = {}
+    GamepadActionBarPageUnitMixin = {
+        GetTopAnchorFrame = function(self) return self.top end,
+        GetLeftAnchorFrame = function(self) return self.left end,
+        GetRightAnchorFrame = function(self) return self.right end,
+        GetBottomAnchorFrame = function(self) return self.bottom end,
+    }
+"#;
+
+const STANCE_MAPPING_PROBE: &str = r#"
         local page = CreateFrame("Frame")
         for _, name in ipairs({"top", "left", "right", "bottom"}) do
             page[name] = CreateFrame("Frame", nil, page)
@@ -458,7 +543,7 @@ fn forever_stance_override_initializes_vendor_mapping() {
         bar.pagingUnitOwner = page
         page.actionBars = {stanceBar = bar}
         GamepadActionBarPageUnitMixin.InitializeStanceBar(page)
-        assert(bar:GetParent() == page.right)
+        assert(bar:GetParent() == page.right, "Page1RightBar selects the right anchor")
         assert(bar:GetActionBarLinkedWithOverrideBar() == page.right.Bar)
         local anchors = {false, page.left, page.right, page.bottom,
             page.top, page.left, page.right, page.bottom,
@@ -477,7 +562,22 @@ fn forever_stance_override_initializes_vendor_mapping() {
         for value, name in ipairs(names) do assert(Enum.GamepadStanceBarOverride[name] == value) end
         local meta = Enum.GamepadStanceBarOverrideMeta
         assert(meta.MinValue == 1 and meta.MaxValue == 12 and meta.NumValues == 12)
-    "#).unwrap();
+"#;
+
+#[test]
+fn forever_stance_override_initializes_vendor_mapping() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state()
+        .borrow()
+        .cvars
+        .set_imported("GamepadStanceBarOverride", "3");
+    env.exec(STANCE_PAGE_ANCHORS).unwrap();
+    load(
+        &env,
+        "Blizzard_GamepadActionBars/GamepadOverrideBarMixin.lua",
+    );
+    load(&env, "Blizzard_GamepadActionBars/StanceBar.lua");
+    env.exec(STANCE_MAPPING_PROBE).unwrap();
 }
 
 #[test]

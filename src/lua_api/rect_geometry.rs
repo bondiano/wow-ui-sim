@@ -250,15 +250,18 @@ pub(crate) fn resolve_queryable_rect(
 }
 
 /// `frame:GetRect()` — `(left, bottom, width, height)` in WoW UI coords.
+/// CLEANROOM-VERIFIED (Retail 0x1407c8160 / Forever 0x14088efd0):
+/// a direct query tries to resolve the rectangle even when the frame is hidden.
 fn get_frame_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Some((rect, eff_scale, screen_height)) = resolve_queryable_rect(state, id)? else {
         return Ok(0);
     };
-    let left = rect.x / eff_scale;
-    let bottom = (screen_height - rect.y - rect.height) / eff_scale;
-    let width = rect.width / eff_scale;
-    let height = rect.height / eff_scale;
+    let inverse_scale = 1.0 / eff_scale;
+    let left = rect.x * inverse_scale;
+    let bottom = (screen_height - rect.y - rect.height) * inverse_scale;
+    let width = rect.width * inverse_scale;
+    let height = rect.height * inverse_scale;
     state.push(Val::Num(left as f64));
     state.push(Val::Num(bottom as f64));
     state.push(Val::Num(width as f64));

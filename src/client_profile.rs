@@ -75,6 +75,11 @@ pub const RETAIL_API_INTERFACE_VERSION: u32 = ACTIVE_RETAIL_API_EPOCH.interface_
 
 pub const ACTIVE_INTERFACE_VERSION: u32 = ACTIVE.interface_version();
 
+pub(crate) const HAS_VECTOR_GRAPHICS: bool = cfg!(any(
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+));
+
 pub(crate) const HAS_FONT_STRING_SCALE_ANIMATION_MODE: bool = cfg!(any(
     feature = "retail-12-0-0",
     feature = "client-wowforever"
@@ -164,6 +169,11 @@ pub fn is_active_retail_12_1_5() -> bool {
 }
 
 impl ClientProfile {
+    /// These clients create a Slider's thumb only when XML or Lua supplies one.
+    pub const fn creates_slider_thumb_lazily(self) -> bool {
+        matches!(self, Self::Retail | Self::WowForever)
+    }
+
     /// Retail and PTR expose these item APIs through their C_ namespaces.
     pub const fn has_legacy_item_globals(self) -> bool {
         !matches!(self, Self::Retail | Self::Ptr)

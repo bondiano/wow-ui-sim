@@ -454,6 +454,11 @@ impl WowLuaEnv {
     ) -> Result<()> {
         self.bootstrap_kind = BootstrapKind::Reload;
         self.rebuild_lua_environment()?;
+        // A game UI reload starts a new addon load and login sequence. The
+        // existing PLAYER_ENTERING_WORLD completion restores runtime limits.
+        if self.state.borrow().screen_kind == crate::screen::ScreenKind::Game {
+            self.state.borrow_mut().startup_script_watchdog_phase = true;
+        }
         self.state.borrow_mut().session_lifecycle = super::env_lifecycle::SessionLifecycle::Active;
         if let Some(loader) = self.reload_loader.clone() {
             loader(self, saved_vars)?;
@@ -783,6 +788,26 @@ mod world_entry_tests;
 mod tests {
     use super::WowLuaEnv;
     use std::rc::Rc;
+
+    #[test]
+    fn game_ui_reload_uses_startup_budget_until_world_entry() {
+        let session = tempfile::tempdir().unwrap();
+        let mut env = WowLuaEnv::with_session_wtf_path(session.path().to_path_buf()).unwrap();
+        env.set_reload_loader(|env, _| {
+            assert!(env.state().borrow().startup_script_watchdog_phase);
+            Ok(())
+        });
+        env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
+        for _ in 0..2 {
+            assert!(!env.state().borrow().startup_script_watchdog_phase);
+            env.exec("ReloadUI()").unwrap();
+            assert!(env.service_reload(&mut None).unwrap());
+            env.fire_event("PLAYER_LOGIN").unwrap();
+            assert!(env.state().borrow().startup_script_watchdog_phase);
+            env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
+        }
+        assert!(!env.state().borrow().startup_script_watchdog_phase);
+    }
 
     #[test]
     fn drop_releases_rilua_vm() {

@@ -3,14 +3,15 @@
 //! rilua ships no `bit` library, so the simulator used to install a Lua
 //! fallback in `compat_overrides.rs`. Questie's login coroutine spent about
 //! 96% of its sampled instructions inside that fallback's `bit.band` loop
-//! (handoff `questie-login-perf`). These Rust functions repeat the fallback's
-//! arithmetic in the same order (VERIFIED identical on a 40,056-call
-//! differential corpus; equivalence for all inputs is INFERRED from review):
+//! (handoff `questie-login-perf`). These Rust functions use the fallback's
+//! arithmetic. The original 40,056-call comparison predated variadic bxor.
 //!
 //! - an argument converts as `tonumber(v) or 0`, then floors and wraps into
 //!   `[0, 2^32)` with Lua's `%` (`fma(floor(a / b), -b, a)` in rilua);
 //! - `band` and `bor` fold the arguments up to the `#{...}` border, so a
 //!   trailing nil hole ends the fold where the old table length did;
+//! - WoW's `bxor(a1, ...)` also accepts additional flags. The old fallback
+//!   ignored them; its two-operand conversion is preserved below.
 //! - `^` is `powf`, and every other step uses the same f64 operations in the
 //!   same order as the old Lua.
 //!
@@ -40,7 +41,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "lshift", lshift)?;
     table_set_rust_fn_static(state, table, "rshift", rshift)?;
     table_set_rust_fn_static(state, table, "mod", modulo)?;
-    table_set_rust_fn_static(state, table, "arshift", rshift)
+    // Both names refer to the same Lua function in the compatibility library.
+    let shift = crate::lua_api::methods::table_get(state, Val::Table(table), "rshift");
+    crate::c_api::set_namespace_member(state, Val::Table(table), "arshift", shift)
 }
 
 /// Lua 5.1 `a % b` as rilua evaluates it.
@@ -142,7 +145,12 @@ fn bor(state: &mut LuaState) -> LuaResult<u32> {
 fn bxor(state: &mut LuaState) -> LuaResult<u32> {
     let a = normalized_arg(state, 0)?;
     let b = normalized_arg(state, 1)?;
-    push_number(state, bit_loop(a, b, differ))
+    // Starting with the first pair preserves the existing NaN behavior.
+    let mut result = bit_loop(a, b, differ);
+    for index in 2..argument_border(state) {
+        result = bit_loop(result, normalized_arg(state, index)?, differ);
+    }
+    push_number(state, result)
 }
 
 fn bnot(state: &mut LuaState) -> LuaResult<u32> {

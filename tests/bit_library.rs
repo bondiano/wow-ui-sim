@@ -60,3 +60,20 @@ fn bit_library_matches_former_lua_fallback_results() {
     let result: String = env.eval(CASES_LUA).unwrap();
     assert_eq!(result, "66:");
 }
+
+#[test]
+fn bxor_toggles_every_supplied_flag() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(bit.bxor(1, 2, 4) == 7, "third flag ignored")
+        assert(bit.bxor(15, 1, 2, 4, 8) == 0, "toggle every flag off")
+        assert(bit.bxor(8, 8, 8, 8) == 0, "repeated toggles must cancel")
+        assert(bit.bxor(0x80000000, 1, 0x80000000) == 1, "high flag must cancel")
+        local flags = { 1, 2, 4, 2 }
+        assert(bit.bxor(unpack(flags)) == 5, "unpacked flags")
+        assert(select('#', bit.bxor(3, 5, 6)) == 1, "one return value")
+        "#,
+    )
+    .expect("WoW bit.bxor accepts a variable number of operands");
+}

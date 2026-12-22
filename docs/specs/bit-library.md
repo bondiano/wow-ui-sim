@@ -4,7 +4,8 @@ The client exposes a global `bit` table (`band`, `bor`, `bxor`, `bnot`, `lshift`
 
 ## What it must do
 
-- [x] Return the same value as the former Lua compatibility fallback (VERIFIED on a 40,056-call differential corpus with identical output; equivalence for every input is INFERRED from code review of the same operation order).
+- [x] Preserve the former Lua compatibility fallback on the original regression cases. The original 40,056-call comparison predated the correction to multi-argument `bxor`.
+- [x] Combine every numeric argument of [`bit.bxor(a1, ...)`](https://warcraft.wiki.gg/wiki/Lua_functions#Bitwise_library), including arguments supplied through `unpack`. The two-argument path keeps its original conversion behavior.
 - [x] Convert each argument as `tonumber(v) or 0`: numbers, numeric strings (hex, exponent, surrounding spaces), and 0 for nil, booleans, tables, functions and non-numeric strings. Then floor it and wrap it into `[0, 2^32)` with Lua's `%`; infinities and NaN become NaN.
 - [x] `band` and `bor` fold every argument up to the `#{...}` border of the argument list, so `bit.band(12, nil, 10)` is 0 and `bit.band(12, 10, nil)` is 8. With no arguments they return 4294967295 and 0.
 - [x] In `band`, `bor` and `bxor`, a NaN operand behaves as in the old bit loop: it clears every bit in `band`, contributes no bits in `bor`, and in `bxor` sets every bit below the other operand's highest set bit.
@@ -20,6 +21,6 @@ Native argument errors for non-number input are UNVERIFIED and not modelled; the
 
 ## Tests asserting this spec
 
-- `tests/bit_library.rs` — 66 expressions whose expected values were printed by the former Lua fallback.
+- `tests/bit_library.rs` — 66 expressions whose expected values were printed by the former Lua fallback, plus independent multi-flag examples for `bxor`.
 - `tests/bit_library_perf.rs` (`optional-tests`) — 200,000 Questie-shaped `bit.band` calls under a 2 s budget.
 - `tests/utility_api.rs` `test_bit_*` and `compat_overrides::tests::installs_legacy_bit_library` — existing value checks.

@@ -1,6 +1,34 @@
+## [2026-12-21] implementation | XML VectorGraphics item 46
+
+Corrected [layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) for parsed-but-ignored alpha and hidden attributes, Forever child color, the warning before the region cursor write, clamped draw sub-level, and default parent points.
+
+## [2026-12-21] implementation | XML VectorGraphics
+
+Added [layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) through the existing factory and added named and unnamed regions to the XML warning cursor.
+
+## [2026-12-21] implementation | Empty FontString rectangle
+
+Recorded [item 45](investigations/fontstring-anchor-sizing.md#empty-text-automatic-extent-item-45): empty FontString metrics are zero and the automatic raw rectangle has a nonzero floor. The text change gate does not control measurement inputs or the public empty text value. Item 47 separates stored measurements from rectangle invalidation; see the same investigation.
+
+## [2026-12-20] implementation | Heartbeat layout demand
+
+Recorded the [item 5 native addresses and mixed-branch fix](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17). A visible dependent can settle its hidden anchor without settling an independently dirty hidden sibling. The reverse walk keeps skipped invalid dependents queued so that `Show()` can wake them, including when the skipped frame was already stored by containment. Item 44 confirms line-endpoint demand, rejects hidden button-state demand, and confirms Show requeuing of skipped dirty frames.
+
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+Recorded [item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43): missing or active entry nodes fail before append; cycles found during traversal do not undo creation. Item 43b records nonfatal missing-descendant diagnostics, nil-only ordinary global publication, and virtual `<Font>` lookup. It replaces the earlier pre-allocation rejection for missing descendants.
+
+## [2026-12-20] implementation | Native widget ownership
+
+Recorded the verified [Slider thumb](investigations/hybrid-scrollbar-thumb-texture.md), [EditBox-owned Font](../specs/editbox-text-font.md), [animation targets](../specs/animation-factory.md), and [Forever tooltip owner arguments](../specs/tooltip-owner-anchors.md#profile-scope).
+
 ## [2026-12-20] investigation | Wowless wrapper types
 
 Recorded the [v2 fixture's wrapper metadata mismatch](investigations/wowless-generated-wrapper-types.md) and the pinned Retail and Forever sources that distinguish it from a simulator defect.
+
+## [2026-12-20] implementation | AnimationGroup warning location
+
+Updated the [XML warning cursor](systems/addon-loading.md#animationgroup-warning-location) for region, anchor, handler, and top-level dispatcher writes. Standalone top-level AnimationGroups do not emit looping warnings.
 
 ## [2026-12-20] implementation | Forbidden view review
 
@@ -4820,3 +4848,11 @@ Updated [generic next/string cache measurements](investigations/rilua-globals-en
 ## [2026-12-18] implementation | Rilua taint-path globals completion
 
 Updated [generic next/string cache measurements](investigations/rilua-globals-enumeration-performance.md) with the generic VM changes and intact-suite result: the tainted globals builder now returns a table in 175.40 ms with zero watchdog lines.
+
+## 2026-12-21 — VertexColor item 48
+
+Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) and the [animation section](systems/lua-api.md#vertexcolor-animation--bounded-runtime-proof) for item 48.
+
+## 2026-12-21 — VertexColor item 49
+
+Updated [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) to link the [verified completion contract](../specs/vertex-color-animation.md#native-completion-addresses-item-49).

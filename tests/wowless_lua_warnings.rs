@@ -79,6 +79,257 @@ fn drain_and_capture(env: &WowLuaEnv) -> Vec<String> {
     captured(env)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_GRAPHICS_XML: &str = r#"<Ui>
+  <Texture name="VectorRegionDefaults" virtual="true"><Size x="21" y="13"/></Texture>
+  <Frame name="VectorRegionTemplate" virtual="true">
+    <Layers>
+      <Layer level="OVERLAY">
+        <VectorGraphics name="$parentLogo" parentKey="Logo" parentArray="Marks">
+          <Size x="37" y="19"/>
+          <Anchors><Anchor point="CENTER" x="4" y="-6"/></Anchors>
+        </VectorGraphics>
+      </Layer>
+      <Layer level="BACKGROUND">
+        <VectorGraphics parentKey="Fill" parentArray="Marks" setAllPoints="true"/>
+      </Layer>
+      <Layer level="BORDER">
+        <VectorGraphics parentKey="Inherited" inherits="VectorRegionDefaults">
+          <Anchors><Anchor point="CENTER"/></Anchors>
+        </VectorGraphics>
+      </Layer>
+    </Layers>
+  </Frame>
+  <Frame name="XmlVectorOwner" inherits="VectorRegionTemplate" parent="UIParent">
+    <Size x="80" y="60"/>
+    <Anchors><Anchor point="CENTER"/></Anchors>
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics parentKey="Direct"/>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_GRAPHICS_ASSERTIONS: &str = r#"
+        local owner = assert(XmlVectorOwner, 'XML frame did not load')
+        local direct = assert(owner.Direct, 'missing directly declared VectorGraphics')
+        assert(direct:GetObjectType() == 'VectorGraphics' and direct:GetParent() == owner)
+        assert(direct:GetDrawLayer() == 'ARTWORK')
+        local runtime = CreateFrame('Frame', 'LuaVectorOwner', UIParent, 'VectorRegionTemplate')
+        for _, parent in ipairs({owner, runtime}) do
+            local logo = assert(parent.Logo, 'missing inherited VectorGraphics')
+            assert(logo == _G[parent:GetName() .. 'Logo'])
+            assert(logo:GetObjectType() == 'VectorGraphics' and logo:GetParent() == parent)
+            assert(logo:GetDrawLayer() == 'OVERLAY')
+            assert(logo:GetNumPoints() == 1, 'explicit anchor must not get default corners')
+            assert(logo:GetWidth() == 37 and logo:GetHeight() == 19)
+            local point, target, _, x, y = logo:GetPoint()
+            assert(point == 'CENTER' and target == parent and x == 4 and y == -6)
+            local fill = assert(parent.Fill)
+            assert(fill:GetName() == nil and fill:GetDrawLayer() == 'BACKGROUND')
+            assert(fill:GetNumPoints() == 2 and #parent.Marks == 2)
+            assert(parent.Marks[1] == logo and parent.Marks[2] == fill)
+            assert(parent.Inherited:GetWidth() == 21 and parent.Inherited:GetHeight() == 13)
+        end
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_creates_layered_regions() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorRegionProbe",
+        "## Title: VectorRegionProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_GRAPHICS_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(VECTOR_GRAPHICS_ASSERTIONS)
+        .expect("check layered VectorGraphics objects");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_REGION_PROPERTIES: &str = r#"<Ui>
+  <Frame name="VectorPropertyOwner" parent="UIParent">
+    <Layers>
+      <Layer level="ARTWORK" textureSubLevel="3">
+        <VectorGraphics parentKey="Plain" alpha="0.25" hidden="true"/>
+        <VectorGraphics parentKey="Colored"><Color r="0.2" g="0.4" b="0.6" a="0.5"/></VectorGraphics>
+      </Layer>
+      <Layer level="OVERLAY" textureSubLevel="12"><VectorGraphics parentKey="High"/></Layer>
+      <Layer level="BACKGROUND" textureSubLevel="-12"><VectorGraphics parentKey="Low"/></Layer>
+    </Layers>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_vector_region_properties(assertions: &str) {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorPropertyProbe",
+        "## Title: VectorPropertyProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_REGION_PROPERTIES)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(assertions)
+        .expect("check VectorGraphics properties");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_ignores_alpha_attribute() {
+    check_vector_region_properties(
+        "assert(VectorPropertyOwner.Plain:GetAlpha() == 1, 'XML alpha attribute applied')",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_ignores_hidden_attribute() {
+    check_vector_region_properties(
+        "assert(VectorPropertyOwner.Plain:IsShown(), 'XML hidden attribute applied')",
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_uses_profile_child_color() {
+    let (r, g, b, a) = if cfg!(feature = "client-wowforever") {
+        (0.2, 0.4, 0.6, 0.5)
+    } else {
+        (1.0, 1.0, 1.0, 1.0)
+    };
+    check_vector_region_properties(&format!(
+        r#"
+        local r, g, b, a = VectorPropertyOwner.Colored:GetVertexColor()
+        local function near(actual, expected) return math.abs(actual - expected) < 1 / 255 end
+        assert(near(r, {r}) and near(g, {g}) and near(b, {b}) and near(a, {a}),
+                'unexpected XML child Color: ' .. table.concat({{r, g, b, a}}, ', '))
+    "#
+    ));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_uses_layer_sub_level() {
+    check_vector_region_properties(
+        r#"
+        local owner = VectorPropertyOwner
+        local function check(region, expected)
+            local _, sub = region:GetDrawLayer()
+            assert(sub == expected, 'draw sub-level: expected ' .. expected .. ', got ' .. tostring(sub))
+        end
+        check(owner.Plain, 3)
+        check(owner.High, 7)
+        check(owner.Low, -8)
+    "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_defaults_to_parent_corners() {
+    check_vector_region_properties(
+        r#"
+        local owner = VectorPropertyOwner
+        local vg = owner.Plain
+        assert(vg:GetNumPoints() == 2, 'missing default corner points')
+        local points = {}
+        for index = 1, 2 do
+            local point, target, relativePoint, x, y = vg:GetPoint(index)
+            assert(target == owner and relativePoint == point and x == 0 and y == 0)
+            points[point] = true
+        end
+        assert(points.TOPLEFT and points.BOTTOMRIGHT)
+    "#,
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VECTOR_MISSING_TEMPLATE: &str = r#"<Ui>
+  <Frame name="VectorTypoOwner">
+    <Layers><Layer>
+      <VectorGraphics parentKey="Before"/>
+      <VectorGraphics parentKey="Typo" inherits="NoSuchTemplate"/>
+      <Texture parentKey="Sibling" inherits="NoSuchTextureTemplate"/>
+    </Layer></Layers>
+    <Frames><Frame parentKey="Child"/></Frames>
+    <Animations><AnimationGroup parentKey="Group"/></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_missing_template_uses_previous_cursor() {
+    let duplicate_size = VECTOR_MISSING_TEMPLATE.replace(
+        "<Layers>",
+        "<Size x=\"5\" y=\"7\"/><Size x=\"8\" y=\"9\"/><Layers>",
+    );
+    for xml in [VECTOR_MISSING_TEMPLATE, &duplicate_size] {
+        assert_eq!(
+            load_source_location_warnings("VectorTypoProbe", &[("probe.xml", xml)]),
+            vec![
+                "Interface/AddOns/VectorTypoProbe/probe.xml:4 Couldn't find inherited node: NoSuchTemplate",
+                "Interface/AddOns/VectorTypoProbe/probe.xml:5 Couldn't find inherited node: NoSuchTextureTemplate",
+            ]
+        );
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_missing_template_keeps_loading_frame() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let fixture = write_fixture(
+        "VectorTypoProbe",
+        "## Title: VectorTypoProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_MISSING_TEMPLATE)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        local owner = VectorTypoOwner
+        assert(owner.Sibling, 'a template miss dropped the next layered region')
+        assert(owner.Typo:GetObjectType() == 'VectorGraphics')
+        assert(owner.Child and owner.Group, 'a template miss stopped frame finalization')
+        assert(not pcall(owner.CreateVectorGraphics, owner, nil, 'ARTWORK', 'NoSuchTemplate'),
+                'the direct Lua factory must still reject a typo')
+    "#,
+    )
+    .expect("continue after layered template miss");
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Couldn't find inherited node: NoSuchTemplate",
+            "Couldn't find inherited node: NoSuchTextureTemplate",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn vector_graphics_xml_writes_status_cursor_for_named_and_anonymous_regions() {
+    let xml = r#"<Ui>
+  <Frame name="VectorCursorOwner">
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics name="NamedVectorCursor" />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterNamed" looping="bad-named" /></Animations>
+    <Layers><Layer level="OVERLAY">
+      <VectorGraphics />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterAnonymous" looping="bad-anonymous" /></Animations>
+  </Frame>
+</Ui>"#;
+    assert_eq!(
+        load_source_location_warnings("VectorCursorProbe", &[("probe.xml", xml)]),
+        vec![
+            "Interface/AddOns/VectorCursorProbe/probe.xml:4 AnimationGroup AfterNamed: Invalid looping value: bad-named",
+            "Interface/AddOns/VectorCursorProbe/probe.xml:8 AnimationGroup AfterAnonymous: Invalid looping value: bad-anonymous",
+        ]
+    );
+}
+
 const NESTED_INTRINSIC_XML: &str = r#"<Ui>
   <Frame name="RootIntrinsic" intrinsic="true" />
   <RootIntrinsic name="NestedIntrinsic" intrinsic="true">
@@ -123,8 +374,10 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
         &[(
             "probe.xml",
             r#"<Ui>
-  <AnimationGroup name="AnimationGroup" looping="nonsense" />
-  <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  <Frame name="LoopProbeFrame"><Animations>
+    <AnimationGroup name="AnimationGroup" looping="nonsense" />
+    <AnimationGroup name="ValidGroup" looping="REPEAT" />
+  </Animations></Frame>
 </Ui>"#,
         )],
     );
@@ -132,6 +385,210 @@ fn animation_group_invalid_looping_warns_once_and_valid_value_stays_silent() {
     assert_eq!(
         drain_and_capture(&env),
         vec!["AnimationGroup AnimationGroup: Invalid looping value: nonsense"]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_LOCATION_XML: &str = r#"<Ui>
+  <Frame name="LoopWarningFirst">
+    <Animations>
+      <AnimationGroup looping="invalid-first" />
+      <AnimationGroup looping="REPEAT" />
+    </Animations>
+  </Frame>
+  <Frame name="LoopWarningSecond">
+    <Animations>
+      <AnimationGroup name="Spin" looping="invalid-second" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_uses_frame_line_at_emission() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let fixture = write_fixture(
+        "LoopLocationProbe",
+        "## Title: LoopLocationProbe\nprobe.xml\n",
+        &[("probe.xml", LOOPING_LOCATION_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '0')")
+        .expect("disable source location lookup before delivery");
+    assert_eq!(
+        drain_and_capture(&env),
+        vec![
+            "Interface/AddOns/LoopLocationProbe/probe.xml:2 AnimationGroup AnimationGroup: Invalid looping value: invalid-first",
+            "Interface/AddOns/LoopLocationProbe/probe.xml:8 AnimationGroup Spin: Invalid looping value: invalid-second",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_REGION_CURSOR_XML: &str = r#"<Ui>
+  <Frame name="LoopCursorFrame">
+    <Frames>
+      <Button name="LoopCursorChild" />
+    </Frames>
+    <Animations><AnimationGroup name="AfterChild" looping="bad-child" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Texture />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterTexture" looping="bad-texture" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <MaskTexture />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterMask" looping="bad-mask" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <FontString />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterFont" looping="bad-font" /></Animations>
+    <Layers><Layer level="ARTWORK">
+      <Line />
+    </Layer></Layers>
+    <Animations><AnimationGroup name="AfterLine" looping="bad-line" /></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn load_source_location_warnings(addon: &str, files: &[(&str, &str)]) -> Vec<String> {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    env.exec("C_CVar.SetCVar('enableSourceLocationLookup', '1')")
+        .expect("enable source location lookup");
+    let toc = format!("## Title: {addon}\nprobe.xml\n");
+    let fixture = write_fixture(addon, &toc, files);
+    load_fixture(&env, &fixture);
+    drain_and_capture(&env)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_keeps_latest_region_line() {
+    let warnings = load_source_location_warnings(
+        "LoopCursorProbe",
+        &[("probe.xml", LOOPING_REGION_CURSOR_XML)],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopCursorProbe/probe.xml:4 AnimationGroup AfterChild: Invalid looping value: bad-child",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:8 AnimationGroup AfterTexture: Invalid looping value: bad-texture",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:12 AnimationGroup AfterMask: Invalid looping value: bad-mask",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:16 AnimationGroup AfterFont: Invalid looping value: bad-font",
+            "Interface/AddOns/LoopCursorProbe/probe.xml:20 AnimationGroup AfterLine: Invalid looping value: bad-line",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_ANCHOR_SCRIPT_XML: &str = r#"<Ui>
+  <Frame name="LoopAnchorTarget" />
+  <Frame name="LoopCursorWriters">
+    <Anchors>
+      <Anchor point="TOPLEFT" relativeTo="LoopAnchorTarget" />
+      <Anchor point="BOTTOMRIGHT" relativeTo="LoopAnchorTarget" />
+    </Anchors>
+    <Animations><AnimationGroup name="AfterAnchor" looping="bad-anchor" /></Animations>
+    <Scripts>
+      <OnLoad>LoopCursorLoaded = true</OnLoad>
+      <OnClick>LoopCursorClicked = true</OnClick>
+      <bogus />
+    </Scripts>
+    <Animations><AnimationGroup name="AfterUnsupported" looping="bad-unsupported" /></Animations>
+    <Scripts>
+      <OnEvent>local x = = 1</OnEvent>
+    </Scripts>
+    <Animations><AnimationGroup name="AfterMalformed" looping="bad-malformed" /></Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_follows_anchor_and_script_nodes() {
+    let warnings = load_source_location_warnings(
+        "LoopCursorWriters",
+        &[("probe.xml", LOOPING_ANCHOR_SCRIPT_XML)],
+    );
+    let looping: Vec<_> = warnings
+        .iter()
+        .filter(|w| w.contains(": Invalid looping value:"))
+        .collect();
+    assert_eq!(
+        looping,
+        vec![
+            "Interface/AddOns/LoopCursorWriters/probe.xml:6 AnimationGroup AfterAnchor: Invalid looping value: bad-anchor",
+            "Interface/AddOns/LoopCursorWriters/probe.xml:11 AnimationGroup AfterUnsupported: Invalid looping value: bad-unsupported",
+            "Interface/AddOns/LoopCursorWriters/probe.xml:16 AnimationGroup AfterMalformed: Invalid looping value: bad-malformed",
+        ]
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LOOPING_NATIVE_FRAME_XML: &str = r#"<Ui>
+  <MapScene name="LoopMapScene">
+    <Animations>
+      <AnimationGroup name="AfterMapScene" looping="bad-map" />
+    </Animations>
+  </MapScene>
+  <ModelFFX name="LoopModelFFX">
+    <Animations>
+      <AnimationGroup name="AfterModelFFX" looping="bad-model" />
+    </Animations>
+  </ModelFFX>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn animation_group_looping_warning_tracks_mapscene_and_modelfx() {
+    let warnings = load_source_location_warnings(
+        "LoopNativeFrames",
+        &[("probe.xml", LOOPING_NATIVE_FRAME_XML)],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopNativeFrames/probe.xml:2 AnimationGroup AfterMapScene: Invalid looping value: bad-map",
+            "Interface/AddOns/LoopNativeFrames/probe.xml:7 AnimationGroup AfterModelFFX: Invalid looping value: bad-model",
+        ]
+    );
+}
+
+const TOP_LEVEL_ANIMATION_GROUP_XML: &str = r#"<Ui>
+  <AnimationGroup name="TopLevelBad" looping="bad-top" />
+  <Include file="child.xml" />
+  <AnimationGroup name="AfterInclude" looping="bad-after-include" />
+  <Script file="child.lua" />
+  <AnimationGroup name="AfterScript" looping="bad-after-script" />
+  <Frame name="TopLevelNestedFrame">
+    <Scripts>
+      <OnLoad>TopLevelNestedLoaded = true</OnLoad>
+    </Scripts>
+    <Animations>
+      <AnimationGroup name="TopLevelNested" looping="bad-nested" />
+    </Animations>
+  </Frame>
+</Ui>"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn top_level_animation_group_does_not_warn_for_invalid_looping() {
+    let warnings = load_source_location_warnings(
+        "LoopTopLevel",
+        &[
+            ("probe.xml", TOP_LEVEL_ANIMATION_GROUP_XML),
+            ("child.xml", "<Ui><Frame name=\"LoopIncludedFrame\" /></Ui>"),
+            ("child.lua", "LoopScriptRan = true\n"),
+        ],
+    );
+    assert_eq!(
+        warnings,
+        vec![
+            "Interface/AddOns/LoopTopLevel/probe.xml:9 AnimationGroup TopLevelNested: Invalid looping value: bad-nested",
+        ]
     );
 }
 

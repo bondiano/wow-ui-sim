@@ -1,10 +1,22 @@
+## [2026-12-21] implementation | XML VectorGraphics
+
+[Layered VectorGraphics](systems/xml-template-system.md#layered-vectorgraphics) records item 46 addresses for attributes, Forever child color, nonfatal template misses, draw sub-level, and default anchors.
+
+## [2026-12-21] implementation | Empty FontString rectangle
+
+[Item 45](investigations/fontstring-anchor-sizing.md#empty-text-automatic-extent-item-45) separates the zero string metrics from the automatic rectangle floor and records the `SetText` change gate.
+
+## [2026-12-20] implementation | CreateAnimation inherited nodes
+
+[Item 43](systems/xml-template-system.md#createanimation-inherited-nodes-item-43) records native entry errors, cross-kind lookup, nil-only ordinary named globals, virtual Font templates, and nonfatal missing-descendant and traversal-cycle diagnostics.
+
 ## [2026-12-20] investigation | Wowless wrapper types
 
 [Wowless generated wrapper types](investigations/wowless-generated-wrapper-types.md) explains why the unchanged v2 fixture expects native functions for selected Blizzard Lua wrappers.
 
 ## [2026-12-20] investigation | Wowless and native behavior
 
-[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
+[Native widget argument and parent-key rules](systems/lua-api.md#native-widget-argument-and-parent-key-rules) record the live lookup and nil-return boundaries. See also [XML declarations](systems/xml-template-system.md#factory-names-and-xml-declarations), [inline XML compile reports](systems/addon-loading.md#inline-xml-script-compile-reports), [AnimationGroup warning location](systems/addon-loading.md#animationgroup-warning-location), [forbidden views](../specs/script-object-environments.md#admitted-script-methods-on-forbidden-views), and [string trimming](../specs/string-trim.md).
 
 ## [2026-12-19] implementation | Profile enums and screen queries
 
@@ -18,9 +30,9 @@ The [Lua API system](systems/lua-api.md#profile-enum-publication-and-display-que
 
 [Fast XML script groups](systems/addon-loading.md#fast-xml-script-groups) separate shared handlers from actor-only handlers. The [Lua API system](systems/lua-api.md) records Font identity and script-object state.
 
-## [2026-12-17] implementation | Heartbeat layout visibility
+## [2026-12-20] investigation | Heartbeat layout demand
 
-[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records the verified getter/setter scope boundaries, UNKNOWN native heartbeat membership, and the INFERRED visible-frame drain used by the simulator.
+[Heartbeat drain visibility](investigations/rect-query-validity.md#heartbeat-drain-visibility-2026-12-17) records line-endpoint demand, hidden button-state filtering, Show requeuing, and the simulator fix for a hidden dependent after a net-zero anchor resize, including a skipped stored child's invalid dependents.
 
 ## [2026-12-15] implementation | XML names and callback registration
 
@@ -2107,6 +2119,8 @@ mapping remains unknown. Producer and tests staged only; no build/slot/runtime p
 ## [2026-10-12] docs | VertexColor receiver repair — runtime pending
 
 [Existing animation section](systems/lua-api.md#vertexcolor-animation--bounded-runtime-proof) and [widget target state](systems/widget-system.md#vertexcolor-animation-target-state) describe `7ec9c049a` raw VertexColor-only endpoint attachment and removal from the shared index. [Spec evidence boundary](../specs/vertex-color-animation.md#tests-asserting-this-spec): current receiver7/method2 bounded PASS; historical six GREEN and 64-extras RED unchanged; baseline/discovery never refreshed. No native parity claim.
+
+[Item 48](../specs/vertex-color-animation.md#native-addresses-item-48) supersedes the historical VertexColor interpolation and restore behavior; see [widget target state](systems/widget-system.md#vertexcolor-animation-target-state).
 
 ## [2026-10-12] docs | VertexColor bounded runtime proof
 
@@ -5165,7 +5179,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[retail-core-behavior-probes]] | Live retail `12.0.5.67823` probes pinned `SetForbidden`, `CreateForbiddenFrame`, invalid `RegisterUnitEvent`, wildcard false attributes, and the improved Raise/Lower capture path |
 | [[minimap-map-ring-alignment]] | Active minimap bug is map texture/mask/ring alignment, not the SimCommands minimap button; debug the minimap render mask/clip and ring aperture directly |
 | [[casc-fdid-1579624-root-debug]] | FDID 1579624 root/CASC resolution data, CRLF hash proof, and parser debugging checklist |
-| [[editbox-text-font]] | EditBox XML font/inset model and [contract](../specs/editbox-text-font.md); contributor-only native observations remain UNVERIFIED and optional, including LEFT default and font-object precedence |
+| [[editbox-text-font]] | EditBox XML font/inset model and [owned Font contract](../specs/editbox-text-font.md); XML font precedence and LEFT defaults remain unverified |
 | [[windows-casc-blizzard-taint]] | CASC/TOC load taint and runtime LoadAddOn boundaries; generated template handlers also need declaration-origin taint instead of constructor taint (grouped GREEN pending) |
 | [[achievement-panel-hide]] | Achievement panel hide now uses Blizzard's managed panel path; animation completion also fires child animation `OnFinished` scripts for alert hide XML |
 | [[adventure-guide-layout]] | Suggested Content card overlap came from synchronous geometry queries resolving resized anchor targets without updating dependent sibling frames |
@@ -5234,7 +5248,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[glow-effects]] | Additive blending end-to-end; one gap: SetBorderBlendMode missing |
 | [[global-frame-index]] | Lazy `_G` lookup design; Phase 1 done, Phases 2-3 planned |
 | [[duplicate-named-region-binding]] | Duplicate sibling regions retain the first global name so later same-name XML textures can anchor to the earlier object |
-| [[hybrid-scrollbar-thumb-texture]] | Runtime templates apply Blizzard `<ThumbTexture>` XML to intrinsic slider thumb children instead of creating HybridScrollBar placeholders |
+| [[hybrid-scrollbar-thumb-texture]] | Retail and Forever create Slider thumbs from XML or on assignment, not at bare construction |
 | [[world-map-frame-level-rebuilds]] | World map pins were forcing no-op `SetFrameLevel()` invalidations; steady-state bucket rebuilds are now gone |
 | [[root-region-render-order]] | Root-level regions in the same draw layer must sort by ascending creation id; the old reverse-id tie breaker made newer root regions draw underneath older ones |
 | [[world-map-create-texture-sublevel]] | World-map textures were created at sublevel 0 because `CreateTexture(..., subLevel)` ignored its fourth argument; immediate `SetDrawLayer()` repair churn is now gone |

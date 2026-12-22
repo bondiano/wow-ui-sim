@@ -1,8 +1,17 @@
 //! Color, vertex color, desaturation, and color-table helpers.
 
-use super::super::shared::{rgba_from_stack, val_to_bool, val_to_f64};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack, table_get};
+use super::super::super::core_state::alpha::store_region_alpha;
+use super::super::shared::{
+    rgba_from_stack, rgba_with_alpha_presence_from_stack, val_to_bool, val_to_f64,
+};
+#[cfg(feature = "retail-12-0-0")]
+use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
+use crate::widget::{
+    Color, Frame, VertexColor, WidgetType, decode_vertex_color_byte, texture_alpha_byte,
+    texture_alpha_from_byte,
+};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -28,21 +37,54 @@ fn clear_texture_sources(frame: &mut crate::widget::Frame) {
     frame.atlas_tex_coords = None;
 }
 
-pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    let Some(color) = rgba_from_stack(state, 2) else {
-        return Ok(0);
-    };
-    let mut sim = borrow_state_mut(state)?;
+pub(in crate::lua_api::frame::methods) fn store_texture_vertex_color_bytes(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    rgb: [u8; 3],
+    alpha: Option<u8>,
+) {
+    let color = VertexColor::TextureRgb(rgb);
     let changed = sim
         .widgets
         .get(id)
-        .map(|frame| frame.vertex_color != Some(color))
-        .unwrap_or(false);
+        .is_some_and(|frame| frame.vertex_color != Some(color) || frame.gradient.is_some());
+    if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
+        frame.vertex_color = Some(color);
+        frame.gradient = None;
+    }
+    if let Some(alpha) = alpha {
+        store_region_alpha(sim, id, texture_alpha_from_byte(alpha));
+    }
+}
+
+pub(super) fn set_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let Some((color, has_alpha)) = rgba_with_alpha_presence_from_stack(state, 2) else {
+        return Ok(0);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let Some(frame) = sim.widgets.get(id) else {
+        return Ok(0);
+    };
+    if frame.widget_type == WidgetType::Texture {
+        let rgb = [color.r, color.g, color.b].map(texture_alpha_byte);
+        let alpha = (has_alpha || frame.gradient.is_some()).then(|| texture_alpha_byte(color.a));
+        store_texture_vertex_color_bytes(&mut sim, id, rgb, alpha);
+    } else {
+        store_raw_vertex_color(&mut sim, id, color);
+    }
+    Ok(0)
+}
+
+fn store_raw_vertex_color(sim: &mut crate::lua_api::SimState, id: u64, color: Color) {
+    let color = VertexColor::Raw(color);
+    let changed = sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.vertex_color != Some(color));
     if changed && let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.vertex_color = Some(color);
     }
-    Ok(0)
 }
 
 #[cfg(feature = "retail-12-0-0")]
@@ -56,9 +98,7 @@ pub(super) fn set_vertex_color_from_boolean(state: &mut LuaState) -> LuaResult<u
     let when_false = require_rgba_color(state, 4)?;
     let color = if condition { when_true } else { when_false };
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.vertex_color = Some(color);
-    }
+    store_raw_vertex_color(&mut sim, id, color);
     Ok(0)
 }
 
@@ -90,10 +130,32 @@ pub(super) fn get_vertex_color(state: &mut LuaState) -> LuaResult<u32> {
     let (r, g, b, a) = borrow_state(state)?
         .widgets
         .get(id)
-        .and_then(|frame| frame.vertex_color)
-        .map(|c| (c.r as f64, c.g as f64, c.b as f64, c.a as f64))
+        .map(vertex_color_values)
         .unwrap_or((1.0, 1.0, 1.0, 1.0));
     (r, g, b, a).into_stack(state)
+}
+
+fn vertex_color_values(frame: &Frame) -> (f64, f64, f64, f64) {
+    let (rgb, alpha) = match frame.vertex_color {
+        Some(VertexColor::TextureRgb(bytes)) => (bytes, frame.alpha),
+        Some(VertexColor::Raw(color)) if frame.widget_type != WidgetType::Texture => {
+            return (
+                color.r.into(),
+                color.g.into(),
+                color.b.into(),
+                color.a.into(),
+            );
+        }
+        Some(VertexColor::Raw(color)) => (
+            [color.r, color.g, color.b].map(texture_alpha_byte),
+            frame.alpha * color.a,
+        ),
+        None if frame.widget_type == WidgetType::Texture => ([255; 3], frame.alpha),
+        None => return (1.0, 1.0, 1.0, 1.0),
+    };
+    let [r, g, b] = rgb.map(decode_vertex_color_byte);
+    let a = decode_vertex_color_byte(texture_alpha_byte(alpha));
+    (r.into(), g.into(), b.into(), a.into())
 }
 
 pub(super) fn set_desaturated(state: &mut LuaState) -> LuaResult<u32> {
@@ -156,35 +218,4 @@ pub(super) fn get_desaturation(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_center_color(state: &mut LuaState) -> LuaResult<u32> {
     let _ = frame_id_from_stack(state, 1);
     Ok(0)
-}
-
-// ---------------------------------------------------------------------------
-// Color-table helpers (used by color.rs and rotation_mask.rs)
-// ---------------------------------------------------------------------------
-
-pub(super) fn color_from_table(state: &mut LuaState, val: Val) -> crate::widget::Color {
-    let r = f32_from_table_field(state, val, "r");
-    let g = f32_from_table_field(state, val, "g");
-    let b = f32_from_table_field(state, val, "b");
-    let a = f32_from_table_field_or(state, val, "a", 1.0);
-    crate::widget::Color::new(r, g, b, a)
-}
-
-pub(super) fn f32_from_table_field(state: &mut LuaState, table: Val, key: &str) -> f32 {
-    match table_get(state, table, key) {
-        Val::Num(n) => n as f32,
-        _ => 0.0,
-    }
-}
-
-pub(super) fn f32_from_table_field_or(
-    state: &mut LuaState,
-    table: Val,
-    key: &str,
-    default: f32,
-) -> f32 {
-    match table_get(state, table, key) {
-        Val::Num(n) => n as f32,
-        _ => default,
-    }
 }

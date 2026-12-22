@@ -55,6 +55,33 @@ pub enum LayerElement {
     FontString(FontStringXml),
     Line(TextureXml),
     MaskTexture(TextureXml),
+    VectorGraphics(VectorGraphicsXml),
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct VectorGraphicsXml {
+    #[serde(rename = "@name")]
+    pub name: Option<String>,
+    #[serde(rename = "@inherits")]
+    pub inherits: Option<String>,
+    #[serde(rename = "@parentKey", alias = "@parentkey")]
+    pub parent_key: Option<String>,
+    #[serde(rename = "@parentArray")]
+    pub parent_array: Option<String>,
+    #[serde(rename = "@setAllPoints")]
+    pub set_all_points: Option<bool>,
+    #[serde(rename = "@hidden")]
+    pub hidden: Option<bool>,
+    #[serde(rename = "@alpha")]
+    pub alpha: Option<f32>,
+    #[serde(rename = "Size")]
+    pub size: Option<SizeXml>,
+    #[serde(rename = "Anchors")]
+    pub anchors: Option<AnchorsXml>,
+    #[serde(rename = "Color", default)]
+    pub colors: Vec<ColorXml>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Default, Clone)]
@@ -63,6 +90,8 @@ pub struct TextureXml {
     pub name: Option<String>,
     #[serde(rename = "@inherits")]
     pub inherits: Option<String>,
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]

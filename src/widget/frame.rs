@@ -174,7 +174,7 @@ pub struct FrameCold {
     /// Solid color texture (from SetColorTexture).
     pub color_texture: Option<Color>,
     /// Vertex color for textures (tinting).
-    pub vertex_color: Option<Color>,
+    pub vertex_color: Option<super::VertexColor>,
     /// Vertex color gradient for textures.
     pub gradient: Option<Gradient>,
     /// Optional slot-zero FontString alpha gradient; only allocated on use.
@@ -776,6 +776,13 @@ impl Frame {
         self.height = 1.0;
         self.width_is_text_auto = true;
         self.height_is_text_auto = true;
+    }
+
+    pub(crate) fn uses_fontstring_auto_size_floor(&self) -> bool {
+        cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )) && self.widget_type == WidgetType::FontString
     }
 
     fn initialize_editbox(&mut self) {

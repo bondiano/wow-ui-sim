@@ -25,8 +25,8 @@ pub(crate) use animations::{
     stop_animation_groups_for_hidden_subtree,
 };
 pub(crate) use font_strings::{
-    apply_font_object_snapshot, create_font_string_for_xml, ensure_button_text_child,
-    font_object_snapshot_changes_frame, project_font_object_for_frame, read_font_object_fields,
+    apply_font_source_to_frame, create_font_string_for_xml, ensure_button_text_child,
+    project_font_object_for_frame, read_font_object_fields,
 };
 
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -285,13 +285,14 @@ fn register_hierarchy_regions(state: &mut LuaState, table: GcRef<Table>) -> LuaR
 
 fn register_hierarchy_creation(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "CreateTexture", hierarchy::create_texture)?;
-    #[cfg(feature = "retail-12-1-0")]
-    table_set_rust_fn_static(
-        state,
-        table,
-        "CreateVectorGraphics",
-        hierarchy::create_vector_graphics,
-    )?;
+    if crate::client_profile::HAS_VECTOR_GRAPHICS {
+        table_set_rust_fn_static(
+            state,
+            table,
+            "CreateVectorGraphics",
+            hierarchy::create_vector_graphics,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         table,
@@ -616,7 +617,7 @@ const ANIMATION_TARGET_METHODS: &[MethodBinding] = &[
     },
     MethodBinding {
         name: "SetTarget",
-        func: animations::animation_config_noop,
+        func: animations::set_animation_target,
     },
     MethodBinding {
         name: "SetChildKey",

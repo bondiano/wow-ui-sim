@@ -575,7 +575,7 @@ fn resolve_editbox_focus_change(
 
 fn apply_editbox_focus_state(env: &WowLuaEnv, old_focus: Option<u64>, new_focus: Option<u64>) {
     let mut state = env.state().borrow_mut();
-    state.focused_frame_id = new_focus;
+    state.set_focused_frame(new_focus);
     set_editbox_visual_focus(&mut state, old_focus, false);
     set_editbox_visual_focus(&mut state, new_focus, true);
 }

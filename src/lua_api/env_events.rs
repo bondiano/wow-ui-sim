@@ -671,14 +671,14 @@ impl WowLuaEnv {
 
         if let Some(editbox_id) = editbox_target {
             if old_focus != Some(editbox_id) {
-                self.state.borrow_mut().focused_frame_id = Some(editbox_id);
+                self.state.borrow_mut().set_focused_frame(Some(editbox_id));
                 if let Some(old_id) = old_focus {
                     self.fire_script_handler(old_id, "OnEditFocusLost", vec![])?;
                 }
                 self.fire_script_handler(editbox_id, "OnEditFocusGained", vec![])?;
             }
         } else if let Some(old_id) = old_focus {
-            self.state.borrow_mut().focused_frame_id = None;
+            self.state.borrow_mut().set_focused_frame(None);
             self.fire_script_handler(old_id, "OnEditFocusLost", vec![])?;
         }
 

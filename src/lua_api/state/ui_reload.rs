@@ -142,7 +142,7 @@ impl SimState {
     }
 
     fn discard_ui_input(&mut self) {
-        self.focused_frame_id = None;
+        self.set_focused_frame(None);
         self.hovered_frame = None;
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;

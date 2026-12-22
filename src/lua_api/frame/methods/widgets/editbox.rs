@@ -79,7 +79,7 @@ fn acquire_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<()> {
 fn replace_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<Option<u64>> {
     let mut sim = borrow_state_mut(state)?;
     let old = sim.focused_frame_id;
-    sim.focused_frame_id = Some(id);
+    sim.set_focused_frame(Some(id));
     if let Some(old_id) = old
         && old_id != id
     {
@@ -115,7 +115,7 @@ pub(super) fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     let cleared = {
         let mut sim = borrow_state_mut(state)?;
         if sim.focused_frame_id == Some(id) {
-            sim.focused_frame_id = None;
+            sim.set_focused_frame(None);
             if let Some(f) = sim.widgets.get_mut_visual(id) {
                 f.editbox_focused = false;
             }

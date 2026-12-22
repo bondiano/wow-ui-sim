@@ -144,7 +144,66 @@ fn unmodified_key_name(key: &str) -> &str {
 
 // ── WowLuaEnv impl ───────────────────────────────────────────────────────────
 
+/// The EditBox that was eligible for a user-initiated clipboard read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditBoxPasteTarget {
+    id: u64,
+    epoch: u64,
+}
+
 impl WowLuaEnv {
+    /// Only read the host clipboard when a visible, enabled EditBox accepts paste.
+    pub fn editbox_paste_target(&self) -> Option<EditBoxPasteTarget> {
+        use crate::widget::{AttributeValue, WidgetType};
+        let state = self.state.borrow();
+        let id = state.focused_frame_id?;
+        let frame = state.widgets.get(id)?;
+        if frame.widget_type != WidgetType::EditBox
+            || frame.editbox_security_disable_paste
+            || matches!(
+                frame.attributes.get("__enabled"),
+                Some(AttributeValue::Boolean(false))
+            )
+            || !state.widgets.is_ancestor_visible(id)
+        {
+            return None;
+        }
+        Some(EditBoxPasteTarget {
+            id,
+            epoch: state.editbox_focus_epoch,
+        })
+    }
+
+    /// Apply one paste as a single edit, without dispatching embedded control keys.
+    pub fn paste_editbox_text(&self, target: EditBoxPasteTarget, text: &str) -> Result<()> {
+        self.with_host_input_operation(|| {
+            super::editbox_update::flush(self)?;
+            if self.editbox_paste_target() != Some(target) {
+                return Ok(());
+            }
+            let multiline = self
+                .state
+                .borrow()
+                .widgets
+                .get(target.id)
+                .is_some_and(|frame| frame.editbox_multi_line);
+            let mut input = String::with_capacity(text.len());
+            let mut chars = text.chars().peekable();
+            while let Some(c) = chars.next() {
+                if multiline && c == '\r' {
+                    chars.next_if_eq(&'\n');
+                    input.push('\n');
+                } else if !c.is_control() || (multiline && c == '\n') {
+                    input.push(c);
+                }
+            }
+            if input.is_empty() {
+                return Ok(());
+            }
+            self.editbox_insert_text(target.id, &input)
+        })
+    }
+
     /// Simulate a key press through WoW's full dispatch chain.
     ///
     /// `text` is the raw Unicode character(s) for typing into a focused

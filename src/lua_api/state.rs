@@ -274,6 +274,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "timed-signal-maps")]
             timed_signal_maps: ::std::collections::HashMap::new(),
             focused_frame_id: $runtime.focused_frame_id,
+            editbox_focus_epoch: 0,
             addons: $collections.addons,
             registered_load_with: ::std::vec::Vec::new(),
             load_with_followers: None,
@@ -2051,6 +2052,14 @@ impl Default for SimState {
 }
 
 impl SimState {
+    /// Track even a short-lived focus change while a clipboard read is pending.
+    pub fn set_focused_frame(&mut self, id: Option<u64>) {
+        if self.focused_frame_id != id {
+            self.focused_frame_id = id;
+            self.editbox_focus_epoch = self.editbox_focus_epoch.wrapping_add(1);
+        }
+    }
+
     pub(crate) fn record_achievement_earned(&mut self, id: i32) -> bool {
         let newly_earned = self.world.earned_achievements.insert(id);
         if newly_earned {

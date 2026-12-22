@@ -87,6 +87,42 @@ impl App {
             Message::KeyPress(key, text, captured_at) => {
                 self.handle_simple_key_press(&key, text.as_deref(), captured_at)
             }
+            Message::PasteShortcut(key, captured_at) => {
+                let target = self.env.borrow().editbox_paste_target();
+                if let Some(target) = target {
+                    return iced::clipboard::read().map(move |text| {
+                        Message::PasteReady(super::ClipboardPaste { target, text })
+                    });
+                }
+                // Preserve game bindings outside text input. A locked field must
+                // not fall through to ordinary character input on macOS.
+                if self
+                    .env
+                    .borrow()
+                    .state()
+                    .borrow()
+                    .focused_frame_id
+                    .is_none()
+                {
+                    return self.handle_simple_key_press(&key, None, captured_at);
+                }
+                Task::none()
+            }
+            Message::PasteReady(paste) => {
+                if let Some(text) = paste.text {
+                    if self
+                        .env
+                        .borrow()
+                        .paste_editbox_text(paste.target, &text)
+                        .is_err()
+                    {
+                        self.log_messages.push("EditBox paste failed".into());
+                    }
+                    self.flush_post_script_updates();
+                    return request_redraw_task();
+                }
+                Task::none()
+            }
             Message::KeyRelease(key) => {
                 self.env.borrow().send_key_up(&key);
                 Task::none()
@@ -137,6 +173,8 @@ impl App {
             Message::CloseRequested
             | Message::InitialWindowSized
             | Message::KeyPress(_, _, _)
+            | Message::PasteShortcut(_, _)
+            | Message::PasteReady(_)
             | Message::KeyRelease(_)
             | Message::CanvasEvent(_)
             | Message::ProcessTimers(_) => {

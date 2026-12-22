@@ -37,6 +37,7 @@ pub mod host_chat_inputs;
 mod host_url_texture_events;
 pub(crate) mod hot_literals;
 mod key_dispatch;
+pub use key_dispatch::EditBoxPasteTarget;
 mod layout;
 pub(crate) mod loader_env;
 pub(crate) mod manual_clock;

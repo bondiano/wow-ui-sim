@@ -10,6 +10,126 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
+fn paste_replaces_utf8_selection_in_one_edit_and_normalizes_newlines() {
+    let env = env();
+    env.exec(
+        r#"
+        local e=CreateFrame("EditBox", "PasteBox", UIParent)
+        e:SetMultiLine(true)
+        e:SetText("aé猫z")
+        e:HighlightText(1,6)
+        e:SetFocus()
+        pastedChanges=0
+        e:SetScript("OnTextChanged",function(_,user)
+            if user then pastedChanges=pastedChanges+1 end
+        end)
+    "#,
+    )
+    .unwrap();
+    let target = env.editbox_paste_target().unwrap();
+    env.paste_editbox_text(target, "Ж\r\nx\ry").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    let result: (String, i64) = env
+        .eval("return PasteBox:GetText(), pastedChanges")
+        .unwrap();
+    assert_eq!(result, ("aЖ\nx\nyz".into(), 1));
+}
+
+#[test]
+fn paste_accepts_long_single_line_without_dispatching_control_keys() {
+    let env = env();
+    env.exec(
+        r#"
+        local e=CreateFrame("EditBox", "PasteBox", UIParent)
+        e:SetFocus()
+        e:SetScript("OnEnterPressed",function() error("unexpected submit") end)
+    "#,
+    )
+    .unwrap();
+    let target = env.editbox_paste_target().unwrap();
+    let payload = "Az9+".repeat(10_769);
+    env.paste_editbox_text(target, &format!("\t{payload}\r\n"))
+        .unwrap();
+    let actual: String = env.eval("return PasteBox:GetText()").unwrap();
+    assert_eq!(actual.len(), 43_076);
+    assert!(actual == payload);
+}
+
+#[test]
+fn paste_preserves_selection_on_empty_invalid_and_oversized_input() {
+    let env = env();
+    env.exec(
+        r#"
+        local e=CreateFrame("EditBox", "PasteBox", UIParent)
+        e:SetText("12")
+        e:SetNumeric(true)
+        e:SetMaxBytes(2)
+        e:HighlightText(0,1)
+        e:SetFocus()
+    "#,
+    )
+    .unwrap();
+    let target = env.editbox_paste_target().unwrap();
+    for rejected in ["", "\r\n", "a", "456"] {
+        env.paste_editbox_text(target, rejected).unwrap();
+        assert_eq!(
+            env.eval::<String>("return PasteBox:GetText()").unwrap(),
+            "12"
+        );
+    }
+    env.paste_editbox_text(target, "9").unwrap();
+    assert_eq!(
+        env.eval::<String>("return PasteBox:GetText()").unwrap(),
+        "92"
+    );
+}
+
+#[test]
+fn paste_disallows_hidden_disabled_locked_and_stale_targets() {
+    let env = env();
+    assert!(env.editbox_paste_target().is_none());
+    env.exec(
+        r#"
+        local parent=CreateFrame("Frame", "PasteParent", UIParent)
+        local a=CreateFrame("EditBox", "PasteA", parent)
+        local b=CreateFrame("EditBox", "PasteB", UIParent)
+        a:SetFocus()
+    "#,
+    )
+    .unwrap();
+    let target = env.editbox_paste_target().unwrap();
+    env.exec("PasteB:SetFocus()").unwrap();
+    env.paste_editbox_text(target, "lost").unwrap();
+    env.exec("PasteA:SetFocus()").unwrap();
+    env.paste_editbox_text(target, "stale").unwrap();
+    for action in [
+        "PasteParent:Hide()",
+        "PasteParent:Show(); PasteA:SetFocus(); PasteA:Disable()",
+        "PasteA:Enable(); PasteA:SetFocus(); PasteA:SetSecurityDisablePaste()",
+    ] {
+        env.exec(action).unwrap();
+        assert!(env.editbox_paste_target().is_none(), "{action}");
+    }
+    let texts: (String, String) = env
+        .eval("return PasteA:GetText(),PasteB:GetText()")
+        .unwrap();
+    assert_eq!(texts, (String::new(), String::new()));
+}
+
+#[test]
+fn paste_is_discarded_after_ui_reload() {
+    let mut env = env();
+    let setup = "CreateFrame('EditBox','PasteBox',UIParent):SetFocus()";
+    env.exec(setup).unwrap();
+    let target = env.editbox_paste_target().unwrap();
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+    env.exec(setup).unwrap();
+    env.paste_editbox_text(target, "stale").unwrap();
+    assert_eq!(env.eval::<String>("return PasteBox:GetText()").unwrap(), "");
+}
+
+#[test]
 fn key_down_state_tracks_real_dispatch_and_release() {
     let env = env();
     env.exec(

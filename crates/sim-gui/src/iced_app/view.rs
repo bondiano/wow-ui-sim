@@ -86,6 +86,21 @@ fn message_from_keyboard_event(
         return None;
     }
 
+    // A remapped Latin key (e.g. Dvorak) must keep its own shortcut.
+    // Unidentified keys already use the physical fallback in wow_key.
+    let paste_key = matches!(wow_key.as_str(), "V" | "CTRL-V")
+        || matches!(key, keyboard::Key::Character(c) if c.as_str() == "\u{16}")
+        || (matches!(key, keyboard::Key::Character(c) if !c.is_ascii())
+            && matches!(
+                physical_key,
+                keyboard::key::Physical::Code(keyboard::key::Code::KeyV)
+            ));
+    if (*modifiers == keyboard::Modifiers::COMMAND || *modifiers == keyboard::Modifiers::CTRL)
+        && paste_key
+    {
+        return Some(Message::PasteShortcut(wow_key, Instant::now()));
+    }
+
     // Include raw text for character input into focused EditBox.
     // Skip text when Ctrl/Alt modifiers are held (shortcuts, not typing).
     let raw_text = if modifiers.control() || modifiers.alt() {
@@ -666,6 +681,47 @@ impl App {
 mod key_dispatch_tests {
     use super::{message_from_keyboard_event, should_dispatch_wow_key};
     use crate::iced_app::Message;
+
+    #[test]
+    fn paste_shortcut_respects_layout_modifiers_and_capture() {
+        use iced::event::Status;
+        use iced::keyboard::{Event, Key, Location, Modifiers, key};
+        let dispatch = |logical: &str, modifiers, status| {
+            let event = iced::Event::Keyboard(Event::KeyPressed {
+                key: Key::Character(logical.into()),
+                modified_key: Key::Character(logical.into()),
+                physical_key: key::Physical::Code(key::Code::KeyV),
+                location: Location::Standard,
+                modifiers,
+                text: Some(logical.into()),
+                repeat: false,
+            });
+            message_from_keyboard_event(&event, status)
+        };
+        for modifiers in [Modifiers::COMMAND, Modifiers::CTRL] {
+            for key in ["v", "м", "\u{16}"] {
+                assert!(matches!(
+                    dispatch(key, modifiers, Status::Ignored),
+                    Some(Message::PasteShortcut(..))
+                ));
+                assert!(dispatch(key, modifiers, Status::Captured).is_none());
+            }
+            assert!(matches!(
+                dispatch("k", modifiers, Status::Ignored),
+                Some(Message::KeyPress(..))
+            ));
+        }
+        for modifiers in [
+            Modifiers::empty(),
+            Modifiers::CTRL | Modifiers::ALT,
+            Modifiers::SHIFT,
+        ] {
+            assert!(matches!(
+                dispatch("v", modifiers, Status::Ignored),
+                Some(Message::KeyPress(..))
+            ));
+        }
+    }
 
     #[test]
     fn escape_dispatches_even_when_iced_captures_event() {

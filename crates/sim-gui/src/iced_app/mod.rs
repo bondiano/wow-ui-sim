@@ -141,6 +141,21 @@ fn perf_logging_enabled() -> bool {
     *ENABLED.get_or_init(|| std::env::var("WOW_SIM_VERBOSE").is_ok())
 }
 
+/// Clipboard text must never appear in debug output for GUI messages.
+#[cfg(feature = "gui")]
+#[derive(Clone)]
+pub struct ClipboardPaste {
+    target: wow_ui_sim::lua_api::EditBoxPasteTarget,
+    text: Option<String>,
+}
+
+#[cfg(feature = "gui")]
+impl std::fmt::Debug for ClipboardPaste {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ClipboardPaste(<redacted>)")
+    }
+}
+
 /// Application messages.
 #[cfg(feature = "gui")]
 #[derive(Debug, Clone)]
@@ -183,6 +198,8 @@ pub enum Message {
     /// plus optional raw text for character input into focused EditBox and
     /// the event capture timestamp.
     KeyPress(String, Option<String>, Instant),
+    PasteShortcut(String, Instant),
+    PasteReady(ClipboardPaste),
     /// Physical key released (unmodified WoW key name).
     KeyRelease(String),
     /// Keyboard modifier state changed.

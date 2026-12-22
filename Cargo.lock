@@ -5420,6 +5420,10 @@ name = "sim-event"
 version = "0.1.0"
 
 [[package]]
+name = "sim-game-rules"
+version = "0.1.0"
+
+[[package]]
 name = "sim-gui"
 version = "0.1.0"
 dependencies = [
@@ -7780,6 +7784,7 @@ dependencies = [
  "sim-data",
  "sim-data-profile",
  "sim-event",
+ "sim-game-rules",
  "sim-lua-bridge",
  "sim-render",
  "sim-texture",

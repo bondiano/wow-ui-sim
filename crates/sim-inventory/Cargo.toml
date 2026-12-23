@@ -1,0 +1,13 @@
+[package]
+name = "sim-inventory"
+version.workspace = true
+edition = "2024"
+license = "GPL-3.0-only"
+
+[features]
+profile-retail = []
+client-ptr = []
+client-wowforever = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"], optional = true }

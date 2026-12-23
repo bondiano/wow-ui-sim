@@ -168,8 +168,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
-            input_interface_style:
-                crate::c_api::c_input_interface_style::InputInterfaceStyle::default(),
+            input_interface_style: sim_input::InputInterfaceStyle::default(),
             #[cfg(feature = "client-wowforever")]
             swing_range: Default::default(),
             #[cfg(any(
@@ -178,7 +177,9 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             gamepad_cursor_control_enabled: false,
-            edit_mode_cache: crate::c_api::c_edit_mode_cache::EditModeCacheState::default(),
+            edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
+                crate::c_api::c_edit_mode_cache::PROFILE,
+            ),
             #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
             last_gamepad_input_timestamp: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1669,11 +1670,8 @@ pub use super::game_data::SpellCooldownState;
 pub use super::game_data::{AuraIcon, AuraInfo};
 pub use super::game_data::{
     CLASS_LABELS, CastTargetSnapshot, CastingState, EmpowerTiming, PartyMember, RACE_DATA,
-    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, TargetInfo, XP_LEVELS,
-    tick_party_health,
+    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, XP_LEVELS, tick_party_health,
 };
-#[cfg(feature = "client-retail")]
-pub use super::game_data::{NearestTargetUnit, NearestTargetWorld};
 use super::game_data::{
     default_action_bars, default_allied_races, default_major_faction_renown_levels,
     default_major_factions, default_model_scenes, default_party, default_player_buffs,
@@ -1682,10 +1680,10 @@ pub use super::state_types::{
     AchievementComparisonData, AchievementEligibilityCriterion, AchievementEligibilityInputs,
     AchievementEligibilityNode, AchievementEligibilityOperation, AchievementGuildRep,
     AchievementInfo, AchievementSearchState, AchievementStatistic, AddonEnableSnapshot, AddonInfo,
-    AddonPerformanceMessageKey, AddonRuntimeMetrics, AppFrameMetrics, AppliedTransmog, AreaPoiInfo,
+    AddonPerformanceMessageKey, AddonRuntimeMetrics, AppFrameMetrics, AreaPoiInfo,
     AuctionBrowseResult, AuctionItemClassFilter, AuctionReplicateItem, AuctionRowInfo,
     AuctionSellQuote, AuctionSellQuoteKind, AuctionSortSpec, AzeriteEssenceInfo,
-    AzeriteEssenceMilestoneInfo, AzeriteEssenceState, BagItem, BarberShopAlternateFormRace,
+    AzeriteEssenceMilestoneInfo, AzeriteEssenceState, BarberShopAlternateFormRace,
     BarberShopCategory, BarberShopCharacterData, BarberShopOption, BarberShopState, BidAuction,
     BnetBlockedEntry, BnetFriend, BnetFriendInvite, BnetGameAccount, BrowseQuery,
     CharacterNameSeparator, ChatBubble, CollectionAction, CommodityPurchaseQuote,
@@ -1714,6 +1712,10 @@ pub use super::state_types::{
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
 pub use super::tracked_recipes::TrackedRecipes;
+pub use sim_input::TargetInfo;
+#[cfg(feature = "client-retail")]
+pub use sim_input::{NearestTargetUnit, NearestTargetWorld};
+pub use sim_inventory::{AppliedTransmog, BagItem};
 
 // Per-frame side-table state (quest blobs, UnitPositionFrame, etc.)
 // lives in `frame_substates.rs`; re-exported for existing
@@ -1726,6 +1728,7 @@ mod cursor_tooltips;
 mod defaults;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_stances;
+mod inventory;
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
@@ -2149,18 +2152,6 @@ impl SimState {
         session_wtf_path: PathBuf,
     ) -> Self {
         build_empty_sim_state!(c, r, session_wtf_path)
-    }
-
-    /// Look up bag item at (bag, slot). Returns (item_id, stack_count).
-    pub fn get_bag_item(&self, bag: i32, slot: i32) -> Option<(u32, i32)> {
-        self.bag_items
-            .get(&(bag, slot))
-            .map(|i| (i.item_id, i.stack_count))
-    }
-
-    /// Count occupied slots in a bag.
-    pub fn bag_occupied_slots(&self, bag: i32) -> i32 {
-        self.bag_items.keys().filter(|(b, _)| *b == bag).count() as i32
     }
 
     pub fn set_screen_kind(&mut self, screen_kind: ScreenKind) {

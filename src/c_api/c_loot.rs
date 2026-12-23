@@ -69,8 +69,8 @@ pub(super) fn auto_loot_interaction(state: &mut LuaState) -> LuaResult<()> {
 // R88h245: the explicit gamepad byte wins; the physical modifier inverts the base.
 #[cfg(feature = "client-wowforever")]
 fn resolve_auto_loot(state: &mut LuaState) -> LuaResult<bool> {
-    use crate::c_api::c_input_interface_style::InputInterfaceStyle;
     use crate::lua_api::methods::{call_function_state, create_string};
+    use sim_input::InputInterfaceStyle;
     let base = {
         let sim = borrow_state(state)?;
         if sim.input_interface_style == InputInterfaceStyle::Gamepad
@@ -135,7 +135,7 @@ pub(crate) fn claim_slot(state: &mut LuaState, index: usize) -> LuaResult<()> {
             return Ok(());
         };
         let bag = if let LootSlot::Item(item) = slot {
-            let Some(bag) = sim.receive_bag_item(item) else {
+            let Some(bag) = sim.inventory_mut().receive_bag_item(item) else {
                 return Ok(());
             };
             Some(bag)

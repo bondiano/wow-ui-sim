@@ -1,3 +1,15 @@
+## [2026-12-22] implementation | Edit Mode domain
+
+Documented the [Edit Mode cache and layout crate](design/api-domain-crates.md#edit-mode) and updated two specifications.
+
+## [2026-12-22] implementation | Input domain
+
+Documented the [input style and spatial target selection crate](design/api-domain-crates.md#input) and updated three specifications.
+
+## [2026-12-21] implementation | Inventory domain
+
+Documented the [borrowed inventory views](design/api-domain-crates.md#inventory) and updated the inventory specifications.
+
 ## [2026-12-21] design | API domain crates
 
 Recorded the [game-rule model and Lua adapter boundary](design/api-domain-crates.md) and corrected the source paths in six game-rule specifications.

@@ -96,6 +96,7 @@ contract!(
     friend_tag_game_type_support_excludes_delves_and_unknown_tags,
     r#"
     local supports = C_BattleNet.IsFriendTagSupportedForCurrentGameType
+    assert(Enum.BattleNetFriendTag.Delves == 4)
     for tag = 0, 9 do
         assert(supports(tag) == (tag ~= Enum.BattleNetFriendTag.Delves), tostring(tag))
     end

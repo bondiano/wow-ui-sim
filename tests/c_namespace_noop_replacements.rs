@@ -1897,6 +1897,7 @@ mod forever_combat_namespace {
         local party = 0x02 + 0x10 + 0x100 + 0x400
         assert(CombatLog_Object_IsA(mine, mine) == true)
         assert(CombatLog_Object_IsA(party, mine) == false)
+        assert(CombatLog_Object_IsA(mine, party) == false)
         assert(CombatLog_Object_IsA(0x21, 0x01) == false)
     "#;
 

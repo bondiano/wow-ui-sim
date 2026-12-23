@@ -1,7 +1,6 @@
 //! Addon loader - loads addons from TOC files.
 
 mod addon;
-pub(crate) mod addon_modules;
 mod addon_order;
 mod addon_saved_variables;
 #[cfg(test)]
@@ -17,7 +16,6 @@ pub(crate) mod helpers;
 pub(crate) mod helpers_anim;
 mod load_addon_trace;
 pub(crate) mod lua_file;
-pub(crate) mod module_import;
 pub(crate) mod precompiled;
 pub(crate) mod stack_taint;
 mod startup_addons;
@@ -476,8 +474,6 @@ fn load_addon_path(
         format!("toc {}", toc_path.display()),
     );
     let toc = env.toc_cache().get(toc_path)?;
-    #[cfg(feature = "client-mists")]
-    trace_mists_preload(env, &toc, toc_path);
     load_addon_path_from_toc(env, addon_name, &toc, saved_vars_mgr)
 }
 
@@ -497,8 +493,6 @@ pub(super) fn load_addon_path_with_toc(
         LoadAddonTraceOrigin::Toc,
         format!("toc {}", toc_path.display()),
     );
-    #[cfg(feature = "client-mists")]
-    trace_mists_preload(env, toc, toc_path);
     load_addon_path_from_toc(env, addon_name, toc, saved_vars_mgr)
 }
 
@@ -513,15 +507,6 @@ fn load_addon_path_from_toc(
     trace_load_result_diagnostics(LoadAddonTraceOrigin::Toc, addon_name, &result);
     trace_load_addon(LoadAddonTraceOrigin::Toc, format!("loaded {addon_name}"));
     Ok(result)
-}
-
-#[cfg(feature = "client-mists")]
-fn trace_mists_preload(env: &LoaderEnv<'_>, toc: &TocFile, toc_path: &Path) {
-    if let Ok(Some(result)) =
-        crate::mists::character_frame_preload::ensure_before_addon(env, toc, toc_path)
-    {
-        trace_load_result_diagnostics(LoadAddonTraceOrigin::Toc, &result.name, &result);
-    }
 }
 
 pub(crate) fn trace_load_result_diagnostics(

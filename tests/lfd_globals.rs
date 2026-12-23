@@ -403,28 +403,31 @@ fn admin_lfg_queue_pop_delay_defaults_persists_and_clamps_invalid_values() {
 #[test]
 fn zero_delay_lfg_queue_pop_transitions_to_active_proposal() {
     let env = env();
-    if cfg!(feature = "client-wowforever") {
-        // Forever snapshots supplied encounter rows when the queue pops.
-        use wow_ui_sim::lua_api::state::LfgProposalEncounter;
-        let encounters = (1..=3)
-            .map(|index| LfgProposalEncounter {
-                name: format!("Proposal boss {index}"),
-                killed: false,
-            })
-            .collect();
-        env.state()
-            .borrow_mut()
-            .lfg_proposal_encounters
-            .insert(1203, encounters);
-    }
+    #[cfg(feature = "client-wowforever")]
+    supply_three_encounters(&env);
     env.exec(&proposal_test_input(PROPOSAL_JOIN)).unwrap();
     assert_eq!(env.process_timers().unwrap(), 1, "zero-delay LFG pop should fire exactly one timer");
     let result: String = env.eval(&proposal_test_input(PROPOSAL_TRANSITION)).unwrap();
     assert_eq!(result, "ok", "LFG proposal transition: {result}");
-    if cfg!(feature = "client-wowforever") {
+    #[cfg(feature = "client-wowforever")]
+    {
         let last: String = env.eval("return GetLFGProposalEncounter(3)").unwrap();
-        assert_eq!(last, "Proposal boss 3");
+        assert_eq!(last, "Third");
     }
+}
+
+/// Forever encounter rows are supplied observations; no default rows exist.
+#[cfg(feature = "client-wowforever")]
+fn supply_three_encounters(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::LfgProposalEncounter;
+    let rows = ["First", "Second", "Third"].map(|name| LfgProposalEncounter {
+        name: name.into(),
+        killed: false,
+    });
+    env.state()
+        .borrow_mut()
+        .lfg_proposal_encounters
+        .insert(1203, rows.into());
 }
 
 fn proposal_test_input(script: &str) -> String {

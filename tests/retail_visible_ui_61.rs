@@ -112,14 +112,15 @@ end
 if isForever then
     -- Camelot's ColoredProgressBarTemplate stores a fraction and separately
     -- publishes the normalized standing and maximum as hover text.
-    local function verify(id, value, maximum)
+    local function verify(id, value, maximum, expectedText)
         local bar = reputation_bar(id)
         assert(bar.fillPercent == value / maximum, "wrong reputation fill for " .. id)
+        assert(bar.barProgressText:find(expectedText, 1, true), "wrong reputation values for " .. id)
         local text = REPUTATION_PROGRESS_FORMAT:format(BreakUpLargeNumbers(value), BreakUpLargeNumbers(maximum))
         assert(bar.barProgressText == HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(text), "wrong reputation progress for " .. id)
     end
-    verify(901, 1500, 6000)
-    verify(902, 1200, 3000)
+    verify(901, 1500, 6000, "1,500 / 6,000")
+    verify(902, 1200, 3000, "1,200 / 3,000")
     return
 end
 local function bar_value(id)

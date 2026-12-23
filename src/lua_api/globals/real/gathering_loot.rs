@@ -213,7 +213,7 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
                 };
                 for (location, stack) in placed {
                     bags.insert(location.0);
-                    sim.insert_new_bag_item(location, stack);
+                    sim.inventory_mut().insert_new_bag_item(location, stack);
                 }
                 sim.gathering_loot.chat_line_id = sim.gathering_loot.chat_line_id.wrapping_add(1);
                 Some((item, sim.gathering_loot.chat_line_id))

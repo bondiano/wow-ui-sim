@@ -5416,6 +5416,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-edit-mode"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "sim-event"
 version = "0.1.0"
 
@@ -5464,6 +5471,17 @@ dependencies = [
  "wow-ui-sim-core",
  "wow-ui-sim-dylib",
  "wow-ui-sim-test-harness",
+]
+
+[[package]]
+name = "sim-input"
+version = "0.1.0"
+
+[[package]]
+name = "sim-inventory"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -7783,8 +7801,11 @@ dependencies = [
  "sha2",
  "sim-data",
  "sim-data-profile",
+ "sim-edit-mode",
  "sim-event",
  "sim-game-rules",
+ "sim-input",
+ "sim-inventory",
  "sim-lua-bridge",
  "sim-render",
  "sim-texture",

@@ -20,10 +20,11 @@ use crate::c_api::c_player_interaction_manager::MERCHANT_INTERACTION;
 use crate::c_api::container_inventory::matching_stack_room;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::state::{BagItem, MerchantCostRecord, SimState};
+use crate::lua_api::state::{MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_inventory::BagItem;
 
 /// One selectable extended cost: an item stack or a currency amount.
 #[derive(Clone, Copy)]
@@ -152,8 +153,8 @@ fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u64) -> bool
 }
 
 fn find_purchase_slot(sim: &SimState, incoming: &BagItem) -> Option<(i32, i32)> {
-    let locations =
-        (0..=4).flat_map(|bag| (1..=sim.bag_num_slots(bag)).map(move |slot| (bag, slot)));
+    let locations = (0..=4)
+        .flat_map(|bag| (1..=sim.inventory().bag_num_slots(bag)).map(move |slot| (bag, slot)));
     let mut partial = None;
     for location in locations {
         let Some(dest) = sim.bag_items.get(&location) else {
@@ -185,7 +186,7 @@ fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) {
         item.stack_count -= taken;
         needed -= taken;
         if item.stack_count <= 0 {
-            sim.remove_bag_item(location);
+            sim.inventory_mut().remove_bag_item(location);
         }
     }
 }
@@ -207,7 +208,7 @@ fn store_purchase(sim: &mut SimState, location: (i32, i32), incoming: BagItem) {
     if let Some(dest) = sim.bag_items.get_mut(&location) {
         dest.stack_count += incoming.stack_count;
     } else {
-        sim.insert_new_bag_item(location, incoming);
+        sim.inventory_mut().insert_new_bag_item(location, incoming);
     }
 }
 
@@ -257,7 +258,7 @@ fn purchase(
 }
 
 fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, i32)> {
-    if !(0..=4).contains(&bag) || !(1..=sim.bag_num_slots(bag)).contains(&slot) {
+    if !(0..=4).contains(&bag) || !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot) {
         return None;
     }
     (!sim.bag_items.contains_key(&(bag, slot))).then_some((bag, slot))
@@ -337,7 +338,7 @@ pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
     let item = sim.bag_items.get(&slot)?;
     let (quantity, price) = sale_value(sim, item)?;
     let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
-    let item = sim.remove_bag_item(slot)?;
+    let item = sim.inventory_mut().remove_bag_item(slot)?;
     record_sale(sim, item, quantity, price, balance);
     Some(())
 }
@@ -427,7 +428,7 @@ fn buy_back(sim: &mut SimState, index: i64) -> Option<i32> {
         applied_transmog: None,
         owned_identity: None,
     });
-    let bag = sim.receive_bag_item(item)?;
+    let bag = sim.inventory_mut().receive_bag_item(item)?;
     sim.player.money -= entry.price as i64;
     sim.merchant_buyback_items.remove(slot);
     Some(bag)

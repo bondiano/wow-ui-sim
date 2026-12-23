@@ -107,7 +107,7 @@ pub struct SimState {
     >,
     #[cfg(feature = "nameplate-hit-test-insets")]
     pub(crate) nameplate_hit_test_insets: crate::c_api::c_nameplate_manager::NamePlateHitTestInsets,
-    pub(crate) input_interface_style: crate::c_api::c_input_interface_style::InputInterfaceStyle,
+    pub(crate) input_interface_style: sim_input::InputInterfaceStyle,
     #[cfg(feature = "client-wowforever")]
     pub(crate) swing_range: crate::c_api::c_swing_timer::SwingRangeState,
     #[cfg(any(
@@ -116,7 +116,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub(crate) gamepad_cursor_control_enabled: bool,
-    pub(crate) edit_mode_cache: crate::c_api::c_edit_mode_cache::EditModeCacheState,
+    pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     pub last_gamepad_input_timestamp: Option<u32>,
@@ -409,8 +409,7 @@ pub struct SimState {
     /// Host-supplied current and maximum durability by equipped inventory slot.
     pub equipped_item_durability: HashMap<i32, (u32, u32)>,
     /// Host-supplied socket metadata copied from a selected bag instance.
-    pub item_tooltip_socket_projections:
-        HashMap<u64, Vec<crate::c_api::item_tooltip::ItemSocketProjectionRow>>,
+    pub item_tooltip_socket_projections: HashMap<u64, Vec<sim_inventory::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     /// Explicit test scenario only; no combat or spell-secrecy inference.
     #[cfg(feature = "client-wowforever")]
@@ -999,10 +998,9 @@ pub struct SimState {
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     #[cfg(feature = "client-retail")]
-    pub nearest_target_world: Option<crate::lua_api::game_data::NearestTargetWorld>,
+    pub nearest_target_world: Option<sim_input::NearestTargetWorld>,
     #[cfg(feature = "client-retail")]
-    pub(crate) nearest_target_list:
-        Option<crate::lua_api::globals::targeting_verbs::nearest::NearestTargetList>,
+    pub(crate) nearest_target_list: Option<sim_input::NearestTargetList>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.
@@ -1265,7 +1263,7 @@ pub struct SimState {
     /// Host-supplied metadata keyed by item ID, not bag coordinates.
     pub container_item_quests:
         HashMap<u32, crate::c_api::container_quest::ContainerItemQuestMetadata>,
-    pub bag_info: HashMap<i32, crate::c_api::bag_info::BagInfo>,
+    pub bag_info: HashMap<i32, sim_inventory::BagInfo>,
     pub tracked_recipes: TrackedRecipes,
     pub crafting: CraftingState,
     pub net_stats: NetStats,
@@ -2070,8 +2068,8 @@ impl SimState {
 
     /// Synchronize Edit Mode selection from the player's current spec slot.
     pub fn sync_edit_mode_spec_slot(&mut self) {
-        let slot = crate::c_api::c_edit_mode_cache::spec_slot_for(self.player.active_spec_index);
-        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_sim(self);
+        let slot = sim_edit_mode::spec_slot_for(self.player.active_spec_index);
+        let rule_14 = crate::c_api::c_edit_mode_cache::game_rule_14_active_in(&self.game_rules);
         self.edit_mode_cache.refresh_active_layout(slot, rule_14);
     }
 

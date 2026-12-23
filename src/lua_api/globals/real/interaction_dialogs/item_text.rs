@@ -81,9 +81,9 @@ fn publish_item_text(state: &mut LuaState, text: ItemText) -> LuaResult<()> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText) -> Option<i32> {
-    use crate::lua_api::state_types::BagItem;
-    let (bag, slot) = sim.free_general_bag_slots().next()?;
-    sim.insert_new_bag_item(
+    use sim_inventory::BagItem;
+    let (bag, slot) = sim.inventory().free_general_bag_slots().next()?;
+    sim.inventory_mut().insert_new_bag_item(
         (bag, slot),
         BagItem {
             owned_identity: None,
@@ -95,7 +95,7 @@ pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText)
         },
     );
     if attach_copied_letter(sim, (bag, slot), text).is_none() {
-        sim.remove_bag_item((bag, slot));
+        sim.inventory_mut().remove_bag_item((bag, slot));
         return None;
     }
     Some(bag)

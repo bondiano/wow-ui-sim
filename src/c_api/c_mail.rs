@@ -264,7 +264,7 @@ fn apply_claim_with_refusal(
     sim.player.money = money_after;
     let bags = placed.keys().map(|(bag, _)| *bag).collect();
     for (slot, item) in placed {
-        sim.insert_new_bag_item(slot, item);
+        sim.inventory_mut().insert_new_bag_item(slot, item);
     }
     Ok(InboxTransfer {
         money_changed: money_after != money_before,

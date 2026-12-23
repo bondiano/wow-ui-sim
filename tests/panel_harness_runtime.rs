@@ -222,6 +222,41 @@ fn pet_collection_consumer_uses_profile_selected_surface() {
     .expect("Retail pet collection consumer should follow supplied UI access");
 }
 
+/// Blizzard_GroupFinder.toc:10 excludes camelot, so AJ_DUNGEON_ACTION has no LFD
+/// consumer. The group finder button opens the Blizzard_GroupFinder_VanillaStyle frame.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
+    let env = common::forever_game_env();
+    env.exec(
+        r#"
+        assert(not C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
+        assert(PVEFrame == nil and LFDParentFrame == nil)
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle"))
+        assert(LFDMicroButton:IsVisible() and not LFGParentFrame:IsVisible())
+        "#,
+    )
+    .expect("Forever group finder selection");
+    env.state().borrow_mut().lua_errors.clear();
+    env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
+        .expect("AJ_DUNGEON_ACTION without a consumer");
+    env.exec(
+        r#"
+        assert(not C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
+        assert(not LFGParentFrame:IsShown() and not LFDQueueFrame, "the event must open nothing")
+        ToggleGroupFinderFrame()
+        assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
+        ToggleGroupFinderFrame()
+        assert(not LFGParentFrame:IsShown())
+        LFDMicroButton:Click()
+        assert(LFGParentFrame:IsVisible(), "the button must open the group finder")
+        "#,
+    )
+    .expect("Forever group finder button");
+    let errors = env.state().borrow().lua_errors.clone();
+    assert!(errors.is_empty(), "group finder Lua errors: {errors:?}");
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn achievement_microbutton_uses_supplied_ui_access() {
@@ -874,33 +909,9 @@ fn encounter_toggle_loads_and_shows_frame() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
-    #[cfg(feature = "client-wowforever")]
-    {
-        // Only Mainline/LFDFrame.lua handles AJ_DUNGEON_ACTION. Its TOC
-        // excludes Camelot, whose finder opens through Blizzard_Game.
-        let env = common::forever_game_env();
-        let before = env.state().borrow().lua_errors.len();
-        env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(1201.0)])
-            .expect("an unhandled adventure journal action must not recurse");
-        env.exec(r#"
-            assert(not C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
-            assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder_VanillaStyle"))
-            assert(not LFGParentFrame:IsShown() and not LFDQueueFrame)
-            ToggleGroupFinderFrame()
-            assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
-            ToggleGroupFinderFrame()
-            assert(not LFGParentFrame:IsShown())
-        "#).expect("Camelot should open its original listing panel only on a direct toggle");
-        assert_eq!(env.state().borrow().lua_errors.len(), before);
-    }
-    #[cfg(not(feature = "client-wowforever"))]
-    assert_adventure_journal_lfd_handoff();
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn assert_adventure_journal_lfd_handoff() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];

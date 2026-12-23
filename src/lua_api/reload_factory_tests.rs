@@ -4,6 +4,27 @@ use super::WowLuaEnv;
 use std::rc::Rc;
 
 #[test]
+fn reload_drops_font_links_of_the_old_environment() {
+    let mut env = WowLuaEnv::new().unwrap();
+    env.set_reload_loader(|_, _| Ok(()));
+    env.exec("UIParent:CreateFontString():SetFontObject(CreateFont('ReloadLinkFont'))")
+        .unwrap();
+    let old = linked_font_strings(&env);
+    assert!(!old.is_empty());
+
+    env.exec("ReloadUI()").unwrap();
+    assert!(env.service_reload(&mut None).unwrap());
+
+    let new = linked_font_strings(&env);
+    assert!(old.iter().all(|id| !new.contains(id)), "{old:?} {new:?}");
+}
+
+fn linked_font_strings(env: &WowLuaEnv) -> Vec<u64> {
+    let state = env.state().borrow();
+    state.font_dependents.values().flatten().copied().collect()
+}
+
+#[test]
 fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
@@ -38,18 +59,16 @@ fn reload_factory_hooks_preserve_order_arguments_returns_and_private_upvalues() 
             '1:base:1,1:hook:1,1:last:1,2:base:1,2:hook:1,2:last:1,1:base:2,1:hook:2,1:last:2')
 
         local solo = create('Frame')
-        local calls = 0
+        local soloCalls = 0
         local hook = function(self, value)
             assert(self == solo and value == payload)
-            calls = calls + 1
+            soloCalls = soloCalls + 1
             return 'solo', nil, 13
         end
         assert(solo:HookScript('OnEvent', hook) == true)
-        -- Even a first hook is protected by a composite that discards its returns.
-        local soloChain = solo:GetScript('OnEvent')
-        assert(soloChain ~= hook)
-        assert(select('#', soloChain(solo, payload)) == 0)
-        assert(calls == 1)
+        assert(solo:GetScript('OnEvent') ~= hook, 'GetScript returns the composite')
+        assert(select('#', solo:GetScript('OnEvent')(solo, payload)) == 0)
+        assert(soloCalls == 1)
         assert(CreateFrame == create and type == luaType)
         "#,
     )
@@ -105,13 +124,13 @@ fn reload_factory_original_errors_abort_the_chain_but_hook_errors_allow_outer_ho
         )
         .unwrap()
     );
-    assert!(
-        env.state()
-            .borrow()
-            .lua_errors
-            .iter()
-            .any(|error| error.contains("factory old-handler failure"))
-    );
+    let state = env.state().borrow();
+    for message in ["factory hook failure", "factory old-handler failure"] {
+        assert!(
+            state.lua_errors.iter().any(|error| error.contains(message)),
+            "{message} must be reported"
+        );
+    }
 }
 
 #[test]

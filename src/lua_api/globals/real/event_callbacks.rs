@@ -3,8 +3,8 @@
 //! W25–26: Retail and Forever share frame eligibility. Only MINIMAP_PING and
 //! COMBAT_LOG_EVENT_UNFILTERED use the host restriction gate (cleanroom
 //! answer 2026-12-16): a denied registration returns one false and stores
-//! nothing, so it never delivers. The secure CombatLogProcessor registers
-//! its own restricted callbacks while its Lua file loads.
+//! nothing, so it never delivers. Other restricted callback events refuse tainted
+//! callers the same way; secure callers get true and receive them (item 59).
 //! Duplicate adds return one false (INFERRED in answer-9); a missing removal
 //! returns no value, because answer-9 leaves that outcome unknown and unknown
 //! native behavior must stay failing rather than invent a false. PTR keeps its
@@ -109,24 +109,20 @@ fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool>
     if callback_event_gated(event) {
         return callback_event_restricted(state, event);
     }
-    // Blizzard_CombatLogProcessor:OnLoad registers these three callbacks at
-    // file scope under UseSecureEnvironment. Ordinary addons cannot subscribe.
-    if matches!(
-        event,
-        "COMBAT_LOG_EVENT" | "COMBAT_LOG_APPLY_FILTER_SETTINGS" | "COMBAT_LOG_REFILTER_ENTRIES"
-    ) && borrow_state(state)?.loading_addon_secure_env == Some(true)
-        && rilua::api::stack_taint_origin(state).is_none()
-    {
-        return Ok(false);
-    }
-    Ok(is_restricted_event(event))
+    Ok(restricted_for_caller(state, event))
+}
+
+/// Restricted events are closed to addon code only (VERIFIED item 59, Retail 70688
+/// and Forever 70707); secure `Blizzard_CombatLogProcessor.lua:21-23` registers them.
+fn restricted_for_caller(state: &LuaState, event: &str) -> bool {
+    is_restricted_event(event) && crate::lua_api::taint::is_active_stack_tainted(state)
 }
 
 fn callback_unit_denied(state: &LuaState, event: &str, add: bool) -> LuaResult<bool> {
     if callback_event_gated(event) {
         return callback_event_restricted(state, event);
     }
-    Ok(add && is_restricted_event(event))
+    Ok(add && restricted_for_caller(state, event))
 }
 
 fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
@@ -134,13 +130,22 @@ fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_result(state: &mut LuaState, changed: bool, legacy_register: bool) -> LuaResult<u32> {
+fn push_result(
+    state: &mut LuaState,
+    event: &str,
+    changed: bool,
+    legacy_register: bool,
+) -> LuaResult<u32> {
     if !STRICT_CALLBACKS {
         if legacy_register {
             state.push(Val::Bool(true));
             return Ok(1);
         }
         return Ok(0);
+    }
+    if restricted_for_caller(state, event) && !callback_event_gated(event) {
+        state.push(Val::Bool(false));
+        return Ok(1);
     }
     // Unregister with nothing stored (`changed == false` for a removal) is
     // the unknown missing-remove outcome: return no value.
@@ -246,7 +251,7 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
     }
     let registry = registry_table_or_create(state, REGISTRY_KEY);
     let existed = replace_callbacks(state, registry, &event, callback, true)?;
-    push_result(state, !existed, true)
+    push_result(state, &event, !existed, true)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -263,7 +268,7 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let existed = replace_callbacks(state, registry, &event, callback, false)?;
-    push_result(state, existed, false)
+    push_result(state, &event, existed, false)
 }
 
 fn unit_list(state: &mut LuaState, registry: Val, event: &str) -> Val {
@@ -303,13 +308,13 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     let registry = registry_table_or_create(state, UNIT_REGISTRY_KEY);
     let units = unit_list(state, registry, &event);
     if STRICT_CALLBACKS && add && contains_callback(state, units, &unit, callback) {
-        return push_result(state, false, false);
+        return push_result(state, &event, false, false);
     }
     if STRICT_CALLBACKS && !add && !contains_callback(state, units, &unit, callback) {
         return Ok(0);
     }
     let existed = replace_callbacks(state, units, &unit, callback, add)?;
-    push_result(state, add != existed, false)
+    push_result(state, &event, add != existed, false)
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

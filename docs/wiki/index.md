@@ -5078,7 +5078,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | Page | Summary |
 |------|---------|
 | [[architecture-overview]] | Project goals, Lua+Rust dual system, module layout, design decisions, phase summary |
-| [[api-domain-crates]] | Game rules, inventory, input and Edit Mode operations, host Lua adapters and standalone tests |
+| [[api-domain-crates]] | Game rules, inventory, input, Edit Mode and addon source operations, host Lua adapters and standalone tests |
 | [[track-3-global-slot-abi]] | Global-slot fast path: default root-table coherence, optional frozen shadow mode, slot numbering, cache-version contract, and parity proofs |
 | [[scaling-coordinates]] | WoW bottom-left Y-up coordinate system, canvas sizing, projection matrix, known issues |
 | [[debug-tools]] | Inspector panel (middle-click), dump-tree CLI (standalone + connected), debug overlay flags |
@@ -5248,7 +5248,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[unanchored-frame-render-leak]] | Unanchored frames have no valid WoW rect but were rendered at parent origin; render-list filtering now skips them and their descendants |
 | [[glow-effects]] | Additive blending end-to-end; one gap: SetBorderBlendMode missing |
 | [[global-frame-index]] | Lazy `_G` lookup design; Phase 1 done, Phases 2-3 planned |
-| [[duplicate-named-region-binding]] | Duplicate sibling regions retain the first global name so later same-name XML textures can anchor to the earlier object |
+| [[duplicate-named-region-binding]] | The first named region keeps the global; XML special textures use native setters |
 | [[hybrid-scrollbar-thumb-texture]] | Retail and Forever create Slider thumbs from XML or on assignment, not at bare construction |
 | [[world-map-frame-level-rebuilds]] | World map pins were forcing no-op `SetFrameLevel()` invalidations; steady-state bucket rebuilds are now gone |
 | [[root-region-render-order]] | Root-level regions in the same draw layer must sort by ascending creation id; the old reverse-id tie breaker made newer root regions draw underneath older ones |

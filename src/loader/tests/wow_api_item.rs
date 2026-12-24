@@ -1,8 +1,11 @@
 //! C_Item API coverage extracted from `wow_api.rs`.
 
 use super::*;
+use crate::client_profile::{ACTIVE, ClientProfile};
 
+// Vanilla ItemSubClass (data/db2/era-1.15.9.70576) has no Trade Goods row 4.
 #[test]
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_sub_class_info() {
     let env = WowLuaEnv::new().unwrap();
     let name: String = env
@@ -129,7 +132,13 @@ fn test_c_item_get_tradegoods_class_info() {
     let name: String = env
         .eval("return C_Item.GetItemClassInfo(Enum.ItemClass.Tradegoods)")
         .unwrap();
-    let expected = if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+    let expected = if matches!(
+        ACTIVE,
+        ClientProfile::Era
+            | ClientProfile::Anniversary
+            | ClientProfile::Mists
+            | ClientProfile::WowForever
+    ) {
         "Trade Goods"
     } else {
         "Tradeskill"
@@ -140,13 +149,21 @@ fn test_c_item_get_tradegoods_class_info() {
 #[test]
 fn test_c_item_subclass_names_match_en_us_keywords() {
     let env = WowLuaEnv::new().unwrap();
-    let (weapon_11, weapon_12) =
-        if cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
-            ("one-handed exotics", "two-handed exotics")
-        } else {
-            ("bear claws", "catclaws")
-        };
-    let fishing = if cfg!(feature = "client-wowforever") {
+    let (weapon_11, weapon_12) = if matches!(
+        ACTIVE,
+        ClientProfile::Era
+            | ClientProfile::Anniversary
+            | ClientProfile::Mists
+            | ClientProfile::WowForever
+    ) {
+        ("one-handed exotics", "two-handed exotics")
+    } else {
+        ("bear claws", "catclaws")
+    };
+    let fishing = if matches!(
+        ACTIVE,
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever
+    ) {
         "fishing pole"
     } else {
         "fishing poles"

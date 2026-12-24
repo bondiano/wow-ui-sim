@@ -41,8 +41,6 @@ pub struct DialogState {
 /// One event payload value; strings are interned and rooted at dispatch.
 pub(crate) enum Arg {
     Str(String),
-    #[cfg(feature = "merchant-purchases")]
-    Num(f64),
 }
 
 /// Dispatch synchronously, keeping interned string payloads rooted on the stack.
@@ -56,8 +54,6 @@ pub(crate) fn fire(state: &mut LuaState, event: &str, args: Vec<Arg>) -> LuaResu
                 state.push(value);
                 value
             }
-            #[cfg(feature = "merchant-purchases")]
-            Arg::Num(number) => Val::Num(number),
         })
         .collect();
     let result = dispatch_event_now(state, event, &values);

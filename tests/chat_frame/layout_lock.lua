@@ -92,7 +92,7 @@ end
 if chat:GetNumPoints() ~= 1 then
     return "chat_points=" .. tostring(chat:GetNumPoints())
 end
-if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, 50, 0.1) then
+if not has_point(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", 35, CHAT_OFFSET_Y, 0.1) then
     return "chat_anchor_mismatch"
 end
 if not approx(chatRect.w, 430, 0.1) or not approx(chatRect.h, 170, 0.1) then
@@ -175,7 +175,7 @@ end
 if not approx(resizeRect.w, 16, 0.1) or not approx(resizeRect.h, 16, 0.1) then
     return "resize_size=" .. tostring(resizeRect.w) .. "x" .. tostring(resizeRect.h)
 end
-if not has_point(resizeButton, "BOTTOMRIGHT", chat, "BOTTOMRIGHT", 0, 0, 0.1) then
+if not has_point(resizeButton, "BOTTOMRIGHT", background, "BOTTOMRIGHT", 0, 0, 0.1) then
     return "resize_anchor_mismatch"
 end
 
@@ -198,6 +198,9 @@ if not approx(scrollToBottom:GetAlpha(), 0, 0.01) then
     return "scroll_to_bottom_alpha=" .. tostring(scrollToBottom:GetAlpha())
 end
 
+if chat.oldAlpha ~= DEFAULT_CHATFRAME_ALPHA then
+    return "chat_old_alpha=" .. tostring(chat.oldAlpha)
+end
 if scrollBar:GetNumPoints() ~= 2 then
     return "scrollbar_points=" .. tostring(scrollBar:GetNumPoints())
 end
@@ -207,10 +210,11 @@ end
 if not has_point(scrollBar, "BOTTOMLEFT", scrollToBottom, "TOPLEFT", 0, 2, 0.1) then
     return "scrollbar_bottom_anchor_mismatch"
 end
-if not approx(scrollRect.w, 23, 0.1) then
+-- Retail, PTR and Forever: MinimalScrollBar.xml:16 is 8 wide.
+if not approx(scrollRect.w, 8, 0.1) then
     return "scrollbar_width=" .. tostring(scrollRect.w)
 end
-if not approx(scrollRect.h, 139, 0.1) then
+if not approx(scrollRect.h, 145, 0.1) then
     return "scrollbar_height=" .. tostring(scrollRect.h)
 end
 if not approx(scrollBar:GetAlpha(), 0, 0.01) then
@@ -226,7 +230,9 @@ end
 if not has_point(editBox, "RIGHT", scrollBar, "RIGHT", 8, 0, 0.1) then
     return "editbox_right_anchor_mismatch"
 end
-if not approx(editRect.w, 466, 0.1) or not approx(editRect.h, 32, 0.1) then
+-- 5 + 430 + 8 + 8: from 5 left of the chat to 8 right of the ScrollBar
+-- (FloatingChatFrame.xml RIGHT anchor: Retail:544, PTR:561, Forever:559).
+if not approx(editRect.w, 451, 0.1) or not approx(editRect.h, 32, 0.1) then
     return "editbox_size=" .. tostring(editRect.w) .. "x" .. tostring(editRect.h)
 end
 if not approx(editRect.l, chatRect.l - 5, 0.1) then

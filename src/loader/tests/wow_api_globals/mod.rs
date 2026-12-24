@@ -44,7 +44,11 @@ mod patch_12_1_5_bag_forbidden_enums;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_bonus_stat_index_enums;
 mod patch_12_1_5_cooldown_thresholds;
-#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
+#[cfg(any(
+    feature = "client-ptr",
+    feature = "client-retail",
+    feature = "client-wowforever"
+))]
 mod patch_12_1_5_create_frame_options;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_fragment_id_enums;
@@ -96,7 +100,11 @@ mod patch_12_1_5_tooltip_line_enums;
 mod patch_12_1_5_training_grounds;
 #[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 mod patch_12_1_5_transmog_illusion_flags;
-#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
+#[cfg(any(
+    feature = "client-ptr",
+    feature = "client-retail",
+    feature = "client-wowforever"
+))]
 mod patch_12_1_5_weather;
 
 macro_rules! active_retail_12_0_0_test_modules {

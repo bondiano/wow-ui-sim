@@ -2,6 +2,15 @@
 
 Four frame position regressions after commit 73e6032 (which made `__index` check Lua fields before Rust methods, matching real WoW behavior).
 
+## Current state — 2026-12-23
+
+The simulator no longer writes an Edit Mode layout at startup. MEASURED on Retail, PTR, Forever,
+Mists, Era and Anniversary: the vendor `UpdateLayoutInfo()` runs to its end, and its result was the
+same as the replay except where the replay was wrong (hidden moved status bar, buff frame width).
+On Mists the stance bar is 94 wide, not 104: vendor code leaves padding 2 in the login order. The sections below about `workarounds_editmode.rs`,
+`apply_system_anchors.lua` and the startup fast path are history. Contract:
+[Edit Mode startup layout](../../specs/edit-mode-initial-anchors.md).
+
 ## Root Cause
 
 `EditModeSystemMixin:OnSystemLoad` replaces three core methods on all 43 registered system frames by writing into each frame's per-frame fenv table:
@@ -180,6 +189,13 @@ the player frame. Saved profiles can intentionally set
 `Enum.EditModeUnitFrameSetting.CastBarUnderneath = 0`; those values must remain
 profile data, while missing defaults are still filled from the preset map.
 
+Follow-up: the startup replay no longer writes the preset or saved anchor of
+`PlayerCastingBarFrame` and `PlayerFrame` itself. VERIFIED from the vendor Lua of
+all six clients with Edit Mode: an unlocked cast bar in its default position is
+only added to the bottom managed container, and only while it is shown. The
+preset anchor is never applied to it. The direct write also ignored the scale
+that `ApplySystemAnchor` divides the saved offsets by.
+
 Follow-up: some EditMode systems are intentionally seeded instead of sent through
 Blizzard's full `UpdateSystem()` during startup because those paths do expensive
 roster work or can apply scale before the frame is ready. Seeding still needs to
@@ -299,3 +315,11 @@ simulator proofs, not native parity.
 
 - [[method-dispatch-refactor]] — the `__index` ordering change that exposed these bugs
 - [[frame-editmode-method-surface]] — mixin ownership of EditMode methods on Frame
+
+## Default places after a restart with a saved layout (2026-12-23)
+
+**Symptom:** with a saved layout that did not move them, MainActionBar on Forever, and MainActionBar, StanceBar and ChatFrame1 on Mists, Era and Anniversary, started at the top right (TOPRIGHT -205, -13).
+
+**Root cause:** `patch_default_anchor` replaced `EditModeManagerFrame:GetDefaultAnchor` with the place of the buff frame for every system. `SetToLayoutAnchor` calls it when the active layout is not a preset. The patch dated from the time when the simulator did not apply layouts itself.
+
+**Fix:** the patch is deleted; the original function works on all six clients with Edit Mode. It reads `Constants.EditModeLayoutConsts.EditModeDefaultLayout` on Retail and the Classic clients, which must be Classic on Mists, Era and Anniversary. On Forever the stance bar also gets the indent of 30 from the preset.

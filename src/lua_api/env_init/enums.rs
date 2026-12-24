@@ -2,7 +2,7 @@
 
 use crate::client_profile::{ACTIVE_RETAIL_API_EPOCH, RetailApiEpoch};
 use crate::lua_api::globals::enum_data::{
-    COMBAT_AUDIO_PULSE_ENUMS, EXPLICIT_ENUMS, FOREVER_SHARED_ENUMS, SEQUENTIAL_ENUMS,
+    COMBAT_AUDIO_PULSE_ENUMS, EXPLICIT_ENUMS, FOREVER_SHARED_ENUMS, SEQUENTIAL_ENUMS, classic_enums,
 };
 use rilua::LuaApiMut;
 use rilua::Val;
@@ -230,6 +230,7 @@ pub(crate) fn init_enum_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_native_constants(lua)?;
     register_base_constants(lua)?;
     register_ptr_constant_overrides(lua)?;
+    register_classic_constant_overrides(lua)?;
     register_compat_constant_values(lua)?;
     publish_retail_account_store_constants(lua)?;
 
@@ -249,6 +250,7 @@ fn register_explicit_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
         .iter()
         .chain(FOREVER_SHARED_ENUMS.0)
         .chain(COMBAT_AUDIO_PULSE_ENUMS)
+        .chain(classic_enums())
     {
         let enum_values = ensure_table_field(state, enum_table, enum_name);
         for &(variant_name, value) in entries {
@@ -301,9 +303,10 @@ fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_ENUM_OVERRIDES_LUA)?;
     }
-    lua.exec(COMPAT_ENUMS_LUA)?;
     if crate::client_profile::is_active_retail_12_1_5() {
-        exec_source_in_secure_environment(lua, COMPAT_ENUMS_LUA)?;
+        exec_source_in_both_environments(lua, COMPAT_ENUMS_LUA)?;
+    } else {
+        lua.exec(COMPAT_ENUMS_LUA)?;
     }
     Ok(())
 }
@@ -315,6 +318,7 @@ fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
         include_str!("../../c_api/photo_sharing_upload_status.lua"),
     )?;
     crate::c_api::ptr_edit_mode_enums::register(lua.state_mut());
+    crate::c_api::c_game_rules::native_enum::register(lua.state_mut())?;
     #[cfg(feature = "retail-12-0-5")]
     crate::c_api::patch_12_0_5_enums::register(lua.state_mut());
     #[cfg(feature = "client-wowforever")]
@@ -355,24 +359,39 @@ fn register_native_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     exec_source_in_both_environments(lua, NATIVE_CONSTANTS_LUA)
 }
 
-fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
+/// A missing `Constants.*` table appears on first read. It stands for client
+/// data, so its slot does not take the reader's taint.
+fn install_lazy_constant_tables(
+    lua: &mut rilua::Lua,
+    in_secure_environment: bool,
+) -> crate::Result<()> {
     const LAZY_CONSTANT_TABLES_LUA: &str = r#"
+        local callWithoutTaint = ...
         setmetatable(Constants, {
             __index = function(t, key)
                 local value = {}
-                rawset(t, key, value)
+                callWithoutTaint(rawset, t, key, value)
                 return value
             end,
         })
         "#;
+    super::bootstrap::with_secure_call(lua, |lua, secure_call| {
+        let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
+        lua.call_function(&chunk, &[secure_call])?;
+        if in_secure_environment {
+            let chunk = LuaApiMut::load(lua, LAZY_CONSTANT_TABLES_LUA)?;
+            crate::lua_api::globals::security::mark_secure(lua, &chunk)?;
+            lua.call_function(&chunk, &[secure_call])?;
+        }
+        Ok(())
+    })
+}
+
+fn register_base_constants(lua: &mut rilua::Lua) -> crate::Result<()> {
     // R88t.t2 publishes native Constants.* tables without member flags. Keep Evidence: pr46-49-decomp-answers.md, sections R88t.t2.
     // missing and compatibility datasets ordinary-only.
     let publish_generated_constants = crate::client_profile::is_active_retail_12_1_5();
-    if publish_generated_constants {
-        exec_source_in_both_environments(lua, LAZY_CONSTANT_TABLES_LUA)?;
-    } else {
-        lua.exec(LAZY_CONSTANT_TABLES_LUA)?;
-    }
+    install_lazy_constant_tables(lua, publish_generated_constants)?;
     lua.exec(MISSING_CONSTANTS_LUA)?;
     #[cfg(feature = "client-wowforever")]
     lua.exec(include_str!("../globals/enum_data/forever_constants.lua"))?;
@@ -394,6 +413,21 @@ fn register_ptr_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec("Constants.LevelConstsExposed.MIN_TALENT_LEVEL = 10")?;
     // PTR CatalogShopConstantsDocumentation.lua:89.
     lua.exec("Constants.CatalogShopVirtualCurrencyConstants.TALEBOUND_VC_CURRENCY_CODE = 'XZC'")?;
+    Ok(())
+}
+
+fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::ClientProfile;
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
+    ) {
+        return Ok(());
+    }
+    // EditModeManagerConstants_ClassicDocumentation.lua:10; Mainline and PTR document Modern.
+    lua.exec(
+        "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
+    )?;
     Ok(())
 }
 
@@ -448,17 +482,22 @@ fn publish_retail_account_store_constants(lua: &mut rilua::Lua) -> crate::Result
     Ok(())
 }
 
+/// Compile `source` once and run it for `_G`, then for the secure environment.
+/// Closures keep the environment that was active when the chunk created them.
 fn exec_source_in_both_environments(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
-    lua.exec(source)?;
-    exec_source_in_secure_environment(lua, source)
+    let chunk = rilua::LuaApiMut::load(lua, source)?;
+    lua.call_function(&chunk, &[])?;
+    run_in_secure_environment(lua, &chunk)
 }
 
 fn exec_source_in_secure_environment(lua: &mut rilua::Lua, source: &str) -> crate::Result<()> {
-    use rilua::LuaApiMut;
+    let chunk = rilua::LuaApiMut::load(lua, source)?;
+    run_in_secure_environment(lua, &chunk)
+}
 
-    let chunk = LuaApiMut::load(lua, source)?;
-    crate::lua_api::globals::security::mark_secure(lua, &chunk)?;
-    lua.call_function(&chunk, &[])?;
+fn run_in_secure_environment(lua: &mut rilua::Lua, chunk: &rilua::Function) -> crate::Result<()> {
+    crate::lua_api::globals::security::mark_secure(lua, chunk)?;
+    lua.call_function(chunk, &[])?;
     Ok(())
 }
 

@@ -43,7 +43,7 @@ pub(crate) fn allowed(state: &mut LuaState) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     Ok(sim
         .bank_reagent_object
-        .is_some_and(|permission| !sim.game_rules.rules.contains_key(&rule_key) || permission))
+        .is_some_and(|permission| !sim.game_rules.rule_is_active(&rule_key) || permission))
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {

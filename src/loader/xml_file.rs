@@ -227,6 +227,12 @@ fn process_completed_top_level_element(
     }
     let constructed = process_timed_frame(env, element, ctx, timing)?;
     if constructed {
+        // The original Wrath error panel reads cursor geometry while FrameXML
+        // still loads, before any update tick; nested LoadAddOn calls included.
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+            env.with_state(crate::lua_api::editbox_update::flush_state)
+                .map_err(|error| LoadError::Lua(error.to_string()))?;
+        }
         // Children, bindings and lifecycle handlers have returned to this host.
         // A nested LoadAddOn remains inside its caller's Lua execution.
         env.with_state(crate::lua_api::editbox_update::flush_state_at_host_boundary)
@@ -1046,8 +1052,13 @@ fn process_frame_element(
     };
 
     let _addon_table_guard = LoadingAddonContextGuard::install(env, ctx.table);
-    let created =
-        create_frame_from_xml(env, frame_xml, widget_type, None, None, intrinsic, timing)?;
+    let mut create =
+        || create_frame_from_xml(env, frame_xml, widget_type, None, None, intrinsic, timing);
+    // INFERRED (request 80, Q6b): the client loads an addon's files under its name.
+    let created = match super::xml_frame::current_loading_template_taint(env) {
+        Some(addon) => super::stack_taint::with_loader_source(env, Some(&addon), create),
+        None => create(),
+    }?;
     Ok(created.is_some())
 }
 

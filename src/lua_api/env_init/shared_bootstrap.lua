@@ -1,7 +1,6 @@
 local projectForbiddenDelegateArguments, retiredPortraitGlobal,
   callPrivateProjectionFactory, retireGlueOwnerDefaults, retireGlueStateDefaults,
-  retireCreateAndInitFromMixinFallback, retireGenericFrameHelpers,
-  retireFontStringMetatableFallback, retireFrameMetatableFallback = ...
+  retireCreateAndInitFromMixinFallback, retireGenericFrameHelpers = ...
 
 local function __wow_public_global_path(path)
   local first, rest = string.match(path, "^([^.]+)%.?(.*)$")
@@ -234,6 +233,11 @@ local function namedForbiddenFrameMetatable(object, normal_index)
   }
 end
 
+local function createNamedForbiddenView(object, normal_index)
+  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
+  return setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
+end
+
 local function makeForbiddenFrameView(object)
   local cached = __wow_forbidden_object_tables[object]
   if cached then
@@ -245,8 +249,9 @@ local function makeForbiddenFrameView(object)
   end
   local normal_index = rawget(normal_mt, "__index")
   if type(normal_index) == "table" then __wow_native_method_indexes[object] = normal_index end
-  local view = { [0] = rawget(object, 0), __wowPublicObject = object }
-  setmetatable(view, namedForbiddenFrameMetatable(object, normal_index))
+  -- The XML loader publishes the view under the addon's source. Its metamethods
+  -- must not carry that source: a write through them takes the writer's taint.
+  local view = callPrivateProjectionFactory(createNamedForbiddenView, object, normal_index)
   __wow_forbidden_object_tables[object] = view
   return view
 end
@@ -1228,31 +1233,6 @@ if CopyTable == nil then
       return __wow_shallow_copy_table(source)
     end
     return __wow_deep_copy_table(source)
-  end
-end
-
-if GetFrameMetatable == nil and not retireFrameMetatableFallback then
-  function GetFrameMetatable(frame)
-    if frame == nil then
-      if CreateFrame == nil then
-        return nil
-      end
-      frame = CreateFrame("Frame")
-    end
-    return frame and getmetatable(frame) or nil
-  end
-end
-
-if GetFontStringMetatable == nil and not retireFontStringMetatableFallback then
-  function GetFontStringMetatable(fontString)
-    if fontString == nil then
-      if CreateFrame == nil then
-        return nil
-      end
-      local frame = CreateFrame("Frame")
-      fontString = frame and frame:CreateFontString()
-    end
-    return fontString and getmetatable(fontString) or nil
   end
 end
 

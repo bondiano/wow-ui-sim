@@ -13,14 +13,37 @@
 extern crate wow_ui_sim_dylib;
 
 use std::path::PathBuf;
-use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
+use wow_ui_sim::loader::{
+    discover_blizzard_startup_addons_for_screen, load_addon, load_startup_addon,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::{fire_one_on_update_tick, fire_startup_events, process_pending_timers};
 
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "WOW_UI_SIM_TEST_SOURCE_ROOT"
     )))
+}
+
+/// Loads the files in the order of wow_sim/addon_loading.rs: Wrath's top-level
+/// FrameXML first, then the startup addons. Unlike the game start it does not
+/// call `register_load_with_addons` first. RaidWarning.xml anchors to
+/// UIErrorsFrame, so Blizzard_UIErrorsFrame must load before it.
+fn load_game_ui(env: &WowLuaEnv) {
+    env.set_screen_mode(ScreenKind::Game);
+    if let Some(toc) = wow_ui_sim::client_profile::blizzard_ui_framexml_toc() {
+        load_addon(&env.loader_env(), &toc).expect("load the top-level FrameXML");
+    }
+    for addon in discover_blizzard_startup_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
+        if let Err(e) = load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None) {
+            eprintln!("[load {}] FAILED: {e}", addon.name);
+        }
+        if addon.name == "Blizzard_EnvironmentCleanup" {
+            env.restore_post_cleanup_globals();
+        }
+    }
+    env.sync_string_metatable_to_global_string();
 }
 
 fn create_env() -> WowLuaEnv {
@@ -32,13 +55,7 @@ fn create_env() -> WowLuaEnv {
         state.addon_base_paths = vec![blizzard_ui_dir()];
     }
 
-    let ui = blizzard_ui_dir();
-    for (name, toc_path) in &discover_blizzard_addons(&ui) {
-        if let Err(e) = load_addon(&env.loader_env(), toc_path) {
-            eprintln!("[load {name}] FAILED: {e}");
-        }
-    }
-
+    load_game_ui(&env);
     env.apply_post_load_workarounds();
 
     // Same sequence as run_headless_startup in main.rs
@@ -130,7 +147,9 @@ const POSITION_TESTS: &[TestCase] = &[
     ("debuff_frame",               "DebuffFrame",                   1050.0,  155.0,  280.0,  90.0, 1.0),
     // Chat
     ("chat_frame",                 "ChatFrame1",                      35.0,  980.0,  430.0, 170.0, 1.0),
-    ("chat_edit_box",              "ChatFrame1EditBox",                30.0, 1152.0,  466.0,  32.0, 0.35),
+    // The box ends 8 right of the ScrollBar (Mainline/FloatingChatFrame.xml: Retail:544, PTR:561,
+    // Forever:559), which is 8 wide (MinimalScrollBar.xml:16): 5+430+8+8.
+    ("chat_edit_box",              "ChatFrame1EditBox",                30.0, 1152.0,  451.0,  32.0, 0.35),
     ("general_dock_manager",       "GeneralDockManager",              35.0,  951.0,  430.0,  26.0, 1.0),
     // Action bars
     ("main_action_bar",            "MainActionBar",                  519.0, 1110.0,  562.0,  45.0, 1.0),
@@ -233,22 +252,32 @@ fn expected_position(test: TestCase) -> TestCase {
         (ClientProfile::Era | ClientProfile::Anniversary, "status_tracking_bar") => {
             (name, frame, 288.0, 1137.0, 1024.0, 23.0, 1.0)
         }
-        (ClientProfile::Era | ClientProfile::Anniversary, "right_managed_container") => (
-            name,
-            "UIParentRightManagedFrameContainer",
-            1595.0,
-            192.0,
-            0.0,
-            935.0,
-            1.0,
-        ),
+        // INFERRED: Era and Anniversary start with the Classic preset, as VERIFIED on Mists
+        // (clean-room item 66c). EditModePresetLayouts.lua:752-933:
+        // Player TOPLEFT (-1,0), Target (232,0), Focus (174,-178) at scale 0.75.
+        (ClientProfile::Era | ClientProfile::Anniversary, "player_frame") => {
+            (name, frame, -1.0, 0.0, 232.0, 100.0, 1.0)
+        }
+        (ClientProfile::Era | ClientProfile::Anniversary, "target_frame") => {
+            (name, frame, 232.0, 0.0, 232.0, 100.0, 1.0)
+        }
+        (ClientProfile::Era | ClientProfile::Anniversary, "focus_frame") => {
+            (name, frame, 174.0, 178.0, 174.0, 75.0, 1.0)
+        }
+        // Chat: Classic preset :878-892 gives 430x120 at (35,110).
+        // UIParentPanelManagerOverrides.lua:73-78,141-156 adds
+        // Clamp(bottomLeftYOffset - 30, 0, 28) = 15 (XP bar 5, stance bar 30 + 10): y=1200-125-120.
+        (ClientProfile::Era | ClientProfile::Anniversary, "chat_frame") => {
+            (name, frame, 35.0, 955.0, 430.0, 120.0, 1.0)
+        }
         (ClientProfile::Mists, "paladin_power_bar") => {
             // The XML template routes this plain frame through UIParent's managed-frame layout:
             // PlayerFrameTemplates.xml:4-9 selects PlayerFrameBottomManagedFramesContainer;
             // PlayerFrame.xml:381-387 gives it width160 and TOP at PlayerFrame BOTTOM (10,36).
             // PaladinPowerBar.xml:54-55 adds leftPadding30/topPadding1. LayoutFrame.lua:347-349
-            // centers with a +15 x offset and -1 y offset, preserving the XML rect (341,915).
-            (name, "PaladinPowerBar", 341.0, 915.0, 136.0, 39.0, 1.0)
+            // centers with a +15 x offset and -1 y offset. PlayerFrame starts at (-1,0),
+            // so the bar starts at (72,65).
+            (name, "PaladinPowerBar", 72.0, 65.0, 136.0, 39.0, 1.0)
         }
         (ClientProfile::Mists, "bags_bar") => {
             // Mists/MainMenuBarBagButtonsConsts.lua:2-5 sets five buttons
@@ -301,8 +330,8 @@ fn expected_position(test: TestCase) -> TestCase {
             // secondary status15 + stance30 + padding10 = 55; its :77 chat offset
             // is clamp(55-30,0,28)=25. SetToLayoutAnchor adds 25
             // (EditModeManager.lua:278-292), so bottom=135.
-            // Existing 430x170 frame rectangle: y=1200-135-170=895.
-            (name, frame, 35.0, 895.0, 430.0, 170.0, 1.0)
+            // The preset size is 430x120: y=1200-135-120=945.
+            (name, frame, 35.0, 945.0, 430.0, 120.0, 1.0)
         }
         (ClientProfile::Mists, "minimap")
         | (ClientProfile::Era, "minimap")
@@ -334,18 +363,37 @@ fn expected_position(test: TestCase) -> TestCase {
         | (ClientProfile::Anniversary, "chat_edit_box") => {
             (name, frame, 30.0, 1152.0, 440.0, 32.0, 0.35)
         }
+        // Mainline/EditModePresetLayouts.lua:502-516 (Modern) gives 430x170 at BOTTOMLEFT
+        // (35, CHAT_FRAME_ANCHOR_OFFSET_Y). Camelot/EditModePresetLayoutConstants.lua:66
+        // sets 145; Standard (Retail:33, PTR:59) sets 50: y = 1200-145-170.
+        (ClientProfile::WowForever, "chat_frame") => (name, frame, 35.0, 885.0, 430.0, 170.0, 1.0),
+        // Two below the chat frame, as on Retail and PTR.
+        (ClientProfile::WowForever, "chat_edit_box") => {
+            (name, frame, 30.0, 1057.0, 451.0, 32.0, 0.35)
+        }
         // Camelot measures the bottom bars from MicroMenuContainer (6+40). Margin 15,
         // spacing 10 and bottomPadding 8 follow: 1200-79-11.
         (ClientProfile::WowForever, "casting_bar") => {
             (name, frame, 696.0, 1110.0, 208.0, 11.0, 1.0)
         }
-        // Wrath has no Edit Mode, so nothing selects the small focus frame.
-        (ClientProfile::Wrath, "focus_frame") => (name, frame, 1320.0, 835.0, 232.0, 100.0, 1.0),
-        (ClientProfile::Mists | ClientProfile::Wrath, "casting_bar") => {
-            (name, frame, 696.0, 594.5, 208.0, 11.0, 1.0)
+        // Mists starts with the Classic preset: Classic/EditModePresetLayouts.lua:746-788
+        // anchors Player TOPLEFT (-1,0), Target (232,0) and Focus (174,-178). Player and
+        // Target are 232x100; UseLargerFrame is off, so Focus has scale 0.75.
+        (ClientProfile::Mists, "player_frame") => (name, frame, -1.0, 0.0, 232.0, 100.0, 1.0),
+        (ClientProfile::Mists, "target_frame") => (name, frame, 232.0, 0.0, 232.0, 100.0, 1.0),
+        (ClientProfile::Mists, "focus_frame") => (name, frame, 174.0, 178.0, 174.0, 75.0, 1.0),
+        // Classic preset:935-948 anchors BOTTOMLEFT to MainMenuBarArtFrame BOTTOM (36,2).
+        // Eleven 29x37 buttons with childXPadding -4 give 279x37.
+        (ClientProfile::Mists, "micro_menu" | "micro_menu_container") => {
+            (name, frame, 836.0, 1161.0, 279.0, 37.0, 1.0)
         }
+        // Classic/CastingBarFrame.xml:148-152 gives 195x13 and bottomPadding 70 in
+        // UIParentBottomManagedFrameContainer, which sits 101 above the screen bottom.
+        (ClientProfile::Mists, "casting_bar") => (name, frame, 702.5, 1016.0, 195.0, 13.0, 1.0),
+        // Shown bar in UIParentBottomManagedFrameContainer, 91 above the screen bottom,
+        // with bottomPadding 70.
         (ClientProfile::Era, "casting_bar") | (ClientProfile::Anniversary, "casting_bar") => {
-            (name, frame, 702.5, 593.5, 195.0, 13.0, 1.0)
+            (name, frame, 702.5, 1026.0, 195.0, 13.0, 1.0)
         }
         (ClientProfile::Mists, "raid_boss_emote_anchor")
         | (ClientProfile::Era, "raid_boss_emote_anchor")
@@ -354,6 +402,75 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         _ => test,
     }
+}
+
+/// The native Wrath frame and rectangle for a case, or `None` when Wrath has no
+/// such frame. Every value comes from anchors and sizes in the Wrath FrameXML;
+/// y counts from the top of the 1600x1200 canvas.
+#[rustfmt::skip]
+fn wrath_position(test: &str) -> Option<(&'static str, f32, f32, f32, f32, f32)> {
+    Some(match test {
+        // PlayerFrame.xml:7-17: 232x100, TOPLEFT (-19,-4).
+        "player_frame" => ("PlayerFrame", -19.0, 4.0, 232.0, 100.0, 1.0),
+        // TargetFrame.xml:632-639: TOPLEFT (250,-4), 232x100 from TargetFrameTemplate.
+        "target_frame" => ("TargetFrame", 250.0, 4.0, 232.0, 100.0, 1.0),
+        // TargetFrame.xml:658-665: TOPLEFT (250,-240). TargetFrame.lua:221,994-1001 sets
+        // scale 0.75 while fullSizeFocusFrame is off (INFERRED default).
+        "focus_frame" => ("FocusFrame", 187.5, 180.0, 174.0, 75.0, 1.0),
+        // PartyFrame.xml:6-13: TOPLEFT (10,-160); PartyFrameTemplates.xml:235-238: 128x53.
+        "party_frame" => ("PartyMemberFrame1", 10.0, 160.0, 128.0, 53.0, 1.0),
+        // Minimap.xml:29-35: 192x192 at TOPRIGHT.
+        "minimap_cluster" => ("MinimapCluster", 1408.0, 0.0, 192.0, 192.0, 1.0),
+        // Minimap.xml:90-100: 140x140, CENTER at the cluster TOP (9,-92).
+        "minimap" => ("Minimap", 1443.0, 22.0, 140.0, 140.0, 1.0),
+        // WatchFrame.lua:4,1324-1327: width 204 for watchFrameWidth "0". UIParent.lua:1934-1941:
+        // top 20 above the cluster bottom, bottom at CONTAINER_OFFSET_Y = 55 + 10 (:1169,1199).
+        "objective_tracker" => ("WatchFrame", 1396.0, 172.0, 204.0, 963.0, 1.0),
+        // MainMenuBarBagButtons.xml:77-87: 37x37, BOTTOMRIGHT (-6,2) of the 1024 wide bar.
+        "bags_bar" => ("MainMenuBarBackpackButton", 1269.0, 1161.0, 37.0, 37.0, 1.0),
+        // MainMenuBarMicroButtons.xml:5-7,33-39: 28x58, BOTTOMLEFT (552,2) of the bar.
+        "micro_menu" => ("CharacterMicroButton", 840.0, 1140.0, 28.0, 58.0, 1.0),
+        // BuffFrame.xml:100-110: 50x50. With no weapon enchant BuffFrame.lua:381-405 moves it
+        // to the TOPRIGHT of ConsolidatedBuffs, which is at (-180,-13) (BuffFrame.xml:118-125).
+        "buff_frame" => ("BuffFrame", 1370.0, 13.0, 50.0, 50.0, 1.0),
+        // FloatingChatFrame.xml:871-874,894: 430x120, left clamp inset -35. UIParent.lua:1187:
+        // BOTTOMLEFT (32, 55 + 40 + 35 for the shown stance bar); the clamp moves x to 35.
+        "chat_frame" => ("ChatFrame1", 35.0, 950.0, 430.0, 120.0, 1.0),
+        // FloatingChatFrame.xml:681-696: height 32, 5 wider on each side, 2 below the chat
+        // frame. ChatFrame.lua:3418: alpha 0.35 while inactive.
+        "chat_edit_box" => ("ChatFrame1EditBox", 30.0, 1072.0, 440.0, 32.0, 0.35),
+        // FloatingChatFrame.xml:196-197: height 26; FloatingChatFrame.lua:1934-1935: 6 above.
+        "general_dock_manager" => ("GeneralDockManager", 35.0, 918.0, 430.0, 26.0, 1.0),
+        // MainMenuBar.xml:4-10: 1024x53 at BOTTOM.
+        "main_action_bar" => ("MainMenuBar", 288.0, 1147.0, 1024.0, 53.0, 1.0),
+        // MainMenuBar.xml:12-18: 1024x13 at the bar TOP.
+        "status_tracking_bar" => ("MainMenuExpBar", 288.0, 1147.0, 1024.0, 13.0, 1.0),
+        // UIErrorsFrame.xml:4-14: 512x60, TOP (0,-122).
+        "ui_errors_frame" => ("UIErrorsFrame", 544.0, 122.0, 512.0, 60.0, 1.0),
+        // RaidWarning.xml:5-11,35-41: 512x80 below the 512x70 RaidWarningFrame.
+        "raid_boss_emote_anchor" => ("RaidBossEmoteFrame", 544.0, 252.0, 512.0, 80.0, 1.0),
+        // CastingBarFrame.xml:101-111: 195x13. UIParent.lua:1186 replaces the XML offset
+        // with BOTTOM 55 + 40 + 35 for the shown stance bar.
+        "casting_bar" => ("CastingBarFrame", 702.5, 1057.0, 195.0, 13.0, 1.0),
+        _ => return None,
+    })
+}
+
+fn assert_wrath_position(env: &WowLuaEnv, test: &str, modern_frame: &str) {
+    let Some((frame, x, y, width, height, alpha)) = wrath_position(test) else {
+        assert_frame_absent(env, modern_frame);
+        return;
+    };
+    if frame != modern_frame {
+        assert_frame_absent(env, modern_frame);
+    }
+    if matches!(test, "chat_frame" | "casting_bar") {
+        env.exec(
+            "assert(ShapeshiftBarFrame:IsShown(), 'the Paladin fixture shows its stance bar')",
+        )
+        .expect("Wrath managed-frame inputs");
+    }
+    assert_frame_rect(env, frame, x, y, width, height, alpha);
 }
 
 fn expects_missing_frame(test: &str) -> bool {
@@ -414,6 +531,24 @@ fn assert_chat_edit_box_layout(env: &WowLuaEnv) {
         chat_width + 10.0,
         32.0,
         0.35,
+    );
+}
+
+/// QuestWatchFrame is a managed frame of the Era and Anniversary right container
+/// (Vanilla/QuestLogFrame.xml:951). Its width follows the longest quest line.
+fn assert_quest_watch_container_layout(env: &WowLuaEnv) {
+    let width: f32 = env
+        .eval("return QuestWatchFrame:GetWidth()")
+        .expect("read the quest watch width");
+    assert!(width > 0.0, "watched quests give the container a width");
+    assert_frame_rect(
+        env,
+        "UIParentRightManagedFrameContainer",
+        1595.0 - width,
+        192.0,
+        width,
+        935.0,
+        1.0,
     );
 }
 
@@ -489,7 +624,7 @@ fn assert_chat_dock_layout(env: &WowLuaEnv) {
             "#,
         ),
         ClientProfile::Retail | ClientProfile::Wrath => {
-            unreachable!("Retail keeps its committed baseline; Wrath is outside this lane")
+            unreachable!("Retail and Wrath compare the dock with their own fixed rectangles")
         }
     };
     env.exec(anchor_check)
@@ -505,17 +640,14 @@ fn assert_chat_dock_layout(env: &WowLuaEnv) {
     );
 }
 
-/// Mists Classic/EditModePresetLayouts.lua:237-279 gives the modern preset
-/// anchors; Classic/PlayerFrame.xml:14 and TargetFrame.xml:147 give 232x100.
-/// At 1600x1200: Player=(800-300-232,1200-250-100),
-/// Target=(800+300,1200-250-100), Focus=(800+520,1200-265-75).
-/// UseLargerFrame is off, so FocusFrame has scale 0.75, and ApplySystemAnchor divides
-/// the preset offsets by the scale.
+/// Mists Classic/EditModePresetLayouts.lua:746-788 gives the anchors of the Classic
+/// preset. UseLargerFrame is off, so FocusFrame has scale 0.75, and ApplySystemAnchor
+/// divides the preset offsets by the scale.
 fn assert_mists_unit_frame_anchor(env: &WowLuaEnv, test: &str) {
     let (frame, point, relative_point, x, y, scale) = match test {
-        "player_frame" => ("PlayerFrame", "BOTTOMRIGHT", "BOTTOM", -300, 250, 1.0),
-        "target_frame" => ("TargetFrame", "BOTTOMLEFT", "BOTTOM", 300, 250, 1.0),
-        "focus_frame" => ("FocusFrame", "BOTTOMLEFT", "BOTTOM", 520, 265, 0.75),
+        "player_frame" => ("PlayerFrame", "TOPLEFT", "TOPLEFT", -1, 0, 1.0),
+        "target_frame" => ("TargetFrame", "TOPLEFT", "TOPLEFT", 232, 0, 1.0),
+        "focus_frame" => ("FocusFrame", "TOPLEFT", "TOPLEFT", 174, -178, 0.75),
         _ => return,
     };
     env.exec(&format!(
@@ -741,7 +873,7 @@ fn assert_classic_residual_inputs(env: &WowLuaEnv, test: &str) {
             r#"
             assert(MinimapCluster:GetHeight() == 165)
             assert(EditModeUtil:GetRightActionBarWidth() == 0)
-            assert(#UIParentRightManagedFrameContainer:GetLayoutChildren() == 0, "empty native managed-right layout")
+            assert(QuestWatchFrame:IsShown() and QuestWatchFrame:GetParent() == UIParentRightManagedFrameContainer)
             assert(UIParentRightManagedFrameContainer.fixedHeight == 1200 - 165 - 100)
             local point, relative, relativePoint, x, y = UIParentRightManagedFrameContainer:GetPoint(1)
             assert(point == "TOPRIGHT" and relative == UIParent and relativePoint == "TOPRIGHT")
@@ -777,6 +909,17 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
         assert_below_minimap_widget_container_layout(env);
     }
     let assertion = match (ACTIVE, test) {
+        (ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary, "casting_bar") => {
+            // Only a shown frame is managed. The idle bar is hidden in a stock start.
+            r#"
+            PlayerCastingBarFrame:Show()
+            assert(PlayerCastingBarFrame:IsInDefaultPosition())
+            assert(PlayerCastingBarFrame:GetParent() == UIParentBottomManagedFrameContainer)
+            local point, relative, relativePoint, x, y = PlayerCastingBarFrame:GetPoint(1)
+            assert(point == "TOP" and relative == UIParentBottomManagedFrameContainer)
+            assert(relativePoint == "TOP" and x == 0 and y == 0)
+            "#
+        }
         (ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever, "casting_bar") => {
             // Mainline/EditModePresetLayouts.lua: the preset anchor "doesn't actually get applied
             // because cast bar is a bottom managed frame". Only a shown frame is managed.
@@ -938,7 +1081,11 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
     for test in POSITION_TESTS {
         let (name, frame, ..) = *test;
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            if expects_missing_frame(name) {
+            if wow_ui_sim::client_profile::ACTIVE
+                == wow_ui_sim::client_profile::ClientProfile::Wrath
+            {
+                assert_wrath_position(env, name, frame);
+            } else if expects_missing_frame(name) {
                 assert_frame_absent(env, frame);
             } else if name == "general_dock_manager" {
                 if wow_ui_sim::client_profile::ACTIVE
@@ -967,6 +1114,15 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
                 )
             {
                 assert_chat_edit_box_layout(env);
+            } else if name == "right_managed_container"
+                && matches!(
+                    wow_ui_sim::client_profile::ACTIVE,
+                    wow_ui_sim::client_profile::ClientProfile::Era
+                        | wow_ui_sim::client_profile::ClientProfile::Anniversary
+                )
+            {
+                assert_layout_state(env, name);
+                assert_quest_watch_container_layout(env);
             } else {
                 assert_layout_state(env, name);
                 let (_, frame, ex, ey, ew, eh, ea) = expected_position(*test);
@@ -978,7 +1134,9 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
 
     let expected_action_button_x = match wow_ui_sim::client_profile::ACTIVE {
         wow_ui_sim::client_profile::ClientProfile::WowForever => 172.0,
-        wow_ui_sim::client_profile::ClientProfile::Mists
+        // Wrath: ActionBarFrame.xml:41-48, BOTTOMLEFT (8,4) of the 1024 wide bar.
+        wow_ui_sim::client_profile::ClientProfile::Wrath
+        | wow_ui_sim::client_profile::ClientProfile::Mists
         | wow_ui_sim::client_profile::ClientProfile::Era
         | wow_ui_sim::client_profile::ClientProfile::Anniversary => 296.0,
         _ => 519.0,

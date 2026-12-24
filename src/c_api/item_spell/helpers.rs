@@ -1,3 +1,4 @@
+use super::classic_item_catalog;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::create_table;
 use rilua::Val;
@@ -180,7 +181,10 @@ pub(crate) fn inv_type_to_class_id(inv_type: u8) -> i32 {
 }
 
 pub(crate) fn item_class_name(class_id: i32) -> &'static str {
-    if class_id == 7 && cfg!(any(feature = "client-mists", feature = "client-wowforever")) {
+    if let Some(catalog) = classic_item_catalog::catalog() {
+        return catalog.class_name(class_id).unwrap_or("Unknown");
+    }
+    if class_id == 7 && cfg!(feature = "client-wowforever") {
         return "Trade Goods";
     }
 
@@ -191,8 +195,10 @@ pub(crate) fn item_class_name(class_id: i32) -> &'static str {
 }
 
 pub(crate) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static str {
-    if let Some(name) = mists_item_subclass_name(class_id, subclass_id) {
-        return name;
+    if let Some(catalog) = classic_item_catalog::catalog() {
+        return catalog
+            .subclass_name(class_id, subclass_id)
+            .unwrap_or("Unknown");
     }
 
     if let Some(name) = forever_item_subclass_name(class_id, subclass_id) {
@@ -213,28 +219,6 @@ pub(crate) fn item_subclass_name(class_id: i32, subclass_id: i32) -> &'static st
     }
 
     "Unknown"
-}
-
-#[cfg(feature = "client-mists")]
-fn mists_item_subclass_name(class_id: i32, subclass_id: i32) -> Option<&'static str> {
-    match (class_id, subclass_id) {
-        (0, 1) => Some("Potion"),
-        (0, 2) => Some("Elixir"),
-        (0, 3) => Some("Flask"),
-        (0, 4) => Some("Scroll"),
-        (0, 6) => Some("Item Enhancement"),
-        (0, 7) => Some("Bandage"),
-        (2, 11) => Some("One-Handed Exotics"),
-        (2, 12) => Some("Two-Handed Exotics"),
-        (7, 2) => Some("Explosives"),
-        (7, 3) => Some("Devices"),
-        _ => None,
-    }
-}
-
-#[cfg(not(feature = "client-mists"))]
-fn mists_item_subclass_name(_class_id: i32, _subclass_id: i32) -> Option<&'static str> {
-    None
 }
 
 /// Forever 1.60.1.70707 ItemSubClass names. Weapon names use VerboseName
@@ -382,15 +366,11 @@ pub(crate) fn unit_is_reachable(state: &SimState, unit: &str) -> bool {
 pub(crate) fn current_item_upgrade_location(
     state: &mut LuaState,
 ) -> Option<crate::c_api::item_location::ItemSlot> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
+    if crate::c_api::item_upgrade_preview::is_supported() {
         let sim = crate::lua_api::methods::borrow_state(state).ok()?;
-        crate::c_api::item_upgrade_preview::selected_slot(&sim)
+        return crate::c_api::item_upgrade_preview::selected_slot(&sim);
     }
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        let storage = global_table(state, "__item_upgrade_state");
-        let location = crate::lua_api::methods::table_get(state, storage, "location");
-        crate::c_api::item_location::read_numeric_item_slot(state, location)
-    }
+    let storage = global_table(state, "__item_upgrade_state");
+    let location = crate::lua_api::methods::table_get(state, storage, "location");
+    crate::c_api::item_location::read_numeric_item_slot(state, location)
 }

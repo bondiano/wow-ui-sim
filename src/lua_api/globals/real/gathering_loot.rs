@@ -205,6 +205,8 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
         };
         let mut bags = BTreeSet::new();
         let received = match slot {
+            // Only Wrath creates coin slots. Leave them unclaimed in the Forever handler.
+            LootSlot::Coin { .. } => return Ok(0),
             LootSlot::Currency { .. } => None,
             LootSlot::Item(item) => {
                 let item = item.clone();

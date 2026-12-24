@@ -96,7 +96,7 @@ fn toc_has_no_allow_load_or_game_type_restriction_or_secure_env() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_matches_active_profile_screens() {
     let toc = TocFile::from_file(&subscription_interstitial_toc()).expect("TOC parses");

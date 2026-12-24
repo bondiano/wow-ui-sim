@@ -61,6 +61,8 @@ const ACTION_BAR_ADDONS: &[&str] = &[
     #[cfg(feature = "client-ptr")]
     "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
+    // EditModeManagerOverrides.lua:62 reads the place of MinimapCluster.
+    "Blizzard_Minimap",
 ];
 
 fn build_action_bar_env() -> WowLuaEnv {
@@ -524,8 +526,10 @@ fn status_manager_shows_reputation(env: &WowLuaEnv) -> bool {
     .expect("read selected status manager output")
 }
 
+// Wrath has no Edit Mode and no Blizzard_SharedXMLBase for this addon list.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn edit_mode_layout_update_does_not_call_missing_minimap_default_position() {
+fn edit_mode_layout_update_reads_the_minimap_position_without_an_error() {
     let env = env_with_action_bar();
     let errors: Vec<String> = env
         .state()
@@ -537,7 +541,7 @@ fn edit_mode_layout_update_does_not_call_missing_minimap_default_position() {
         .collect();
     assert!(
         errors.is_empty(),
-        "original EditMode manager layout update must not call missing MinimapCluster:IsInDefaultPosition: {errors:?}"
+        "the vendor layout update reads MinimapCluster:IsInDefaultPosition: {errors:?}"
     );
 }
 
@@ -1070,7 +1074,9 @@ fn test_bag_bar_applies_selected_edit_mode_preset() {
             "Blizzard_MainMenuBarBagButtons",
         );
     }
-    env.apply_post_load_workarounds();
+    // The bag bar can load after the startup events here, so send the layout again.
+    env.fire_edit_mode_layouts_updated()
+        .expect("apply the layout to the bag bar");
     env.exec(
         r#"
         local manager = EditModeManagerFrame

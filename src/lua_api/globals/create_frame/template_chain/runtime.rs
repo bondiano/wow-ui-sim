@@ -2,6 +2,9 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::methods::{
     borrow_lua, borrow_state, borrow_state_mut, frame_ref, state_handle,
 };
+use crate::lua_api::script_helpers::{
+    ScriptDispatchHandler, protected_lua_pcall_state, run_script_entry,
+};
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -118,14 +121,8 @@ fn create_template_child_frame(
     };
     let inherited_chain = super::build_child_inherits(intrinsic, frame.inherits.as_deref());
     let child_name = super::template_child_name(frame.name.as_deref(), subst_parent);
-    let child_id = instantiate_template_child(
-        state,
-        parent_id,
-        frame,
-        widget_type_name,
-        inherited_chain.as_deref(),
-        &child_name,
-    )?;
+    let child_id =
+        instantiate_template_child(state, parent_id, frame, widget_type_name, &child_name)?;
     assign_child_parent_refs(state, parent_id, child_id, frame);
     apply_child_template_properties(state, child_id, frame, intrinsic)?;
     finalize_runtime_template_child(
@@ -350,16 +347,11 @@ fn instantiate_template_child(
     parent_id: u64,
     frame: &crate::xml::FrameXml,
     widget_type_name: &str,
-    inherited_chain: Option<&str>,
     child_name: &str,
 ) -> LuaResult<u64> {
     let widget_type = WidgetType::from_str(widget_type_name)
         .ok_or_else(|| rilua::runtime_error(format!("unknown widget type '{widget_type_name}'")))?;
-    let hidden = super::resolve_inherited_hidden(frame, inherited_chain);
-    let previous_hidden = borrow_state_mut(state)?
-        .create_frame_initial_hidden
-        .replace(hidden);
-    let result = crate::lua_api::globals::create_frame::create_frame_instance(
+    let id = crate::lua_api::globals::create_frame::create_frame_instance(
         state,
         widget_type,
         widget_type_name,
@@ -367,11 +359,9 @@ fn instantiate_template_child(
         Some(parent_id),
         true,
         frame.xml_id,
-    );
-
+    )?;
     let mut sim = borrow_state_mut(state)?;
-    sim.create_frame_initial_hidden = previous_hidden;
-    register_template_identity(&mut sim, result?, frame.name.is_none())
+    register_template_identity(&mut sim, id, frame.name.is_none())
 }
 
 fn register_template_identity(
@@ -726,7 +716,7 @@ pub(super) fn fire_frame_on_show(state: &mut LuaState, frame_id: u64) -> LuaResu
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
     {
-        if let Err(error) = call_handler_with_frame(state, handler, frame) {
+        if let Err(error) = call_handler_with_frame(state, &handler, frame) {
             crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
         }
     }
@@ -749,7 +739,7 @@ fn dispatch_frame_on_load(
     for handler in
         crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnLoad")
     {
-        let result = call_handler_with_frame(state, handler, frame);
+        let result = call_handler_with_frame(state, &handler, frame);
         if report_errors_and_continue {
             if let Err(error) = result {
                 crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
@@ -764,13 +754,14 @@ fn dispatch_frame_on_load(
     Ok(())
 }
 
-fn call_handler_with_frame(state: &mut LuaState, handler: Val, frame: Val) -> LuaResult<()> {
-    let Val::Function(_) = handler else {
-        return Ok(());
-    };
-    let saved_taints = crate::lua_api::taint::clear_active_stack_taint(state);
-    let result =
-        crate::lua_api::script_helpers::protected_lua_pcall_state(state, handler, &[frame]);
-    crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
-    result.map(|_| ()).map_err(rilua::runtime_error)
+fn call_handler_with_frame(
+    state: &mut LuaState,
+    handler: &ScriptDispatchHandler,
+    frame: Val,
+) -> LuaResult<()> {
+    run_script_entry(state, handler, |state, handler| {
+        protected_lua_pcall_state(state, handler, &[frame])
+    })
+    .map(|_| ())
+    .map_err(rilua::runtime_error)
 }

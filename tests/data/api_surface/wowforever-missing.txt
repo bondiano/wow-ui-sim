@@ -451,13 +451,11 @@ C_XMLUtil.GetTemplates # not-yet
 CaseAccentInsensitiveParse # not-yet
 ClearOutage # not-yet
 ConsoleEcho # not-yet
-CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
-GetFileIDFromPath # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet

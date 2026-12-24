@@ -80,7 +80,7 @@ window. Do not claim on `HOLD`.
 
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
-launcher refuses a launch while `MemAvailable` is below 12 GiB. Before admission,
+launcher refuses a launch while `MemAvailable` is below 6 GiB. Before admission,
 it sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
@@ -235,7 +235,8 @@ Alternatives considered on the same evidence:
 `--incremental` sets `CARGO_INCREMENTAL=1` for the supervised Cargo process.
 The default remains `CARGO_INCREMENTAL=0`, and no incremental state is created
 without the flag. The opt-in context is the exact owner, resolved worktree and
-Cargo argv, including the client profile and feature set. A context change,
+Cargo argv up to `--`, including the client profile and feature set. Arguments
+after `--` (test filters, `--test-threads`) do not change it. A context change,
 an interrupted build, or a failed build wipes the previous cache. The state is
 in `slot-N/.incremental-state.json`.
 
@@ -270,7 +271,9 @@ Build with `--incremental --retain-lease` to reuse the cache. Plain `--run` ends
 reuse by releasing the lease. To run a test between builds, wait for the build
 to finish, then use `--run --retain-lease --slot N --owner OWNER -- <command...>`
 with the same slot and owner. Use `--release --slot N --owner OWNER` for the
-final wipe.
+final wipe. In an edit loop, build with `--no-run` and run the test executable
+separately: Cargo exits nonzero when a test fails, and a failed build wipes the
+cache.
 
 Build receipts record allocated bytes before, freed and remaining in
 `incremental_cleanup.before` and `incremental_cleanup.after`; automatic release

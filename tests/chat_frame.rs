@@ -39,6 +39,17 @@ fn original_chat_consumer_reads_reservation_count_and_colors() {
     )
     .unwrap();
 }
+/// Mists, Era and Anniversary load the Classic chat frame source.
+const CLASSIC_CHAT: bool = cfg!(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+));
+
+// Wrath has its own chat frame and keeps its native anchors.
+#[cfg(not(feature = "client-wrath"))]
+#[path = "chat_frame/button_anchors.rs"]
+mod button_anchors;
 #[path = "chat_frame/layout_lock.rs"]
 pub(crate) mod layout_lock;
 #[cfg(feature = "client-wrath")]
@@ -155,16 +166,14 @@ fn fire_startup_events(env: &WowLuaEnv) {
         );
         return;
     }
-    common::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    common::fire_login_events(env);
     common::call_global_if_present(env, "RequestTimePlayed");
     common::fire_player_entering_world(env, true, false);
     for event in [
         "UPDATE_BINDINGS",
         "DISPLAY_SIZE_CHANGED",
         "UI_SCALE_CHANGED",
+        "UPDATE_CHAT_WINDOWS",
     ] {
         let _ = env.fire_event(event);
     }

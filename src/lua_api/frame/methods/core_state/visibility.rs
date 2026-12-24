@@ -1,16 +1,15 @@
 //! Visibility, collapse-layout, and menu-open methods.
 
 use super::helpers::{arg_bool, frame_id};
-use crate::lua_api::frame::methods::forbidden_aspects;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwrap_input};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_scripts_for_dispatch, report_failed_handler_if_marked,
+    call_error_handler_state, get_scripts_for_dispatch, protected_lua_pcall_state,
+    report_failed_handler_if_marked, run_script_entry,
 };
-use crate::lua_api::taint::{clear_active_stack_taint, restore_active_stack_taint};
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
@@ -287,9 +286,9 @@ fn fire_children_visibility_handlers(
 
 /// Apply the `hidden` attribute of an XML node to a frame under construction.
 ///
-/// A node can show a frame that an earlier node hid. The children of the earlier node
-/// then become visible and get OnShow here. The frame gets its own OnShow after OnLoad.
-/// The client sends the OnShow of the children at this point: VERIFIED on Mists and Retail
+/// A frame is created shown, and each node can then hide or show it. The children of the
+/// earlier nodes get OnHide or OnShow here, before the OnLoad of the frame. The frame itself
+/// gets nothing here: its OnShow comes after its OnLoad. VERIFIED on Mists and Retail
 /// (item 75). On Forever and PTR the steps are VERIFIED and the sequence INFERRED. INFERRED for
 /// Era, Anniversary and Wrath.
 pub(crate) fn apply_xml_node_hidden(
@@ -302,8 +301,9 @@ pub(crate) fn apply_xml_node_hidden(
     let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
     crate::lua_api::globals::template::direct::apply_xml_hidden(state_rc, frame_id, node, inherits);
     let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(frame_id);
-    if !was_visible && is_visible {
-        fire_children_visibility_handlers(state, frame_id, "OnShow")?;
+    if was_visible != is_visible {
+        let handler_name = if is_visible { "OnShow" } else { "OnHide" };
+        fire_children_visibility_handlers(state, frame_id, handler_name)?;
     }
     Ok(())
 }
@@ -398,32 +398,15 @@ fn run_visibility_handlers(
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
-    let secure_dispatch = borrow_state(state)?
-        .widgets
-        .get(frame_id)
-        .is_some_and(|frame| frame.is_protected || frame.forbidden);
-    let forbidden_partition = forbidden_aspects::uses_forbidden_object_table(state, frame_id);
     for handler in handlers {
-        // Forbidden-partition handlers run untainted even when addon code
-        // toggled visibility; addon-installed handlers keep their own taint.
-        let untainted = secure_dispatch
-            || (forbidden_partition
-                && !forbidden_aspects::is_addon_installed_handler(state, handler));
-        call_visibility_handler(state, handler, frame, untainted);
+        let result = run_script_entry(state, &handler, |state, handler| {
+            protected_lua_pcall_state(state, handler, &[frame])
+        });
+        if let Err(error_msg) = result {
+            call_error_handler_state(state, &error_msg);
+        }
     }
     Ok(())
-}
-
-fn call_visibility_handler(state: &mut LuaState, handler: Val, frame: Val, untainted: bool) {
-    let saved_taints = untainted.then(|| clear_active_stack_taint(state));
-    let result =
-        crate::lua_api::script_helpers::protected_lua_pcall_state(state, handler, &[frame]);
-    if let Some(saved_taints) = saved_taints {
-        restore_active_stack_taint(state, saved_taints);
-    }
-    if let Err(error_msg) = result {
-        call_error_handler_state(state, &error_msg);
-    }
 }
 
 pub fn is_visible(state: &mut LuaState) -> LuaResult<u32> {

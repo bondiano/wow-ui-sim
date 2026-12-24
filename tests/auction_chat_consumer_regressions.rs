@@ -3,7 +3,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn replay(script: &str) {
+fn game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(1600.0, 1200.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
@@ -12,7 +12,16 @@ fn replay(script: &str) {
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
-    env.exec(script).unwrap();
+    env
+}
+
+/// Run `script` on its own copy of the loaded game UI.
+fn replay(script: &str) {
+    crate::common::grouped_fixture::with_env(
+        "auction_chat_consumer_regressions::game",
+        game_env,
+        |env| env.exec(script).unwrap(),
+    );
 }
 
 const HELPERS: &str = r#"
@@ -227,7 +236,9 @@ fn original_buyout_header_sorts_individual_listings() {
         ("2100,200,9000", "103,101,102", "102,101,103"),
         ("100,9000,3500", "102,103,101", "101,103,102"),
     ] {
-        replay(&format!("{HELPERS}\nlocal prices={{{prices}}}\nlocal descending,ascending='{descending}','{ascending}'\n{ITEM_BUYOUT}"));
+        replay(&format!(
+            "{HELPERS}\nlocal prices={{{prices}}}\nlocal descending,ascending='{descending}','{ascending}'\n{ITEM_BUYOUT}"
+        ));
     }
 }
 
@@ -337,7 +348,9 @@ fn original_category_filter_armor() {
 }
 
 fn category_filter(category: &str, item: i32) {
-    replay(&format!("{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal category,item='{category}',{item}\n{CATEGORY}"));
+    replay(&format!(
+        "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal category,item='{category}',{item}\n{CATEGORY}"
+    ));
 }
 
 const CATEGORY: &str = r#"
@@ -476,7 +489,9 @@ fn original_stance_hover_second_aura() {
 }
 
 fn stance_hover(slot: i32, id: i32, name: &str, rank: &str) {
-    replay(&format!("{HELPERS}\nlocal slot,id,name,rank={slot},{id},'{name}','{rank}'\n{STANCE_HOVER}"));
+    replay(&format!(
+        "{HELPERS}\nlocal slot,id,name,rank={slot},{id},'{name}','{rank}'\n{STANCE_HOVER}"
+    ));
 }
 
 const STANCE_HOVER: &str = r#"

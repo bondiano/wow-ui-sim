@@ -143,18 +143,15 @@ pub fn setup_env_with_inputs(supply: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     load_panel_addons(&env);
     crate::common::load_click_binding_bootstrap(&env, &ui);
-    crate::common::load_blizzard_addon_bootstrap(
-        &env,
-        &ui,
-        "Blizzard_MacroUI",
-        "Blizzard_MacroUI_Bootstrap.lua",
-    );
-    crate::common::load_blizzard_addon_bootstrap(
-        &env,
-        &ui,
-        "Blizzard_CooldownBroadcaster",
-        "Blizzard_CooldownBroadcaster_Bootstrap.lua",
-    );
+    for (addon, file) in [
+        ("Blizzard_MacroUI", "Blizzard_MacroUI_Bootstrap.lua"),
+        (
+            "Blizzard_CooldownBroadcaster",
+            "Blizzard_CooldownBroadcaster_Bootstrap.lua",
+        ),
+    ] {
+        crate::common::load_listed_addon_bootstrap(&env, &ui, addon, file);
+    }
     install_lua_harness_stubs(&env);
 
     env.apply_post_load_workarounds();
@@ -306,10 +303,7 @@ fn install_multi_action_bar_grid_stubs(env: &WowLuaEnv) {
 }
 
 pub fn fire_startup_events(env: &WowLuaEnv) {
-    super::fire_addon_loaded(env, "WoWUISim");
-    for event in ["VARIABLES_LOADED", "PLAYER_LOGIN"] {
-        let _ = env.fire_event(event);
-    }
+    crate::common::fire_login_events(env);
     super::fire_player_entering_world(env, true, false);
     for event in [
         "UPDATE_BINDINGS",

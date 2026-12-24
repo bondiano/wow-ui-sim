@@ -28,7 +28,6 @@ pub(crate) mod break_up_large_numbers;
 pub(crate) mod camera_fov_defaults;
 #[cfg(feature = "client-retail")]
 pub(crate) mod channel_invites;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod chat_type_index;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod client_info;
@@ -61,6 +60,8 @@ pub(crate) mod essence;
 ))]
 pub mod event_callbacks;
 pub(crate) mod fast_string_sub;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod file_ids;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_difficulty_info;
 #[cfg(modern_retail_api)]

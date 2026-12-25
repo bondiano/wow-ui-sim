@@ -82,7 +82,7 @@ fn harvest_node(state: &mut LuaState) -> LuaResult<u32> {
         || !duration.is_finite()
         || duration < 0.0
         || stack_count <= 0
-        || item_link_for_id(item_id).is_none()
+        || item_link_for_id(&*borrow_state(state)?, item_id).is_none()
     {
         return Err(runtime_error(
             "HarvestNode requires a game-object GUID, spell, nonnegative duration, and a known item with positive quantity",
@@ -244,7 +244,12 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn publish_loot_chat(state: &mut LuaState, item: BagItem, line_id: u32) -> LuaResult<()> {
-    let Some(link) = item.hyperlink.or_else(|| item_link_for_id(item.item_id)) else {
+    let link = {
+        let sim = borrow_state(state)?;
+        item.hyperlink
+            .or_else(|| item_link_for_id(&sim, item.item_id))
+    };
+    let Some(link) = link else {
         return Ok(());
     };
     let format_key = if item.stack_count == 1 {

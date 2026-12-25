@@ -11,9 +11,12 @@ use wow_ui_sim::widget::WidgetRegistry;
 use wow_ui_sim::widget::WidgetType;
 
 use super::frame_collect::{CollectedFrames, collect_subtree_ids};
+use super::hit_area::hit_grid_rect;
 use super::quad_builders::{
-    FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
+    FrameQuadEmit, animate_region_quads, build_texture_quads, draws_deformed,
+    emit_button_highlight, emit_frame_quads, region_transform, transformed_bounds,
 };
+use super::quad_builders_line::drawn_line_ends;
 use super::statusbar::collect_statusbar_fills;
 use super::tooltip::TooltipRenderData;
 
@@ -181,7 +184,7 @@ pub(super) fn build_render_list(
         if eff_alpha <= 0.0 {
             continue;
         }
-        if clip_hides_frame(f, rect, clip_rect) {
+        if clip_hides_frame(registry, f, rect, clip_rect) {
             continue;
         }
         list.push((id, rect, clip_rect, eff_alpha));
@@ -189,14 +192,22 @@ pub(super) fn build_render_list(
     list
 }
 
-/// Rotated and offset textures can reach a clip that their rect misses.
+/// Lines, deformed textures and animated regions can reach a clip that their
+/// layout rect misses. A line is culled by the corners it is drawn with.
 fn clip_hides_frame(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
     rect: wow_ui_sim::LayoutRect,
     clip_rect: Option<wow_ui_sim::LayoutRect>,
 ) -> bool {
-    let outside = clip_rect.is_some_and(|clip| intersect_rects(rect, clip).is_none());
-    outside && !super::quad_builders::texture_is_deformed(frame)
+    let Some(clip) = clip_rect.filter(|_| !registry.is_region_animated(frame.id)) else {
+        return false;
+    };
+    if matches!(frame.widget_type, WidgetType::Line) {
+        return super::quad_builders_line::drawn_line_bounds(frame, registry)
+            .is_none_or(|drawn| intersect_rects(drawn, clip).is_none());
+    }
+    intersect_rects(rect, clip).is_none() && !super::quad_builders::needs_triangle_clip(frame)
 }
 
 fn render_rect_for_frame(
@@ -223,8 +234,7 @@ fn line_endpoint_bounds(
     frame: &wow_ui_sim::widget::Frame,
     registry: &wow_ui_sim::widget::WidgetRegistry,
 ) -> Option<wow_ui_sim::LayoutRect> {
-    let start = resolve_line_endpoint_position(frame.line_start.as_ref()?, registry)?;
-    let end = resolve_line_endpoint_position(frame.line_end.as_ref()?, registry)?;
+    let (start, end, _) = drawn_line_ends(frame, registry)?;
     let min_x = start.0.min(end.0);
     let min_y = start.1.min(end.1);
     let max_x = start.0.max(end.0);
@@ -235,22 +245,6 @@ fn line_endpoint_bounds(
         width: (max_x - min_x).max(1.0),
         height: (max_y - min_y).max(1.0),
     })
-}
-
-fn resolve_line_endpoint_position(
-    anchor: &wow_ui_sim::widget::LineAnchor,
-    registry: &wow_ui_sim::widget::WidgetRegistry,
-) -> Option<(f32, f32)> {
-    use super::layout::anchor_position;
-
-    let target_id = anchor.target_id?;
-    let rect = registry.get(target_id)?.layout_rect?;
-    let (ax, ay) = anchor_position(anchor.point, rect.x, rect.y, rect.width, rect.height);
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
-    Some((
-        (ax + anchor.x_offset) * ui_scale,
-        (ay - anchor.y_offset) * ui_scale,
-    ))
 }
 
 fn has_renderable_rect(
@@ -288,22 +282,10 @@ fn has_own_renderable_rect(
 ) -> bool {
     wow_ui_sim::layout::resolved_slider_thumb_rect(registry, frame).is_some()
         || !frame.anchors.is_empty()
-        || has_line_endpoint_geometry(frame)
+        || wow_ui_sim::layout::line_anchor_targets(frame).is_some()
         || frame.name.as_deref() == Some("UIParent")
         || id == 1
         || is_statusbar_bar_child(registry, frame)
-}
-
-fn has_line_endpoint_geometry(frame: &wow_ui_sim::widget::Frame) -> bool {
-    matches!(frame.widget_type, WidgetType::Line)
-        && frame
-            .line_start
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
-        && frame
-            .line_end
-            .as_ref()
-            .is_some_and(|anchor| anchor.target_id.is_some())
 }
 
 // The parent chain has a gap. Follow the actual anchors, which can run
@@ -330,10 +312,8 @@ fn has_renderable_anchor_path(
                 && has_renderable_parent_chain(registry, target))
                 || has_renderable_anchor_path(registry, target, remaining - 1, paths))
     };
-    let via_endpoints = has_line_endpoint_geometry(frame)
-        && [&frame.line_start, &frame.line_end]
-            .into_iter()
-            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)));
+    let via_endpoints = wow_ui_sim::layout::line_anchor_targets(frame)
+        .is_some_and(|targets| targets.into_iter().all(|target| renderable(Some(target))));
     let result = via_endpoints
         || (!frame.anchors.is_empty()
             && frame
@@ -388,7 +368,11 @@ fn resolve_clip_rect(
         if (parent.clips_children || clips_scroll_child)
             && let Some(parent_rect) = parent.layout_rect
         {
-            let parent_rect = offsets.apply(registry, parent_id, parent_rect);
+            let parent_rect = drawn_clip_rect(
+                registry,
+                parent_id,
+                offsets.apply(registry, parent_id, parent_rect),
+            );
             clip_rect = Some(match clip_rect {
                 // An empty intersection is an empty clip, not absence of clipping.
                 Some(existing) => intersect_rects(existing, parent_rect).unwrap_or_default(),
@@ -398,6 +382,28 @@ fn resolve_clip_rect(
         current_id = parent_id;
     }
     clip_rect
+}
+
+/// The area a clipping frame clips to while an animation changes it: the
+/// upright rect around the frame as drawn.
+///
+/// UNKNOWN: whether the native clip follows the drawn frame; here it does.
+fn drawn_clip_rect(
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+    id: u64,
+    rect: wow_ui_sim::LayoutRect,
+) -> wow_ui_sim::LayoutRect {
+    let bounds = layout_rect_to_screen_rect(rect);
+    let Some(map) = region_transform(registry, id, bounds) else {
+        return rect;
+    };
+    let drawn = transformed_bounds(&map, bounds);
+    wow_ui_sim::LayoutRect {
+        x: drawn.x / UI_SCALE,
+        y: drawn.y / UI_SCALE,
+        width: drawn.width / UI_SCALE,
+        height: drawn.height / UI_SCALE,
+    }
 }
 
 fn intersect_rects(
@@ -521,23 +527,8 @@ pub fn build_hittable_rects(
     collected
         .hittable
         .iter()
-        .map(|&(id, key, r)| {
-            let r = offsets.apply(registry, id, r);
-            let (il, ir, it, ib) = registry
-                .get(id)
-                .map(super::frame_collect::scaled_hit_rect_insets)
-                .unwrap_or((0.0, 0.0, 0.0, 0.0));
-            (
-                id,
-                Rectangle::new(
-                    Point::new((r.x + il) * UI_SCALE, (r.y + it) * UI_SCALE),
-                    Size::new(
-                        (r.width - il - ir).max(0.0) * UI_SCALE,
-                        (r.height - it - ib).max(0.0) * UI_SCALE,
-                    ),
-                ),
-                key,
-            )
+        .filter_map(|&(id, key, rect)| {
+            hit_grid_rect(registry, id, rect, &mut offsets).map(|rect| (id, rect, key))
         })
         .collect()
 }
@@ -619,7 +610,9 @@ fn append_hover_highlight_from_frame(
             let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, frame.id, rect);
             let before = batch.vertices.len();
             emit_button_highlight(batch, layout_rect_to_screen_rect(rect), frame, frame.alpha);
-            clip_hover_highlight(batch, before, frame.id, registry);
+            let bounds = layout_rect_to_screen_rect(rect);
+            animate_region_quads(batch, registry, frame.id, bounds, before);
+            clip_hover_highlight(batch, before, frame.id, bounds, registry);
         }
         return;
     }
@@ -649,16 +642,25 @@ fn append_texture_hover_highlight(
             None,
             super::quad_builders::texture_render_alpha(highlight, registry, highlight.alpha),
         );
-        clip_hover_highlight(batch, before, highlight_id, registry);
+        let bounds = layout_rect_to_screen_rect(rect);
+        animate_region_quads(batch, registry, highlight_id, bounds, before);
+        clip_hover_highlight(batch, before, highlight_id, bounds, registry);
     }
 }
 
-fn clip_hover_highlight(batch: &mut QuadBatch, before: usize, id: u64, registry: &WidgetRegistry) {
+fn clip_hover_highlight(
+    batch: &mut QuadBatch,
+    before: usize,
+    id: u64,
+    bounds: iced::Rectangle,
+    registry: &WidgetRegistry,
+) {
     if let Some(clip) = resolve_clip_rect(id, registry, &mut Default::default()) {
         let clip = layout_rect_to_screen_rect(clip);
+        let map = region_transform(registry, id, bounds);
         if registry
             .get(id)
-            .is_some_and(super::quad_builders::texture_is_deformed)
+            .is_some_and(|region| draws_deformed(region, map.as_ref()))
         {
             super::quad_builders::clip_deformed_texture(batch, before, clip);
         } else {

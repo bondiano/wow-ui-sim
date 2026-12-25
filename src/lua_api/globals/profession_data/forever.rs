@@ -1,6 +1,6 @@
 //! Crafting catalog rows from the pinned Forever 70707 client.
 
-use super::{ProfessionInfo, RecipeCategory, RecipeEntry, reagent};
+use super::{ProfessionInfo, ReagentSlot, RecipeCategory, RecipeEntry};
 use crate::items::ItemInfo;
 use crate::spells::SpellInfo;
 
@@ -11,9 +11,6 @@ pub(crate) struct ForeverRecipe {
     pub(crate) skill_up_line: i32,
     pub(crate) ability_id: i32,
     pub(crate) required_rank: i32,
-    pub(crate) yellow: i32,
-    pub(crate) gray: i32,
-    pub(crate) skill_ups: i32,
     focus: Option<u32>,
     tools: &'static [u32],
     spell: SpellInfo,
@@ -31,8 +28,122 @@ pub(crate) struct RecipePreview {
     pub(crate) cast_ms: u32,
 }
 
+fn reagent(item_id: u32, quantity: i32) -> ReagentSlot {
+    ReagentSlot {
+        item_id,
+        quantity,
+        dependent_reagents: &[],
+    }
+}
+
 include!("forever_data.rs");
 include!("forever_previews.rs");
+
+/// Explicit scenario fixtures from the original catalogue. They remain queryable by ID,
+/// but never appear in the client's profession lists or as generated spell records.
+pub(super) static FIXTURES: std::sync::LazyLock<Vec<RecipeEntry>> =
+    std::sync::LazyLock::new(|| {
+        let rows: &[(i32, &str, i32, i32, i32, u32, &[(u32, i32)])] = &[
+            (
+                100001,
+                "Khaz Algar Helm",
+                3,
+                1,
+                590,
+                211993,
+                &[(210934, 12), (210937, 2)],
+            ),
+            (
+                100002,
+                "Khaz Algar Breastplate",
+                3,
+                1,
+                590,
+                211996,
+                &[(210934, 16), (210937, 3)],
+            ),
+            (
+                100003,
+                "Khaz Algar Gauntlets",
+                2,
+                1,
+                580,
+                211994,
+                &[(210934, 8), (210937, 2)],
+            ),
+            (
+                100004,
+                "Khaz Algar Greaves",
+                3,
+                1,
+                590,
+                211992,
+                &[(210934, 14), (210937, 2)],
+            ),
+            (
+                100005,
+                "Greatsword of Radiant Dawn",
+                4,
+                2,
+                610,
+                229181,
+                &[(210934, 20), (210937, 4), (210935, 2)],
+            ),
+            (
+                100006,
+                "Khaz Algar Mace",
+                2,
+                2,
+                580,
+                0,
+                &[(210934, 10), (210937, 2)],
+            ),
+            (100007, "Khaz Algar Ingot", 1, 3, 1, 210934, &[(210930, 3)]),
+            (100008, "Aqirite Ingot", 2, 3, 1, 210935, &[(210931, 3)]),
+            (
+                100009,
+                "Khaz Algar Shield Spike",
+                2,
+                4,
+                1,
+                0,
+                &[(210934, 6), (210937, 1)],
+            ),
+            (
+                100010,
+                "Khaz Algar Weapon Chain",
+                2,
+                4,
+                1,
+                0,
+                &[(210934, 8), (210937, 1)],
+            ),
+        ];
+        rows.iter()
+            .map(
+                |&(recipe_id, name, grey_rank, category_id, item_level, output_item_id, inputs)| {
+                    RecipeEntry {
+                        recipe_id,
+                        name,
+                        learned: true,
+                        craftable: true,
+                        yellow_rank: 0,
+                        grey_rank,
+                        skill_ups: 0,
+                        skill_line_id: 2938,
+                        category_id,
+                        item_level,
+                        output_item_id,
+                        output_quantity: 1,
+                        reagents: inputs
+                            .iter()
+                            .map(|&(item, count)| reagent(item, count))
+                            .collect(),
+                    }
+                },
+            )
+            .collect()
+    });
 
 pub(crate) fn forever_recipe_preview(spell_id: u32) -> Option<&'static RecipePreview> {
     RECIPE_PREVIEWS.get(&spell_id)
@@ -65,7 +176,9 @@ pub(super) fn profession(id: i32) -> Option<&'static ProfessionInfo> {
 pub(crate) fn base_line_for_profession(profession: i32) -> Option<i32> {
     PROFESSIONS
         .iter()
-        .find(|row| row.profession == profession && row.parent_profession_name.is_empty())
+        .find(|row| {
+            row.profession == profession && forever_parent_line(row.skill_line_id).is_none()
+        })
         .map(|row| row.skill_line_id)
 }
 

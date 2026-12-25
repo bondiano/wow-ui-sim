@@ -20,7 +20,7 @@ pub(crate) fn plan_bag_placement(
         .collect();
     let mut placed = BTreeMap::<_, BagItem>::new();
     for mut item in items {
-        let stack_limit = crate::items::get_item(item.item_id).map_or(1, |record| {
+        let stack_limit = sim.item_info(item.item_id).map_or(1, |record| {
             i32::try_from(record.stackable.max(1)).unwrap_or(i32::MAX)
         });
         if item.stack_count <= 0 {
@@ -30,7 +30,7 @@ pub(crate) fn plan_bag_placement(
             let Some(current) = placed.get(&slot).or_else(|| inventory.get(&slot)) else {
                 continue;
             };
-            if !stack_compatible(current, &item) || current.stack_count >= stack_limit {
+            if !stack_compatible(sim, current, &item) || current.stack_count >= stack_limit {
                 continue;
             }
             let count = item.stack_count.min(stack_limit - current.stack_count);
@@ -66,7 +66,7 @@ pub(crate) fn plan_bag_placement(
     Some(placed)
 }
 
-fn stack_compatible(existing: &BagItem, incoming: &BagItem) -> bool {
+fn stack_compatible(sim: &SimState, existing: &BagItem, incoming: &BagItem) -> bool {
     if existing.item_id != incoming.item_id
         || existing.stack_count <= 0
         || existing.durability != incoming.durability
@@ -78,7 +78,7 @@ fn stack_compatible(existing: &BagItem, incoming: &BagItem) -> bool {
         (Some(existing), Some(incoming)) => existing == incoming,
         (None, None) => true,
         (Some(link), None) | (None, Some(link)) => {
-            super::item_spell::item_link_for_id(existing.item_id).as_deref() == Some(link)
+            super::item_spell::item_link_for_id(sim, existing.item_id).as_deref() == Some(link)
         }
     }
 }

@@ -52,13 +52,32 @@ fn parse_missing_constant_line(line: &str) -> Option<(String, i32)> {
     Some((name.to_owned(), value))
 }
 
+fn targeted_constant_entries() -> Vec<(String, i32)> {
+    let prefixes = ["LE_GAME_", "LE_AUTOCOMPLETE_", "LE_LFG_"];
+    fs::read_to_string(missing_constants_lua_path())
+        .expect("failed to read missing_constants.lua")
+        .lines()
+        .filter_map(parse_missing_constant_line)
+        .filter(|(name, _)| prefixes.iter().any(|prefix| name.starts_with(prefix)))
+        .collect()
+}
+
+/// Mists has its own game error numbers (clean room request 111). `None`: Mists has no such error.
+#[cfg(feature = "client-mists")]
+fn expected_value(name: &str, shared: i32) -> Option<i32> {
+    use wow_ui_sim::lua_api::globals::strings::string_data::MISTS_GAME_ERRORS;
+    if name == "LE_GAME_ERR_VENDOR_REFUSE_SCRAPPABLE_AZERITE" {
+        return None;
+    }
+    let native = MISTS_GAME_ERRORS.iter().find(|(entry, _)| *entry == name);
+    Some(native.map_or(shared, |&(_, number)| number))
+}
+
 // missing_constants.lua assigns fallback values only when the global is nil.
 // Forever publishes these measured game-message indices first (R88h221/R88h225).
-fn expected_constant(name: &str, fallback: i32) -> i32 {
-    if !cfg!(feature = "client-wowforever") {
-        return fallback;
-    }
-    match name {
+#[cfg(feature = "client-wowforever")]
+fn expected_value(name: &str, fallback: i32) -> Option<i32> {
+    Some(match name {
         "LE_GAME_ERR_LOOT_LOCKED" => 178,
         "LE_GAME_ERR_MUST_EQUIP_ITEM" => 213,
         "LE_GAME_ERR_VOICE_CHAT_GENERIC_UNABLE_TO_CONNECT" => 1090,
@@ -72,17 +91,12 @@ fn expected_constant(name: &str, fallback: i32) -> i32 {
         "LE_GAME_ERR_VOICE_CHAT_PARENTAL_DISABLE_ALL" => 1098,
         "LE_GAME_ERR_VOICE_CHAT_DISABLED" => 1099,
         _ => fallback,
-    }
+    })
 }
 
-fn targeted_constant_entries() -> Vec<(String, i32)> {
-    let prefixes = ["LE_GAME_", "LE_AUTOCOMPLETE_", "LE_LFG_"];
-    fs::read_to_string(missing_constants_lua_path())
-        .expect("failed to read missing_constants.lua")
-        .lines()
-        .filter_map(parse_missing_constant_line)
-        .filter(|(name, _)| prefixes.iter().any(|prefix| name.starts_with(prefix)))
-        .collect()
+#[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
+fn expected_value(_name: &str, shared: i32) -> Option<i32> {
+    Some(shared)
 }
 
 #[cfg(feature = "optional-tests")]
@@ -134,7 +148,11 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
     let checks = entries
         .iter()
-        .map(|(name, value)| format!("{{{:?}, {}}}", name, expected_constant(name, *value)))
+        .map(|(name, shared)| {
+            let expected =
+                expected_value(name, *shared).map_or("nil".to_owned(), |number| number.to_string());
+            format!("{{{name:?}, {expected}}}")
+        })
         .collect::<Vec<_>>()
         .join(",\n                ");
     let env = env();
@@ -147,9 +165,6 @@ fn targeted_missing_constant_families_resolve_at_runtime_with_expected_values() 
 
             for _, check in ipairs(checks) do
                 local actual = _G[check[1]]
-                if actual == nil then
-                    return "missing:" .. check[1]
-                end
                 if actual ~= check[2] then
                     return "wrong:" .. check[1] .. ":" .. tostring(actual) .. ":" .. tostring(check[2])
                 end

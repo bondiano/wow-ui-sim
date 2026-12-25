@@ -159,7 +159,7 @@ pub(crate) fn place_bid(state: &mut LuaState) -> LuaResult<u32> {
         let Some(offers) = sim.forever_auction.active_offers() else {
             return Ok(0);
         };
-        plan_buyout(offers, &sim.player.name, auction_id, amount)
+        plan_buyout(&sim, offers, auction_id, amount)
     };
     enqueue(
         state,
@@ -257,10 +257,9 @@ fn apply_request(sim: &mut SimState, session_id: u64, request: Request) -> Optio
         .filter(|session| session.id == session_id)?;
     let market_id = session.market_id;
     let offers = &house.markets[&market_id].offers;
-    let player = &sim.player.name;
     match request {
         Request::Quote(request) => {
-            let Some(plan) = plan_commodity(offers, player, request) else {
+            let Some(plan) = plan_commodity(sim, offers, request) else {
                 return Some(Reply::PriceUnavailable);
             };
             let Some(expiry) = now.checked_add(QUOTE_LIFETIME) else {
@@ -285,7 +284,7 @@ fn apply_request(sim: &mut SimState, session_id: u64, request: Request) -> Optio
                 .filter(|quote| quote.request == request && now < quote.expiry)
                 .map(|quote| quote.plan);
             let Some(plan) =
-                plan.filter(|plan| plan_commodity(offers, player, request).as_ref() == Some(plan))
+                plan.filter(|plan| plan_commodity(sim, offers, request).as_ref() == Some(plan))
             else {
                 return Some(Reply::CommodityFailed);
             };
@@ -300,7 +299,7 @@ fn apply_request(sim: &mut SimState, session_id: u64, request: Request) -> Optio
             expected,
         } => {
             let plan = expected.and_then(|expected| {
-                let plan = plan_buyout(offers, player, auction_id, amount)?;
+                let plan = plan_buyout(sim, offers, auction_id, amount)?;
                 (plan == expected)
                     .then_some(plan)
                     .ok_or(AuctionError::ItemNotAvailable)
@@ -320,14 +319,14 @@ fn player_owns(offer: &Offer, player: &str) -> bool {
         || offer.owner_full_name.as_deref() == Some(player)
 }
 
-fn plan_commodity(offers: &[Offer], player: &str, request: ItemQuantity) -> Option<PurchasePlan> {
+fn plan_commodity(sim: &SimState, offers: &[Offer], request: ItemQuantity) -> Option<PurchasePlan> {
     let mut lots = Vec::new();
     for offer in offers {
         if let Price::Commodity { unit_price } = offer.price
             && offer.item_id == request.item_id
             && offer.sale_status == 0
             && unit_price > 0
-            && !player_owns(offer, player)
+            && !player_owns(offer, &sim.player.name)
         {
             lots.push((unit_price, offer));
         }
@@ -345,7 +344,7 @@ fn plan_commodity(offers: &[Offer], player: &str, request: ItemQuantity) -> Opti
             .total
             .checked_add(total)
             .filter(|sum| *sum <= MAX_EXACT_LUA_INTEGER)?;
-        plan.fills.push(Fill::new(offer, quantity, total)?);
+        plan.fills.push(Fill::new(sim, offer, quantity, total)?);
         remaining -= quantity;
         if remaining == 0 {
             return Some(plan);
@@ -355,8 +354,8 @@ fn plan_commodity(offers: &[Offer], player: &str, request: ItemQuantity) -> Opti
 }
 
 fn plan_buyout(
+    sim: &SimState,
     offers: &[Offer],
-    player: &str,
     auction_id: u64,
     amount: u64,
 ) -> Result<PurchasePlan, AuctionError> {
@@ -364,13 +363,14 @@ fn plan_buyout(
         .iter()
         .find(|offer| offer.auction_id == auction_id && offer.sale_status == 0)
         .ok_or(AuctionError::ItemNotAvailable)?;
-    if player_owns(offer, player) {
+    if player_owns(offer, &sim.player.name) {
         return Err(AuctionError::BidOwn);
     }
     if !matches!(offer.price, Price::Item { buyout: Some(buyout), .. } if buyout == amount) {
         return Err(AuctionError::ItemNotAvailable);
     }
-    let fill = Fill::new(offer, offer.quantity, amount).ok_or(AuctionError::ItemNotAvailable)?;
+    let fill =
+        Fill::new(sim, offer, offer.quantity, amount).ok_or(AuctionError::ItemNotAvailable)?;
     Ok(PurchasePlan {
         total: amount,
         fills: vec![fill],
@@ -378,8 +378,8 @@ fn plan_buyout(
 }
 
 impl Fill {
-    fn new(offer: &Offer, quantity: u32, total: u64) -> Option<Self> {
-        let catalog = crate::items::get_item(offer.item_id);
+    fn new(sim: &SimState, offer: &Offer, quantity: u32, total: u64) -> Option<Self> {
+        let catalog = sim.item_info(offer.item_id);
         let name = offer
             .name
             .as_deref()
@@ -392,7 +392,7 @@ impl Fill {
             {
                 return None;
             }
-            item_link_for_id(offer.item_id)
+            item_link_for_id(sim, offer.item_id)
         })?;
         Some(Self {
             auction_id: offer.auction_id,
@@ -481,6 +481,7 @@ fn build_receipts(fills: &[Fill]) -> Vec<MailMessage> {
                     count: receipt.quantity as i32,
                     quality: item.quality,
                     hyperlink: Some(item.link.clone()),
+                    owned_item: None,
                 }],
             );
             mail.can_reply = false;

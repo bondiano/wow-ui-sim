@@ -4,7 +4,7 @@
 
 pub(crate) mod training;
 
-use super::{InboxTransfer, apply_claim};
+use super::{InboxClaimRefusal, InboxTransfer, apply_claim_with_refusal};
 use crate::c_api::bag_info::BagInfo;
 use crate::fs_atomic::write_atomic;
 use crate::lua_api::globals::real::interaction_dialogs::{
@@ -154,6 +154,11 @@ impl Character {
         sim.player.money = self.money;
         sim.trainer.trained_class_spells = self.trained_class_spells;
         sim.player.inbox = self.inbox;
+        for attachment in sim.player.inbox.iter_mut().flat_map(|mail| &mut mail.items) {
+            if let Some(item) = &mut attachment.owned_item {
+                item.owned_identity = None;
+            }
+        }
         sim.player.refresh_pending_mail_senders();
         sim.player.next_mail_id = self.next_mail_id;
         sim.player.send_mail_items = self.draft_items;
@@ -420,12 +425,7 @@ impl Send {
         let Some(recipient) = account.recipient(&self.recipient) else {
             return Ok(false);
         };
-        let Some(charge) = i64::try_from(self.money)
-            .ok()
-            .and_then(|m| m.checked_add(30))
-        else {
-            return Ok(false);
-        };
+        let charge = crate::lua_api::globals::mail_verbs::send_mail_price(&sim.player);
         if sim.player.money < charge
             || self.money != sim.player.send_mail_money
             || self.cod != sim.player.send_mail_cod
@@ -472,7 +472,10 @@ impl Send {
     }
 }
 
-pub(super) fn claim(sim: &mut SimState, claim: InboxClaim) -> io::Result<Option<InboxTransfer>> {
+pub(super) fn claim(
+    sim: &mut SimState,
+    claim: InboxClaim,
+) -> io::Result<Result<InboxTransfer, InboxClaimRefusal>> {
     let account = sim
         .mail_account
         .as_ref()
@@ -502,8 +505,9 @@ pub(super) fn claim(sim: &mut SimState, claim: InboxClaim) -> io::Result<Option<
     let old_new_items = sim.new_bag_items.clone();
     let old_money = sim.player.money;
     let old_inbox = sim.player.inbox.clone();
-    let Some(transfer) = apply_claim(sim, claim) else {
-        return Ok(None);
+    let transfer = match apply_claim_with_refusal(sim, claim) {
+        Ok(transfer) => transfer,
+        Err(refusal) => return Ok(Err(refusal)),
     };
     let character = Character::capture(sim);
     let account = sim
@@ -519,7 +523,7 @@ pub(super) fn claim(sim: &mut SimState, claim: InboxClaim) -> io::Result<Option<
         return Err(error);
     }
     account.data = data;
-    Ok(Some(transfer))
+    Ok(Ok(transfer))
 }
 
 #[cfg(test)]

@@ -24,7 +24,6 @@ pub(crate) struct ForeverCraftingState {
     active: Option<ActiveCraft>,
     focus_ids: HashSet<u32>,
     tool_categories: HashSet<u32>,
-    skills: HashMap<i32, SkillRank>,
     outcomes: HashMap<i32, VecDeque<CraftOutcome>>,
 }
 
@@ -41,12 +40,6 @@ struct ActiveCraft {
     cast_id: u32,
     plan: CraftPlan,
     casts_remaining: i32,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct SkillRank {
-    rank: i32,
-    max_rank: i32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -94,7 +87,7 @@ fn is_available(sim: &SimState, recipe_id: i32, at: f64) -> bool {
             .spell_cooldowns
             .get(&spell_id)
             .is_none_or(|cooldown| cooldown.start + cooldown.duration <= at)
-        && crate::c_api::charge_state::read_charge_input(sim, Some(spell_id))
+        && crate::c_api::charge_state::read_charge_state(sim, Some(spell_id))
             .is_none_or(|charge| charge.current_charges > 0)
 }
 
@@ -102,15 +95,7 @@ fn has_required_rank(sim: &SimState, recipe_id: i32) -> bool {
     let Some(recipe) = profession_data::forever_recipe(recipe_id) else {
         return true;
     };
-    let rank = skill_rank(sim, recipe.skill_up_line)
-        .or_else(|| skill_rank(sim, recipe.base_skill_line))
-        .map_or_else(
-            || {
-                profession_data::get_profession_for_recipe(recipe_id)
-                    .map_or(0, |row| row.skill_level)
-            },
-            |(rank, _)| rank,
-        );
+    let rank = profession_data::skill_lines::line_rank(&sim.crafting, recipe.skill_up_line).current;
     rank >= recipe.required_rank
 }
 
@@ -395,21 +380,21 @@ fn apply_outcome(sim: &mut SimState, recipe_id: i32, at: f64) -> bool {
             },
         );
     }
-    let Some(skill) = craft.skills.get_mut(&outcome.skill_line_id) else {
+    let Some(skill) = sim.crafting.skill_ranks.get_mut(&outcome.skill_line_id) else {
         return false;
     };
     let rank = skill
-        .rank
+        .current
         .saturating_add(outcome.skill_points)
-        .min(skill.max_rank);
-    let changed = skill.rank != rank;
-    skill.rank = rank;
+        .min(skill.maximum);
+    let changed = skill.current != rank;
+    skill.current = rank;
     changed
 }
 
 pub(crate) fn skill_rank(sim: &SimState, skill_line_id: i32) -> Option<(i32, i32)> {
-    let skill = sim.crafting.forever.skills.get(&skill_line_id)?;
-    Some((skill.rank, skill.max_rank))
+    let skill = sim.crafting.skill_ranks.get(&skill_line_id)?;
+    Some((skill.current, skill.maximum))
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -459,11 +444,13 @@ fn set_skill(state: &mut LuaState) -> LuaResult<u32> {
     if skill_line_id <= 0 || rank < 0 || max_rank < rank {
         return Err(runtime_error("invalid crafting skill rank or skill line"));
     }
-    borrow_state_mut(state)?
-        .crafting
-        .forever
-        .skills
-        .insert(skill_line_id, SkillRank { rank, max_rank });
+    borrow_state_mut(state)?.crafting.skill_ranks.insert(
+        skill_line_id,
+        profession_data::skill_lines::LineRank {
+            current: rank,
+            maximum: max_rank,
+        },
+    );
     Ok(0)
 }
 

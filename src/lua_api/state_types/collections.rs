@@ -265,7 +265,7 @@ pub struct LfgQueueEntry {
     pub category_id: i32,
     pub entry_id: i32,
     pub hide_name: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     pub premade_launch_count: Option<usize>,
 }
 
@@ -834,7 +834,7 @@ pub struct MailMessage {
         serde(default, skip_serializing_if = "Option::is_none")
     )]
     pub buyer_invoice: Option<BuyerInvoice>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     #[cfg_attr(
         feature = "client-wowforever",
         serde(default, skip_serializing_if = "Option::is_none")
@@ -871,7 +871,7 @@ impl MailMessage {
             cod_amount: 0,
             items,
             buyer_invoice: None,
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             crafting_order: None,
             days_left: 30.0,
             was_read: false,
@@ -886,7 +886,7 @@ impl MailMessage {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone, Default)]
 #[cfg_attr(
     feature = "client-wowforever",

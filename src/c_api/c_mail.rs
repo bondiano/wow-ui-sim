@@ -2,7 +2,7 @@
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod account;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod crafting_order;
 
 use crate::c_api::bag_info::plan_bag_placement;
@@ -18,10 +18,10 @@ use rilua::{LuaResult, Val};
 use std::collections::BTreeSet;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "IsCommandPending", is_command_pending)?;
     }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crafting_order::register(state)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "IsCODEnabled", is_cod_enabled)?;
@@ -169,7 +169,7 @@ fn settle_claim_and_notify(state: &mut LuaState, claim: InboxClaim) -> LuaResult
     let transfer = match transfer {
         Ok(transfer) => transfer,
         Err(refusal) => {
-            if ACTIVE == ClientProfile::Retail
+            if ACTIVE.uses_retail_model()
                 && matches!(claim.part, InboxClaimPart::Attachment(_))
                 && matches!(refusal, InboxClaimRefusal::BagsFull { cod: false })
             {

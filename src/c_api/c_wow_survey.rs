@@ -22,7 +22,7 @@ use rilua::vm::state::LuaState;
 pub(crate) fn register_c_wow_survey_surface(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_WowSurvey")?;
     table_set_rust_fn_static(state, namespace, "OpenSurvey", open_survey)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(state, namespace, "TriggerSurveyServe", trigger_survey_serve)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::helpers::register_namespace_function_with_flags(
@@ -50,7 +50,7 @@ fn trigger_survey_serve(state: &mut LuaState) -> LuaResult<u32> {
     // no `SURVEY_DELIVERED` dispatch. UNKNOWN: nil-argument behavior (the
     // reader helper contract is UNKNOWN); this keeps the strict
     // required-integer read, which errors on nil, as a labeled guess.
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     let moment = <i32 as crate::lua_bridge::FromStack>::from_stack(state, 1)?;
     #[cfg(feature = "client-wowforever")]
     let moment = forever_delivery_moment(state)?;

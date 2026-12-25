@@ -44,7 +44,7 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     }
     #[cfg(feature = "client-wowforever")]
     shard_transfer::register(state, ns)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
     Ok(())
 }
@@ -70,7 +70,7 @@ fn register_query_surface(
 }
 
 // PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     use crate::lua_api::globals::real::gathering_loot::fishing::hook_bobber;
@@ -103,7 +103,7 @@ fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn resolve_interaction(
     sim: &crate::lua_api::SimState,
     token: &str,
@@ -140,7 +140,7 @@ fn register_confirmation(
         is_interacting_with_npc_of_type,
     )?;
     table_set_rust_fn_static(state, ns, "ConfirmationInteraction", confirm_interaction)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if ACTIVE.shares_retail_12_api() {
         let covenant = ensure_namespace(state, "C_CovenantPreview")?;
         table_set_rust_fn_static(state, covenant, "CloseFromUI", close_covenant_preview)?;
     }
@@ -231,7 +231,10 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
 fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
     let has_taxi_panel = matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::Wrath | ClientProfile::WowForever
+        ClientProfile::Retail
+            | ClientProfile::Wrath
+            | ClientProfile::Ptr
+            | ClientProfile::WowForever
     );
     if has_taxi_panel && interaction_type == TAXI_NODE_INTERACTION {
         return Some("TAXIMAP_CLOSED");

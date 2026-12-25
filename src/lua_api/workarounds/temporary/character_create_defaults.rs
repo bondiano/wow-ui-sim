@@ -281,7 +281,7 @@ end
 "#;
 
 // guessed; native evidence pending for remaining legacy profiles
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_NAME_VALIDATION_LUA: &str = r#"
 -- Guessed; retain the legacy name-only method outside the evidenced Retail route.
 if rawget(C_CharacterCreation, "IsCharacterNameValid") == nil then
@@ -311,7 +311,7 @@ end
 // definitions only for the remaining profiles. The customization
 // fallback stays unconditional here because the Rust publisher and
 // seen-choices wrapper install after this source on modelled profiles.
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const CHARACTER_CREATION_RACE_TAIL_LUA: &str = r#"
 function C_CharacterCreation.GetAvailableRaces()
     local out = {}
@@ -476,7 +476,7 @@ if type(CharacterCreateMixin) == "table" and type(CharacterCreateMixin.UpdateBac
 end
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_CLASS_RESTRICTIONS_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
     function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
@@ -490,7 +490,7 @@ if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_BLOCKED_RACES_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
     function C_CharacterCreation.GetBlockedRaces()
@@ -499,7 +499,7 @@ if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_CREATION_POLICY_LUA: &str = r#"
 if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
     function C_CharacterCreation.UseBeginnerMode()
@@ -528,7 +528,7 @@ if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_CREATION_BACKGROUND_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetCreateBackgroundModel") == nil then
     function C_CharacterCreation.GetCreateBackgroundModel()
@@ -537,7 +537,7 @@ if rawget(C_CharacterCreation, "GetCreateBackgroundModel") == nil then
 end
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 const LEGACY_TEMPLATE_CATALOG_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
     function C_CharacterCreation.GetNumCharacterTemplates()
@@ -546,7 +546,7 @@ if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
 end
 "#;
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const LEGACY_CREATION_SELECTION_LUA: &str = r#"
 if rawget(C_CharacterCreation, "ResetCharCustomize") == nil then
     C_CharacterCreation.ResetCharCustomize = clear_altered_form_when_race_has_no_model
@@ -582,10 +582,10 @@ function C_CharacterCreation.GetSelectedSex()
 end
 "#;
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(feature = "retail-12-1-5"))]
 fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(LEGACY_TEMPLATE_CATALOG_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
     Ok(())
 }
@@ -598,7 +598,7 @@ fn creation_namespace_source() -> String {
         // Retail Face, Hair and Markings rows. Host categories bypass this fallback.
         #[cfg(feature = "client-wowforever")]
         "categoryCamera = { Face = 100, Hair = 100, Details = 65, distance = 0 }\n",
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         LEGACY_NAME_VALIDATION_LUA,
         #[cfg(not(any(
             feature = "client-retail",
@@ -606,16 +606,16 @@ fn creation_namespace_source() -> String {
             feature = "client-ptr"
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         CHARACTER_CREATION_RACE_TAIL_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         LEGACY_CREATION_SELECTION_LUA,
-        #[cfg(not(feature = "client-retail"))]
+        #[cfg(not(feature = "retail-12-1-5"))]
         LEGACY_CLASS_RESTRICTIONS_LUA,
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         LEGACY_BLOCKED_RACES_LUA,
-        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         LEGACY_CREATION_POLICY_LUA,
     ]
     .concat()
@@ -624,7 +624,7 @@ fn creation_namespace_source() -> String {
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let source = creation_namespace_source();
     lua.exec(&source)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(
         r#"
         if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
@@ -632,7 +632,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         end
     "#,
     )?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     apply_legacy_catalog_defaults(lua)?;
     crate::c_api::c_character_creation_seen::install(lua)?;
     patch_preview_defaults(lua)?;
@@ -697,7 +697,7 @@ fn patch_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 pub(crate) fn patch(env: &WowLuaEnv) {
     // The broad fallback strings stay shared; ACTIVE selects their installation.
-    let source = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let source = if crate::client_profile::ACTIVE.uses_retail_model() {
         String::new()
     } else {
         [
@@ -721,7 +721,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     fn seeds_initial_character_create_state_and_buttons() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
@@ -925,7 +925,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(feature = "retail-12-1-5"))]
     fn background_overlay_fallback_sets_array_or_single_texture_alpha() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(

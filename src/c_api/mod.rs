@@ -4,15 +4,15 @@
 //! unsupported compatibility gaps stay isolated under `permanent_shims`.
 
 pub(crate) mod auction_commodity;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_behavioral_messaging;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_black_market;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub mod c_cinematic_list;
 pub(crate) mod c_class_color;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -20,17 +20,17 @@ pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_lore_text;
 pub(crate) mod c_mail;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
 pub(crate) mod c_reforge;
@@ -42,14 +42,14 @@ pub(crate) mod c_tooltip_info_artifact_power;
 pub(crate) mod c_tooltip_info_azerite_essence;
 pub(crate) mod c_tooltip_info_azerite_power;
 pub(crate) mod c_tooltip_info_bag_child;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_tooltip_info_battle_pet;
 pub(crate) mod c_tooltip_info_conduit;
 pub mod c_tooltip_info_currency;
 pub(crate) mod c_tooltip_info_enhanced_conduit;
 pub(crate) mod c_tooltip_info_equipment_set;
 pub mod c_tooltip_info_hyperlink;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_instance_lock;
 pub(crate) mod c_tooltip_info_inventory_by_id;
 pub(crate) mod c_tooltip_info_item_key;
@@ -58,21 +58,18 @@ pub(crate) mod c_tooltip_info_item_sources;
 pub(crate) mod c_tooltip_info_loot;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_tooltip_info_merchant_cost;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
 pub(crate) mod color_conversions;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 pub(crate) mod guild_charter;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
-#[cfg(any(
-    all(feature = "client-retail", feature = "retail-12-1-5"),
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod performance_bar;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;
 pub(crate) mod tooltip_azerite_catalog_data;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -84,7 +81,7 @@ pub(crate) mod c_tooltip_info_possession;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pvp_brawl;
 pub(crate) mod c_tooltip_info_round7;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub use c_tooltip_info_battle_pet::BattlePetTooltipSnapshot;
 pub use c_tooltip_info_round7::{
     ItemInteractionTooltipInput, ItemInteractionTooltipLine, SlottedKeystoneKeyFloor,
@@ -98,10 +95,10 @@ pub(crate) mod classic_bag_slots;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod covenant_display;
 pub mod credits;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod currency_list;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_auction;
@@ -118,7 +115,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
@@ -133,7 +130,7 @@ pub mod quest_reward_spells;
 pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
 pub(crate) mod reincarnation;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod scripted_animations;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod specialization_system;
@@ -191,7 +188,7 @@ pub(crate) mod c_action_bar_spell_slots;
 pub mod c_addon_profiler;
 pub mod c_addons;
 pub(crate) mod c_addons_local_table;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_adventure_journal;
 pub mod c_allied_races;
 pub mod c_ardenweald_gardening;
@@ -218,11 +215,11 @@ pub mod c_catalog_shop;
 pub mod c_catalog_shop_products;
 pub mod c_challenge_mode;
 pub mod c_character_creation;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_customizations;
 pub(crate) mod c_character_creation_naming;
 pub(crate) mod c_character_creation_seen;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_character_creation_submit;
 #[cfg(feature = "client-ptr")]
 pub mod c_character_creation_submit_ptr;
@@ -235,12 +232,12 @@ pub mod c_chat_bubbles;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_click_bindings_spell;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_client_scene;
 pub mod c_club;
 pub(crate) mod c_club_finder;
@@ -252,7 +249,7 @@ pub mod c_combat_text;
 pub(crate) mod c_commentator;
 pub(crate) mod c_console;
 pub mod c_content_tracking;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_contribution_collector;
 pub mod c_cooldown_viewer;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -279,7 +276,7 @@ pub mod c_dye_color;
 mod c_edit_mode;
 pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_timeline;
@@ -287,13 +284,13 @@ pub(crate) mod c_encounter_timeline;
 pub(crate) mod c_encounter_warnings;
 mod c_engraving;
 pub(crate) mod c_event_scheduler;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -304,11 +301,11 @@ pub(crate) mod c_garrison_damage_classes;
 mod c_garrison_follower_xp;
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) mod c_garrison_landing_page;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_talents;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod c_garrison_trade_skill;
 #[cfg(feature = "garrison-host-inputs")]
 pub mod c_garrison_trees;
@@ -319,7 +316,7 @@ pub mod c_input_interface_style;
 pub mod c_instance_encounter;
 pub(crate) mod c_instance_leaver;
 pub mod c_intl;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_islands_queue;
 pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -337,19 +334,20 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
 pub(crate) mod c_loot;
 pub mod c_loot_history;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_loot_journal;
 pub(crate) mod c_mac_options;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-wowforever"
+    feature = "client-wowforever",
+    classic_client_api
 ))]
 pub(crate) mod c_macro;
 pub mod c_major_factions;
@@ -378,12 +376,12 @@ pub(crate) mod c_nameplate_manager;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_obliterum;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
 pub(crate) mod c_perks_categories;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
 pub mod c_pet_battles;
 #[cfg(modern_retail_api)]
@@ -398,11 +396,11 @@ pub mod c_ping_secure;
 pub mod c_player_choice;
 pub(crate) mod c_player_info_guid;
 pub(crate) mod c_player_info_name_policy;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
 mod c_player_inventory_visibility;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_player_mentorship;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod c_prey;
@@ -410,7 +408,7 @@ pub mod c_prey;
 pub(crate) mod c_prof_specs_get_children_for_path;
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) mod c_prof_specs_path_queries;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod c_prof_specs_presentation;
 pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
@@ -423,7 +421,7 @@ pub mod c_quest_info_system;
 pub mod c_quest_log;
 pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_quest_session;
 pub(crate) mod c_scrapping_machine;
 pub mod c_shared_character_services;
@@ -431,12 +429,12 @@ pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_swing_timer;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
 pub(crate) mod chat_channel_observations;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -444,7 +442,7 @@ pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
 pub mod container_purchase;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;
@@ -454,12 +452,12 @@ pub mod external_event_url;
 mod forever_outfits;
 pub mod forever_startup;
 pub mod generic_widget_display;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
 pub(crate) mod lfg_dungeon_catalog;
@@ -478,7 +476,7 @@ pub mod profession_spec_inputs;
 ))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
@@ -508,13 +506,13 @@ pub mod c_recent_allies;
 pub mod c_report_system;
 pub mod c_reputation;
 pub(crate) mod c_roleset;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_scenario_bonus;
 pub mod c_scenario_info;
 pub mod c_secrets;
 pub mod c_settings_util;
 pub mod c_social;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_social_queue;
 pub(crate) mod c_social_restrictions;
 pub(crate) mod c_social_ui;
@@ -528,7 +526,7 @@ pub mod c_spell_book;
 pub mod c_spell_classification;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_spell_counts;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_spell_deadly_debuff;
 pub mod c_spell_diminish;
 pub mod c_stable_info;
@@ -546,7 +544,7 @@ pub(crate) mod c_tooltip_info_aura_instance;
 pub(crate) mod c_tooltip_info_indexed_aura;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_tooltip_info_item_context;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_tooltip_info_pvp_talent;
 pub(crate) mod c_tooltip_info_socketed_relic;
 #[cfg(feature = "retail-12-0-5")]
@@ -588,7 +586,7 @@ pub mod store_glue_model;
 pub mod store_guid;
 pub mod store_vas_model;
 pub(crate) mod target_spell;
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod trait_currency_reset;
 // The pinned TransmogItemsDocumentation.lua declares this model on Mists, Era,
 // Anniversary and Forever, in addition to the Retail API epochs.
@@ -616,7 +614,7 @@ mod c_voice_chat_volume;
 pub mod chat_expressions;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod class_talent_commands;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
 mod club_changes;
@@ -633,7 +631,7 @@ pub(crate) mod crafting_input;
 pub(crate) mod crafting_plan;
 pub mod crafting_reagents;
 pub(crate) mod crafting_tables;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use crafting_tables::trade_skill_submissions::{CraftTarget, RespecDecision};
 pub(crate) mod cvar_combat_policy;
 pub(crate) mod encoding_util;
@@ -665,7 +663,7 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_end_of_match_ui;
 #[cfg(feature = "client-wowforever")]
 pub mod c_live_event;
@@ -673,7 +671,7 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(
@@ -715,7 +713,7 @@ pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
 pub mod c_weekly_rewards;
 pub mod c_widget;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_wow_survey;
 pub mod c_wow_token_public;
 pub mod c_wow_token_ui;
@@ -738,7 +736,7 @@ pub mod item_upgrade_eligibility;
 pub(crate) mod item_upgrade_preview;
 pub(crate) mod luaobject;
 #[cfg(any(
-    feature = "client-retail",
+    feature = "retail-12-1-5",
     feature = "client-wowforever",
     feature = "client-wrath"
 ))]
@@ -757,9 +755,9 @@ pub use c_ping_secure::PingCooldownInterval;
 mod c_ping_texture_kits;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use c_ping_texture_kits::PingTextureKits;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use c_ping_texture_kits::register_admin as register_ping_defaults_admin;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use c_ping_texture_kits::{PingDefaultOption, PingDefaultOptions};
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod c_cvar_readiness;
@@ -828,7 +826,7 @@ pub use tooltip_item_context::ItemTooltipContext;
 pub mod weapon_enchants;
 pub mod world_loot_object;
 
-#[cfg(ptr_forever_api)]
+#[cfg(modern_retail_api)]
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
 #[cfg(feature = "client-wowforever")]
@@ -853,10 +851,10 @@ mod secure_publication;
 mod secure_publication_data;
 #[cfg(any(feature = "client-retail", feature = "retail-12-0-5"))]
 pub(crate) use helpers::read_untainted_signed32_argument;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
 pub(crate) use helpers::{parse_numeric_string, read_untainted_signed32};
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 pub(crate) use helpers::{
     read_untainted_string_argument, read_untainted_truthy_argument, read_untainted_value,
 };
@@ -920,11 +918,11 @@ pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResu
 }
 
 fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_observation_query_tables(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_lore_text::register(state)?;
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
@@ -959,7 +957,7 @@ fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     c_friend_list::register_legacy_mode(state)?;
     c_player_mentorship::register(state)?;
@@ -972,7 +970,7 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     guild_achievements::register(state)?;
     #[cfg(any(
         feature = "client-retail",
@@ -983,7 +981,7 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
     c_calendar::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_behavioral_messaging::register(state)?;
     register_profile_world_tables(state)?;
     if supports_super_tracking() {
@@ -994,11 +992,7 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         c_timerunning_ui::register(state)?;
     }
     if matches!(
@@ -1013,12 +1007,12 @@ fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]
     {
@@ -1057,7 +1051,7 @@ fn register_specialization_and_model_tables(state: &mut LuaState) -> LuaResult<(
 fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_glue::register_c_glue(state)?;
     c_login::register_c_login(state)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(feature = "retail-12-1-5")]
     c_cinematic_list::register(state)?;
     video_capabilities::register(state)?;
     video_window::register(state)?;
@@ -1066,12 +1060,12 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_district_utils::register_ptr_game_surface(state)?;
     c_character_creation_naming::register(state)?;
     c_character_creation_trial_boost::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_character_creation::register_creation_restrictions(state)?;
     c_ui::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_client_scene::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_quest_session::register(state)?;
     c_instance_leaver::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
@@ -1091,7 +1085,7 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
     c_ping_cooldown::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     c_ping_texture_kits::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_ping_texture_kits::register_default_options(state)?;
     c_wowtoken_secure::register_c_wowtoken_secure(state)?;
     c_wow_token_public::register_c_wow_token_public(state)?;
@@ -1117,14 +1111,14 @@ pub mod pet_battle_runtime_model;
 ))]
 pub(crate) mod pet_battle_queue;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "retail-12-1-5")]
 mod pet_battle_effects;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pet_battle_runtime;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_runtime_queries;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_type_chart;
 
 pub(crate) mod lfg_proposal_catalog;

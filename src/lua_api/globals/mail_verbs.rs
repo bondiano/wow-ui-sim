@@ -1,5 +1,5 @@
 //! Mail verbs that mutate `SimState.player.inbox` and dispatch
-//! `MAIL_INBOX_UPDATE` / `MAIL_SEND_SUCCESS` / `MAIL_CLOSED` events.
+//! `MAIL_INBOX_UPDATE` / `MAIL_SEND_SUCCESS` events.
 //!
 //! Migrates 4 entries off `GLOBAL_NIL_STUBS`:
 //!
@@ -14,8 +14,8 @@
 //! - `ForwardMail(index, recipient, [subject])` — removes the inbox
 //!   entry and re-enqueues a copy in the inbox with a new sender
 //!   (the forwarder) and the supplied subject. Fires `MAIL_INBOX_UPDATE`.
-//! - `CloseInbox()` — fires `MAIL_CLOSED`. No state change; the inbox
-//!   list persists.
+//! - `CloseMail()` — ends an open mailbox interaction. The inbox list
+//!   persists.
 //!
 //! Registered from `register_tail_globals` after `missing_surface` so the
 //! Rust impls overwrite any pre-existing stub_nil entries.
@@ -24,7 +24,7 @@ use crate::c_api::c_mail::request_claim;
 use crate::c_api::c_player_interaction_manager::{MAIL_INFO_INTERACTION, clear_interaction_type};
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::item_equip::{
-    dispatch_lock_transition, ensure_cursor_identity, find_identity_slot, set_lock_reason,
+    dispatch_lock_transition, ensure_identity, find_identity_slot, set_lock_reason,
 };
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
@@ -36,6 +36,7 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{
     CursorInfo, CursorItemOrigin, InboxClaimPart, MailAttachment, MailDraftAttachment, MailMessage,
+    PlayerState,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -79,14 +80,18 @@ fn inbox_index(index: i32) -> Option<usize> {
         .and_then(|value| usize::try_from(value).ok())
 }
 
-// Existing simulator postage quote; live server postage policy is unknown.
-const MAIL_POSTAGE: i64 = 30;
+/// Postage per attachment, and of a letter without attachments. VERIFIED for Mists and Retail
+/// (clean room request 109).
+const MAIL_POSTAGE: u64 = 30;
+/// `SetSendMailMoney` refuses this amount without an event. VERIFIED for Mists;
+/// INFERRED for the others, and for the exact Retail limit.
+const SEND_MAIL_MONEY_LIMIT: u64 = if ACTIVE.shares_retail_12_api() {
+    100_000_000_000
+} else {
+    10_000_000_000
+};
 // Simulator lock reason, separate from equip, item interaction and script locks.
 pub(crate) const MAIL_SELECTION_LOCK: u32 = 1 << 3;
-
-fn retail_draft_uses_selection_locks() -> bool {
-    crate::client_profile::ACTIVE.uses_retail_model()
-}
 
 /// `SendMail(recipient, subject, body)` — delivers a copy to the player's
 /// inbox (single-account sim), attaches pending `send_mail_*` items / money,
@@ -102,10 +107,13 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return crate::c_api::c_mail::account::request_send(state, &recipient, subject, body);
     }
 
-    let bags = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
-    let Some(bags) = bags else {
-        push_event(state, "MAIL_FAILED")?;
-        return Ok(0);
+    let receipt = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
+    let bags = match receipt {
+        Ok(bags) => bags,
+        Err(refusal) => {
+            publish_send_refusal(state, refusal)?;
+            return Ok(0);
+        }
     };
     for bag in bags {
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
@@ -116,25 +124,67 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+enum SendRefusal {
+    InvalidCod,
+    Unaffordable,
+}
+
+/// The client does not test the price in `SendMail` (VERIFIED for Mists and Retail). INFERRED: the
+/// server refuses the letter.
+fn publish_send_refusal(state: &mut LuaState, refusal: SendRefusal) -> LuaResult<()> {
+    match refusal {
+        SendRefusal::InvalidCod => publish_mail_failed(state, None),
+        SendRefusal::Unaffordable => publish_server_refusal(state, None, "ERR_NOT_ENOUGH_MONEY"),
+    }
+}
+
+/// VERIFIED order: Retail, Forever and PTR send `MAIL_FAILED` before the error, and Mists sends
+/// it after the error. The error of the other clients is UNKNOWN, so they send none.
+fn publish_server_refusal(
+    state: &mut LuaState,
+    item_id: Option<u32>,
+    error: &str,
+) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Mists {
+        publish_error(state, error)?;
+    }
+    publish_mail_failed(state, item_id)?;
+    if ACTIVE.shares_retail_12_api() {
+        publish_error(state, error)?;
+    }
+    Ok(())
+}
+
+/// Only the server's mail result sends this event (VERIFIED for Retail, Forever, PTR and Mists).
+/// `MailInfoDocumentation.lua` declares an optional item ID, and the vendor Open All
+/// skips that item from then on. The Wrath handler reads no argument.
+fn publish_mail_failed(state: &mut LuaState, item_id: Option<u32>) -> LuaResult<()> {
+    let item_id = [item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id)))];
+    let payload: &[Val] = if ACTIVE == ClientProfile::Wrath {
+        &[]
+    } else {
+        &item_id
+    };
+    super::state_backed_queries::dispatch_event_now(state, "MAIL_FAILED", payload)
+}
+
 fn settle_outgoing_mail(
     sim: &mut SimState,
     recipient: String,
     subject: String,
     body: String,
-) -> Option<BTreeSet<i32>> {
+) -> Result<BTreeSet<i32>, SendRefusal> {
     let player = &sim.player;
     #[cfg(feature = "client-wowforever")]
     if player.send_mail_cod > 0 && !player.mail_cod_enabled {
-        return None;
+        return Err(SendRefusal::InvalidCod);
     }
     if player.send_mail_money > 0 && player.send_mail_cod > 0 {
-        return None;
+        return Err(SendRefusal::InvalidCod);
     }
-    let debit = i64::try_from(player.send_mail_money)
-        .ok()?
-        .checked_add(MAIL_POSTAGE)?;
+    let debit = send_mail_price(player);
     if player.money < debit {
-        return None;
+        return Err(SendRefusal::Unaffordable);
     }
     let (items, bags) = take_outgoing_attachments(sim);
     let player = &mut sim.player;
@@ -143,7 +193,7 @@ fn settle_outgoing_mail(
     let mut mail = MailMessage::new(recipient, subject, body, money, items);
     mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
     player.deliver_inbox_mail(mail);
-    Some(bags)
+    Ok(bags)
 }
 
 fn take_outgoing_attachments(sim: &mut SimState) -> (Vec<MailAttachment>, BTreeSet<i32>) {
@@ -153,9 +203,6 @@ fn take_outgoing_attachments(sim: &mut SimState) -> (Vec<MailAttachment>, BTreeS
         .into_iter()
         .flatten()
         .filter_map(|draft| {
-            if !retail_draft_uses_selection_locks() {
-                return Some(draft.projection());
-            }
             let (bag, item) = take_selected_item(sim, draft)?;
             bags.insert(bag);
             Some(item.projection())
@@ -236,24 +283,6 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `CloseInbox()` — fire `MAIL_CLOSED`. The inbox itself is not cleared.
-fn close_inbox(state: &mut LuaState) -> LuaResult<u32> {
-    cancel_opening_all_mail(state)?;
-    push_event(state, "MAIL_CLOSED")?;
-    Ok(0)
-}
-
-fn cancel_opening_all_mail(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return Ok(());
-    }
-    let opening = std::mem::take(&mut borrow_state_mut(state)?.player.opening_all_mail);
-    if opening {
-        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
-    }
-    Ok(())
-}
-
 fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
     push_event(state, "MAIL_INBOX_UPDATE")?;
     Ok(0)
@@ -329,6 +358,38 @@ fn request_payload(state: &mut LuaState, part: InboxClaimPart) -> LuaResult<u32>
     request_claim(state, mail_index, part)
 }
 
+/// The client refuses this claim itself, so it sends no `MAIL_FAILED`. VERIFIED for Mists, and
+/// for the Retail `AutoLootMailItem`. INFERRED for the Retail `TakeInboxItem`, Forever and PTR:
+/// there the server can also refuse a COD claim with `MAIL_FAILED`. UNKNOWN for the others.
+pub(crate) fn publish_unaffordable_claim(state: &mut LuaState) -> LuaResult<()> {
+    match ACTIVE {
+        ClientProfile::Retail
+        | ClientProfile::Ptr
+        | ClientProfile::WowForever
+        | ClientProfile::Mists => publish_error(state, "ERR_NOT_ENOUGH_MONEY"),
+        ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => Ok(()),
+    }
+}
+
+/// The server refuses this claim: VERIFIED for `TakeInboxItem`, INFERRED for `AutoLootMailItem`.
+/// INFERRED: the argument is the item ID, and Era and Anniversary send `MAIL_FAILED`. Wrath has
+/// no Open All and no documented payload/// The client refuses this claim itself, so it sends nothing.
+pub(crate) fn publish_full_bag_refusal(state: &mut LuaState, item_id: u32) -> LuaResult<()> {
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(());
+    }
+    publish_server_refusal(state, Some(item_id), "ERR_INV_FULL")
+}
+
+// INFERRED R88h243: use the shipped error number and text for this refusal.
+fn publish_error(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
+    super::state_backed_queries::dispatch_named_game_error(
+        state,
+        &format!("LE_GAME_{text_global}"),
+        text_global,
+    )
+}
+
 fn delete_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     delete_mail(state)
 }
@@ -337,20 +398,108 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     delete_mail(state)
 }
 
+/// `CloseMail()` does nothing without an open mailbox. VERIFIED for Retail, Forever, PTR and
+/// Mists; INFERRED for Wrath, Era and Anniversary.
+/// INFERRED: the vendor `OnHide` calls `CloseMail` from the close event and gets no second event.
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
-    if ACTIVE == ClientProfile::WowForever {
-        cancel_forever_draft(state)?;
-        cancel_opening_all_mail(state)?;
-        clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
-        return Ok(0);
-    }
-    if retail_draft_uses_selection_locks() {
-        clear_send_mail(state)?;
-    }
-    close_inbox(state)
+    clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
+    Ok(0)
 }
 
-// INFERRED (R88h248): return the legacy escrow on close, not on an Inbox tab switch.
+/// Release the draft and stop Open All. Each close of the mailbox does this before its event.
+/// VERIFIED for Retail and Mists (clean room 121): `SECURE_TRANSFER_CANCEL` comes first. INFERRED
+/// for the others; the 12340 client has no secure transfer.
+pub(crate) fn cancel_mail_work(state: &mut LuaState) -> LuaResult<()> {
+    if ACTIVE != ClientProfile::Wrath {
+        push_event(state, "SECURE_TRANSFER_CANCEL")?;
+    }
+    release_letter(state)?;
+    if ACTIVE == ClientProfile::WowForever {
+        cancel_forever_open_all(state)?;
+    }
+    Ok(())
+}
+
+fn cancel_forever_open_all(state: &mut LuaState) -> LuaResult<()> {
+    let was_opening = std::mem::take(&mut borrow_state_mut(state)?.player.opening_all_mail);
+    if was_opening {
+        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
+    }
+    Ok(())
+}
+
+/// `SetSendMailMoney(amount)`: whether the letter now holds the amount. The refusal is VERIFIED
+/// for Mists and Retail (clean room request 109). The event and the true result of a success are
+/// VERIFIED for Mists and INFERRED for the others: the Wrath `StaticPopup.lua:839` sends the
+/// letter only after a true result.
+fn set_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
+    let amount = match stack_val(state, 1) {
+        Val::Num(amount) => amount.max(0.0) as i64,
+        _ => 0,
+    };
+    if amount > borrow_state(state)?.player.money {
+        publish_error(state, "ERR_NOT_ENOUGH_MONEY")?;
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let amount = amount.unsigned_abs();
+    let accepted = amount < SEND_MAIL_MONEY_LIMIT;
+    if accepted {
+        borrow_state_mut(state)?.player.send_mail_money = amount;
+        super::state_backed_queries::dispatch_event_now(state, "SEND_MAIL_MONEY_CHANGED", &[])?;
+    }
+    state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+fn get_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
+    let money = borrow_state(state)?.player.send_mail_money as f64;
+    state.push(Val::Num(money));
+    Ok(1)
+}
+
+fn set_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
+    let cod = stack_i32(state, 1).unwrap_or(0).max(0) as u64;
+    borrow_state_mut(state)?.player.send_mail_cod = cod;
+    Ok(0)
+}
+
+fn get_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
+    let cod = borrow_state(state)?.player.send_mail_cod as f64;
+    state.push(Val::Num(cod));
+    Ok(1)
+}
+
+/// The attached money and the postage.
+pub(crate) fn send_mail_price(player: &PlayerState) -> i64 {
+    let attachments = player.send_mail_items.iter().flatten().count() as u64;
+    let price = player
+        .send_mail_money
+        .saturating_add(MAIL_POSTAGE * attachments.max(1));
+    i64::try_from(price).unwrap_or(i64::MAX)
+}
+
+fn get_send_mail_price(state: &mut LuaState) -> LuaResult<u32> {
+    let price = send_mail_price(&borrow_state(state)?.player);
+    state.push(Val::Num(price as f64));
+    Ok(1)
+}
+
+/// `ClearSendMail()`. VERIFIED for Retail and Mists (clean room 121), INFERRED for the others:
+/// the three events also follow for an empty letter. A mailbox close does not send them.
+fn clear_send_mail(state: &mut LuaState) -> LuaResult<u32> {
+    release_letter(state)?;
+    for event in [
+        "SEND_MAIL_MONEY_CHANGED",
+        "SEND_MAIL_COD_CHANGED",
+        "MAIL_SEND_SUCCESS",
+    ] {
+        push_event(state, event)?;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
 fn cancel_forever_draft(state: &mut LuaState) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
@@ -397,52 +546,24 @@ fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {
     bags
 }
 
-fn set_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = stack_i32(state, 1).unwrap_or(0).max(0) as u64;
-    borrow_state_mut(state)?.player.send_mail_money = money;
-    Ok(0)
-}
-
-fn get_send_mail_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = borrow_state(state)?.player.send_mail_money as f64;
-    state.push(Val::Num(money));
-    Ok(1)
-}
-
-fn set_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
-    let cod = stack_i32(state, 1).unwrap_or(0).max(0) as u64;
-    borrow_state_mut(state)?.player.send_mail_cod = cod;
-    Ok(0)
-}
-
-fn get_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
-    let cod = borrow_state(state)?.player.send_mail_cod as f64;
-    state.push(Val::Num(cod));
-    Ok(1)
-}
-
-fn get_send_mail_price(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(MAIL_POSTAGE as f64));
-    Ok(1)
-}
-
-fn clear_send_mail(state: &mut LuaState) -> LuaResult<u32> {
+fn release_letter(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.mail_account.is_some() {
+        return cancel_forever_draft(state);
+    }
     let unlocks = clear_outgoing_selection(&mut *borrow_state_mut(state)?);
     for slot in unlocks {
         dispatch_lock_transition(state, slot, false)?;
     }
-    Ok(0)
+    Ok(())
 }
 
-// VERIFIED (R88h201, Retail 70688): closing releases each selected item's
-// lock by identity and clears the outgoing slots. A tab switch does neither.
+// VERIFIED (R88h201, Retail 70688), INFERRED on the other clients: closing releases each
+// selected item's lock by identity and clears the outgoing slots. A tab switch does neither.
 fn clear_outgoing_selection(sim: &mut SimState) -> Vec<ItemSlot> {
     sim.player.send_mail_money = 0;
     sim.player.send_mail_cod = 0;
     let drafts = std::mem::take(&mut sim.player.send_mail_items);
-    if !retail_draft_uses_selection_locks() {
-        return Vec::new();
-    }
     drafts
         .iter()
         .flatten()
@@ -471,16 +592,159 @@ fn can_complain_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `ClickSendMailItemButton(index, clearItem)`. VERIFIED for Retail and Mists (clean room 122),
+/// INFERRED for the others: `clearItem` clears the slot and leaves the cursor alone. Without it,
+/// an empty cursor picks the attachment up.
 fn click_send_mail_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(inbox_index);
-    let remove = matches!(stack_val(state, 2), Val::Bool(true));
-    if retail_draft_uses_selection_locks() {
-        return click_retail_attachment(state, slot, remove);
+    // A persisted account stores the attachment outside the bags until send or cancellation.
+    #[cfg(feature = "client-wowforever")]
+    if borrow_state(state)?.mail_account.is_some() {
+        let remove = matches!(stack_val(state, 2), Val::Bool(true));
+        return click_account_attachment(state, slot, remove);
     }
-    click_legacy_attachment(state, slot, remove)
+    if matches!(stack_val(state, 2), Val::Bool(true)) {
+        remove_attachment(state, slot)?;
+    } else if borrow_state(state)?.cursor_item.is_none() {
+        pickup_attachment(state, slot)?;
+    } else {
+        attach_cursor_item(state, slot)?;
+    }
+    Ok(0)
 }
 
-fn click_legacy_attachment(
+/// The item stays in its bag slot, so this needs no free slot.
+fn remove_attachment(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()> {
+    let released = {
+        let mut sim = borrow_state_mut(state)?;
+        let draft = slot
+            .and_then(|slot| sim.player.send_mail_items.get_mut(slot))
+            .and_then(Option::take);
+        let Some(draft) = draft else {
+            return Ok(());
+        };
+        unlock_attachment(&mut sim, &draft)
+    };
+    if let Some((location, true)) = released {
+        dispatch_lock_transition(state, location, false)?;
+    }
+    push_event(state, "MAIL_SEND_INFO_UPDATE")
+}
+
+/// The native item stays locked, so no unlock event comes. INFERRED: here the item leaves its
+/// slot, as in each simulator pickup, so its bag changes too.
+fn pickup_attachment(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()> {
+    let picked = {
+        let mut sim = borrow_state_mut(state)?;
+        let draft = slot
+            .and_then(|slot| sim.player.send_mail_items.get_mut(slot))
+            .and_then(Option::take);
+        draft.and_then(|draft| take_selected_item(&mut sim, draft))
+    };
+    let Some((bag, draft)) = picked else {
+        return Ok(());
+    };
+    super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
+    super::real::cursor_model::legacy_changed(state);
+    crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    push_event(state, "MAIL_SEND_INFO_UPDATE")
+}
+
+fn attach_cursor_item(state: &mut LuaState, slot: Option<usize>) -> LuaResult<()> {
+    let (selected, displaced) = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(slot) = draft_slot(&sim, slot) else {
+            return Ok(());
+        };
+        let Some((draft, location)) = reserve_cursor_item(&mut sim) else {
+            return Ok(());
+        };
+        let old = sim.player.send_mail_items[slot].replace(draft);
+        (
+            location,
+            old.and_then(|draft| take_selected_item(&mut sim, draft)),
+        )
+    };
+    publish_attachment_change(state, selected, displaced)
+}
+
+/// The given slot, or the first free one.
+fn draft_slot(sim: &SimState, index: Option<usize>) -> Option<usize> {
+    let drafts = &sim.player.send_mail_items;
+    index
+        .or_else(|| drafts.iter().position(Option::is_none))
+        .filter(|slot| *slot < drafts.len())
+}
+
+// The simulator cursor lifts an item out of its bag. Attaching puts it back into that slot under
+// the same identity and locks it, so a cancel needs no free slot.
+// INFERRED (clean room 122): the letter ignores a split amount and takes the whole source stack.
+fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemSlot)> {
+    let Some(CursorInfo::Item {
+        origin: origin @ CursorItemOrigin::Bag { bag, slot },
+        ..
+    }) = sim.cursor_item.as_ref()
+    else {
+        return None;
+    };
+    let (origin, bag, slot) = (*origin, *bag, *slot);
+    if !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot) {
+        return None;
+    }
+    let held = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
+    let location = ItemSlot::Bag(bag, slot);
+    let stack = match sim.bag_items.get(&(bag, slot)) {
+        Some(rest) => super::trade_verbs::rejoin_split_stack(sim, rest, &held)?,
+        None => {
+            crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
+            held
+        }
+    };
+    sim.bag_items.insert((bag, slot), stack);
+    let id = ensure_identity(sim, location)?;
+    set_lock_reason(sim, location, id, MAIL_SELECTION_LOCK, true);
+    let item = sim.bag_items.get(&(bag, slot))?.clone();
+    let quality = sim
+        .item_info(item.item_id)
+        .map_or(1, |item| i32::from(item.quality));
+    Some((
+        MailDraftAttachment {
+            item,
+            origin,
+            quality,
+        },
+        location,
+    ))
+}
+
+/// VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: an attach to an empty
+/// slot sends `MAIL_SEND_INFO_UPDATE` before and after the cursor clear. UNKNOWN: when
+/// `MAIL_LOCK_SEND_ITEMS` precedes the first one, and the events of a replacement.
+fn publish_attachment_change(
+    state: &mut LuaState,
+    selected: ItemSlot,
+    displaced: Option<(i32, MailDraftAttachment)>,
+) -> LuaResult<()> {
+    let mut bags = BTreeSet::new();
+    if let Some((bag, draft)) = displaced {
+        super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
+        bags.insert(bag);
+    } else {
+        push_event(state, "MAIL_SEND_INFO_UPDATE")?;
+        super::inventory_verbs::cancel_cursor_payload(state)?;
+    }
+    if let ItemSlot::Bag(bag, _) = selected {
+        dispatch_lock_transition(state, selected, true)?;
+        bags.insert(bag);
+    }
+    for bag in bags {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    push_event(state, "MAIL_SEND_INFO_UPDATE")
+}
+
+#[cfg(feature = "client-wowforever")]
+fn click_account_attachment(
     state: &mut LuaState,
     slot: Option<usize>,
     remove: bool,
@@ -509,104 +773,7 @@ fn click_legacy_attachment(
     Ok(0)
 }
 
-fn click_retail_attachment(
-    state: &mut LuaState,
-    slot: Option<usize>,
-    remove: bool,
-) -> LuaResult<u32> {
-    let (selected, displaced) = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(slot) = draft_slot(&sim, slot, remove) else {
-            return Ok(0);
-        };
-        let (incoming, selected) = if remove {
-            if sim.cursor_item.is_some() {
-                return Ok(0);
-            }
-            (None, None)
-        } else {
-            let Some((draft, location)) = reserve_cursor_item(&mut sim) else {
-                return Ok(0);
-            };
-            (Some(draft), Some(location))
-        };
-        let old = std::mem::replace(&mut sim.player.send_mail_items[slot], incoming);
-        (
-            selected,
-            old.and_then(|draft| take_selected_item(&mut sim, draft)),
-        )
-    };
-    publish_retail_attachment_change(state, selected, displaced)?;
-    Ok(0)
-}
-
-fn draft_slot(sim: &SimState, index: Option<usize>, remove: bool) -> Option<usize> {
-    let drafts = &sim.player.send_mail_items;
-    let slot = index.or_else(|| {
-        (!remove)
-            .then(|| drafts.iter().position(Option::is_none))
-            .flatten()
-    })?;
-    let draft = drafts.get(slot)?;
-    (!remove || draft.is_some()).then_some(slot)
-}
-
-// The simulator cursor lifts an item out of its bag. Attaching reserves that
-// source slot under the same identity before clearing the cursor. Cancel never
-// needs to place an item into a bag, even when the rest of the bags are full.
-fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemSlot)> {
-    let Some(CursorInfo::Item {
-        origin: origin @ CursorItemOrigin::Bag { bag, slot },
-        ..
-    }) = sim.cursor_item.as_ref()
-    else {
-        return None;
-    };
-    let (origin, bag, slot) = (*origin, *bag, *slot);
-    if sim.bag_items.contains_key(&(bag, slot))
-        || !(1..=sim.inventory().bag_num_slots(bag)).contains(&slot)
-    {
-        return None;
-    }
-    let id = ensure_cursor_identity(sim)?;
-    let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
-    let quality = crate::items::get_item(item.item_id).map_or(1, |item| i32::from(item.quality));
-    let location = ItemSlot::Bag(bag, slot);
-    crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
-    sim.bag_items.insert((bag, slot), item.clone());
-    set_lock_reason(sim, location, id, MAIL_SELECTION_LOCK, true);
-    Some((
-        MailDraftAttachment {
-            item,
-            origin,
-            quality,
-        },
-        location,
-    ))
-}
-
-fn publish_retail_attachment_change(
-    state: &mut LuaState,
-    selected: Option<ItemSlot>,
-    displaced: Option<(i32, MailDraftAttachment)>,
-) -> LuaResult<()> {
-    let mut bags = BTreeSet::new();
-    if let Some((bag, draft)) = displaced {
-        super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
-        bags.insert(bag);
-    } else {
-        super::real::cursor_model::clear(state)?;
-    }
-    if let Some(slot @ ItemSlot::Bag(bag, _)) = selected {
-        dispatch_lock_transition(state, slot, true)?;
-        bags.insert(bag);
-    }
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
-    push_event(state, "MAIL_SEND_INFO_UPDATE")
-}
-
+#[cfg(feature = "client-wowforever")]
 fn cursor_source_bag(sim: &SimState) -> Option<i32> {
     match sim.cursor_item.as_ref() {
         Some(CursorInfo::Item {
@@ -617,6 +784,7 @@ fn cursor_source_bag(sim: &SimState) -> Option<i32> {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
 fn remove_send_mail_item(
     sim: &mut SimState,
     slot: Option<usize>,
@@ -630,6 +798,7 @@ fn remove_send_mail_item(
     (displaced.is_some(), displaced)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn attach_cursor_item_to_send_mail(
     sim: &mut SimState,
     slot: Option<usize>,
@@ -641,7 +810,8 @@ fn attach_cursor_item_to_send_mail(
         return (false, None);
     };
     let draft = MailDraftAttachment {
-        quality: crate::items::get_item(item.item_id)
+        quality: sim
+            .item_info(item.item_id)
             .map(|item| item.quality as i32)
             .unwrap_or(1),
         origin: *origin,
@@ -667,7 +837,6 @@ fn register_inbox_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SendMail", send_mail)?;
     LuaApiMut::register_function(lua, "DeleteMail", delete_mail)?;
     LuaApiMut::register_function(lua, "ForwardMail", forward_mail)?;
-    LuaApiMut::register_function(lua, "CloseInbox", close_inbox)?;
     LuaApiMut::register_function(lua, "CheckInbox", check_inbox)?;
     LuaApiMut::register_function(lua, "TakeInboxItem", take_inbox_item)?;
     // VERIFIED R88h214: Retail publishes the same legacy reader verb as Forever.

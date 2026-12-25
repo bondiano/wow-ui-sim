@@ -2,7 +2,7 @@
 use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::missing_surface::professions::fishing_is_learned;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BagItem, LootSlot};
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, runtime_error, vm::state::LuaState};
@@ -26,7 +26,10 @@ pub(super) fn queue_bite(state: &mut LuaState) -> LuaResult<u32> {
     let delay = f64::from_stack(state, 1)?;
     let item_id = u32::from_stack(state, 2)?;
     let stack_count = i32::from_stack(state, 3)?;
-    if !(0.0..DURATION).contains(&delay) || stack_count < 1 || item_link_for_id(item_id).is_none() {
+    if !(0.0..DURATION).contains(&delay)
+        || stack_count < 1
+        || item_link_for_id(&*borrow_state(state)?, item_id).is_none()
+    {
         return Err(runtime_error(
             "expected a bite before channel end, known item and positive quantity",
         ));

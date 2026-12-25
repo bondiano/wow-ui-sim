@@ -81,6 +81,58 @@ fn deliveries_and_claims_survive_relogin_without_charging_twice() {
 }
 
 #[test]
+fn persisted_send_charges_the_quote_and_drops_session_item_ids() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let recipient = login(root, "Tailor");
+    recipient.exec("A_Admin.ClearInbox()").unwrap();
+    recipient.state().borrow().save_mail_account().unwrap();
+    drop(recipient);
+    let sender = login(root, "Supplier");
+    sender
+        .exec(
+            r#"
+        A_Admin.ClearBags()
+        A_Admin.SetMoney(90)
+        A_Admin.AddBagItem(0, 1, 2589, 2)
+        A_Admin.AddBagItem(0, 2, 159, 1)
+    "#,
+        )
+        .unwrap();
+    sender
+        .state()
+        .borrow_mut()
+        .bag_items
+        .get_mut(&(0, 1))
+        .unwrap()
+        .owned_identity = Some(42);
+    sender
+        .exec(
+            r#"
+        for slot = 1, 2 do
+            C_Container.PickupContainerItem(0, slot)
+            ClickSendMailItemButton(slot)
+        end
+        assert(GetSendMailPrice() == 60)
+        SendMail('Tailor', 'Materials', '')
+        A_Admin.AdvanceTime(0)
+        assert(GetMoney() == 30)
+    "#,
+        )
+        .unwrap();
+    drop(sender);
+    let recipient = login(root, "Tailor");
+    let sim = recipient.state().borrow();
+    let items = &sim.player.inbox[0].items;
+    assert_eq!(items.len(), 2);
+    let cloth = items[0].owned_item.as_ref().unwrap();
+    assert_eq!(
+        (cloth.item_id, cloth.stack_count, cloth.owned_identity),
+        (2589, 2, None)
+    );
+}
+
+#[test]
 fn legacy_draft_preserves_attachment_link_across_relogin() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

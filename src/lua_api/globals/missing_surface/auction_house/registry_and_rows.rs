@@ -357,7 +357,7 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
     let rows = sim
         .auction_browse_results
         .iter()
-        .filter(|row| term.is_empty() || browse_item_matches(row, &term))
+        .filter(|row| term.is_empty() || browse_item_matches(sim, row, &term))
         .cloned()
         .collect();
     if supports_browse_projection() {
@@ -389,17 +389,23 @@ fn apply_browse_selection(
             ))
         });
     }
-    rows.retain(|row| matches_browse_level(row, query) && matches_browse_class(row, query));
+    rows.retain(|row| {
+        matches_browse_level(sim, row, query) && matches_browse_class(sim, row, query)
+    });
     if retail_auction_results() {
-        rows.retain(|row| matches_browse_rarity(row, query));
+        rows.retain(|row| matches_browse_rarity(sim, row, query));
     }
-    rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
+    rows.sort_by(|left, right| compare_browse_rows(sim, left, right, &query.sorts));
     rows
 }
 
 // R88h265: INFERRED scenario rarity projection from the selected ordinary quality IDs.
 // Empty/no quality selection is not a verified native exclusion rule.
-fn matches_browse_rarity(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+fn matches_browse_rarity(
+    sim: &crate::lua_api::SimState,
+    row: &AuctionBrowseResult,
+    query: &BrowseQuery,
+) -> bool {
     const RARITY_CATEGORY: i32 = 2;
     let group = retail_filter_groups()
         .iter()
@@ -413,7 +419,7 @@ fn matches_browse_rarity(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool
     if selected == 0 || selected == group.filters.len() {
         return true;
     }
-    let Some(item) = items::get_item(row.item_id as u32) else {
+    let Some(item) = sim.item_info(row.item_id as u32) else {
         return false;
     };
     group
@@ -423,11 +429,15 @@ fn matches_browse_rarity(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool
 }
 
 // R88h194: INFERRED catalog matcher. OR across records, AND within a record.
-fn matches_browse_class(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+fn matches_browse_class(
+    sim: &crate::lua_api::SimState,
+    row: &AuctionBrowseResult,
+    query: &BrowseQuery,
+) -> bool {
     if query.item_class_filters.is_empty() {
         return true;
     }
-    let Some(item) = items::get_item(row.item_id as u32) else {
+    let Some(item) = sim.item_info(row.item_id as u32) else {
         return false;
     };
     query.item_class_filters.iter().any(|filter| {
@@ -444,13 +454,17 @@ fn matches_browse_class(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool 
 
 // Zero is the empty edit-box value in the original LevelRangeFrame.
 // INFERRED: filter the catalog's required character level, not equipment item level.
-fn matches_browse_level(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+fn matches_browse_level(
+    sim: &crate::lua_api::SimState,
+    row: &AuctionBrowseResult,
+    query: &BrowseQuery,
+) -> bool {
     let min = query.min_level.filter(|level| *level > 0);
     let max = query.max_level.filter(|level| *level > 0);
     if min.is_none() && max.is_none() {
         return true;
     }
-    items::get_item(row.item_id as u32).is_some_and(|item| {
+    sim.item_info(row.item_id as u32).is_some_and(|item| {
         let level = i32::from(item.required_level);
         min.is_none_or(|min| level >= min) && max.is_none_or(|max| level <= max)
     })
@@ -459,6 +473,7 @@ fn matches_browse_level(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool 
 // Retail and Forever AuctionHouseEnumsDocumentation.lua:122–135.
 // Browse records have Price, Name and Level values. Equal keys retain input order.
 fn compare_browse_rows(
+    sim: &crate::lua_api::SimState,
     left: &AuctionBrowseResult,
     right: &AuctionBrowseResult,
     sorts: &[AuctionSortSpec],
@@ -467,7 +482,7 @@ fn compare_browse_rows(
     for sort in sorts {
         let order = match sort.sort_order {
             0 => left.min_price.cmp(&right.min_price),
-            1 => browse_item_name(left).cmp(browse_item_name(right)),
+            1 => browse_item_name(sim, left).cmp(browse_item_name(sim, right)),
             2 => left.item_level.cmp(&right.item_level),
             _ => Ordering::Equal,
         };
@@ -482,15 +497,19 @@ fn compare_browse_rows(
     Ordering::Equal
 }
 
-fn browse_item_name(row: &AuctionBrowseResult) -> &str {
+fn browse_item_name<'a>(sim: &crate::lua_api::SimState, row: &'a AuctionBrowseResult) -> &'a str {
     row.item_name
         .as_deref()
-        .or_else(|| items::get_item(row.item_id as u32).map(|item| item.name))
+        .or_else(|| sim.item_info(row.item_id as u32).map(|item| item.name))
         .unwrap_or_default()
 }
 
-fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
-    browse_item_name(row).to_lowercase().contains(term)
+fn browse_item_matches(
+    sim: &crate::lua_api::SimState,
+    row: &AuctionBrowseResult,
+    term: &str,
+) -> bool {
+    browse_item_name(sim, row).to_lowercase().contains(term)
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {
@@ -530,8 +549,7 @@ fn c_auction_house_get_item_key_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_auction_house_get_item_key_required_level(state: &mut LuaState) -> LuaResult<u32> {
     let item_key = Val::from_stack(state, 1)?;
-    let level = extract_item_key_id(state, item_key)
-        .and_then(items::get_item)
+    let level = item_from_item_key(state, item_key)
         .map(|item| item.required_level as f64)
         .unwrap_or(0.0);
     state.push(Val::Num(level));
@@ -543,8 +561,7 @@ fn c_auction_house_get_extra_browse_info(state: &mut LuaState) -> LuaResult<u32>
     if retail_auction_results() {
         return push_retail_extra_browse_info(state, item_key);
     }
-    let quality = extract_item_key_id(state, item_key)
-        .and_then(items::get_item)
+    let quality = item_from_item_key(state, item_key)
         .map(|item| item.quality as f64)
         .unwrap_or(0.0);
     state.push(Val::Nil);
@@ -557,8 +574,9 @@ fn push_retail_extra_browse_info(state: &mut LuaState, arg: Val) -> LuaResult<u3
     let Some(key) = extract_item_search_key(state, arg) else {
         return Ok(0);
     };
-    let equipment_class =
-        items::get_item(key.0 as u32).is_some_and(|item| matches!(item.item_class, Some(2 | 4)));
+    let equipment_class = borrow_state(state)?
+        .item_info(key.0 as u32)
+        .is_some_and(|item| matches!(item.item_class, Some(2 | 4)));
     if !equipment_class || key.3 != 0 {
         return Ok(0);
     }
@@ -893,7 +911,8 @@ fn push_item_key_info_table(state: &mut LuaState, item: &items::ItemInfo) -> Val
 }
 
 fn item_from_item_key(state: &mut LuaState, item_key: Val) -> Option<&'static items::ItemInfo> {
-    extract_item_key_id(state, item_key).and_then(items::get_item)
+    let item_id = extract_item_key_id(state, item_key)?;
+    borrow_state(state).ok()?.item_info(item_id)
 }
 
 fn item_icon_file_id(item: &items::ItemInfo) -> f64 {

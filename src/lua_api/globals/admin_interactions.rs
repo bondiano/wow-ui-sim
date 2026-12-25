@@ -22,9 +22,11 @@ pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
     if ACTIVE == ClientProfile::WowForever && !opened {
         return Ok(0);
     }
-    if ACTIVE == ClientProfile::Wrath {
+    let is_wrath = ACTIVE == ClientProfile::Wrath;
+    if is_wrath || crate::c_api::c_player_interaction_manager::HAS_CLASSIC_MAIL_EVENTS {
         fire_named_event_state(state, "MAIL_SHOW", &[]);
-    } else {
+    }
+    if !is_wrath {
         fire_named_event_state(
             state,
             "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
@@ -103,25 +105,7 @@ pub(crate) fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaRe
 }
 
 pub(super) fn close_mailbox(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction_type = MAIL_INFO_INTERACTION;
-    if ACTIVE == ClientProfile::WowForever {
-        clear_interaction_type(state, interaction_type)?;
-        return Ok(0);
-    }
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction_type);
-    if was_active {
-        if ACTIVE == ClientProfile::Wrath {
-            fire_named_event_state(state, "MAIL_CLOSED", &[]);
-        } else {
-            fire_named_event_state(
-                state,
-                "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",
-                &[Val::Num(interaction_type as f64)],
-            );
-        }
-    }
+    clear_interaction_type(state, MAIL_INFO_INTERACTION)?;
     Ok(0)
 }
 

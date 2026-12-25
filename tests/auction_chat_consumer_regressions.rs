@@ -43,9 +43,9 @@ end
 const BROWSE: &str = r#"
 A_Admin.ClearAuctionBrowseResults()
 A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,price1,1,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,price1,1,false,7001)
 A_Admin.AddAuctionBrowseResult(2840,1,price2,8,true,7002)
-A_Admin.AddAuctionBrowseResult(221125,610,price3,1,false,7003)
+A_Admin.AddAuctionBrowseResult(2852,610,price3,1,false,7003)
 ShowAuctionHouseFrame()
 AuctionHouseFrame.SearchBar.SearchButton:Click()
 tick()
@@ -88,7 +88,7 @@ check(C_AuctionHouse.GetBrowseResults(), ascending)
 
 #[test]
 fn original_favorite_button_enables_and_filters_search() {
-    for item in [1728, 2840] {
+    for item in [19168, 2840] {
         replay(&format!(
             "{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal item={item}\n{FAVORITES}"
         ));
@@ -184,13 +184,20 @@ assert(checkbox(removed):GetChecked() and checkbox(retained):GetChecked(), 'subs
 
 #[test]
 fn original_level_filter_applies_both_bounds() {
-    let (catalog, middle, high) = if cfg!(feature = "client-wowforever") {
-        ("{6289,15},{2848,22},{277718,1}", "'12','20'", "'55','60'")
+    let (catalog, ranges) = if cfg!(feature = "client-wowforever") {
+        (
+            "{6289,15},{2848,22},{277718,1}",
+            "{'1','10',6289},{'12','20',2848},{'55','60',277718}",
+        )
     } else {
-        ("{2840,1},{1728,29},{221125,610}", "'20','30'", "'60','80'")
+        // Copper Bar needs no level, so a lower bound of 1 excludes it.
+        (
+            "{2852,610},{19168,29},{2840,1}",
+            "{'1','10',2852},{'20','80',19168}",
+        )
     };
     replay(&format!(
-        "{HELPERS}\nlocal catalog={{{catalog}}}\nlocal middleMin,middleMax={middle}\nlocal highMin,highMax={high}\n{LEVEL_RANGE}"
+        "{HELPERS}\nlocal catalog={{{catalog}}}\nlocal ranges={{{ranges}}}\n{LEVEL_RANGE}"
     ));
 }
 
@@ -222,9 +229,7 @@ local function check(minimum, maximum, expected)
     assert(ids(C_AuctionHouse.GetBrowseResults()) == expected, 'API range '..minimum..'-'..maximum..': '..ids(C_AuctionHouse.GetBrowseResults()))
     assert(ids(root.browseResults) == expected, 'visible level range')
 end
-check('1', '10', tostring(catalog[1][1]))
-check(middleMin, middleMax, tostring(catalog[2][1]))
-check(highMin, highMax, tostring(catalog[3][1]))
+for _, range in ipairs(ranges) do check(range[1], range[2], tostring(range[3])) end
 local all = {catalog[1][1], catalog[2][1], catalog[3][1]}
 table.sort(all)
 check('', '', table.concat(all, ','))
@@ -244,9 +249,9 @@ fn original_buyout_header_sorts_individual_listings() {
 
 const ITEM_BUYOUT: &str = r#"
 A_Admin.ClearAuctionBrowseResults(); A_Admin.ClearAuctionItemSearchResults()
-A_Admin.AddAuctionBrowseResult(1728,29,200,3,false,7001)
+A_Admin.AddAuctionBrowseResult(19168,29,200,3,false,7001)
 for i, price in ipairs(prices) do
-    A_Admin.AddAuctionItemSearchResult(1728,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
+    A_Admin.AddAuctionItemSearchResult(19168,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
 end
 ShowAuctionHouseFrame(); AuctionHouseFrame.SearchBar.SearchButton:Click(); tick()
 local row = assert(C_AuctionHouse.GetBrowseResults()[1])
@@ -282,7 +287,7 @@ header:Click(); tick(); check(ascending)
 #[test]
 fn original_first_craft_label_clears_on_success() {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\n{OPEN_BLACKSMITHING}\n{FIRST_CRAFT}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\n{OPEN_BLACKSMITHING}\n{FIRST_CRAFT}",
         cfg!(feature = "client-wowforever")
     ));
 }
@@ -296,9 +301,11 @@ local function openBlacksmithing()
         OpenProfessionUIToSkillLine(164)
     else
         ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+        ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
     end
 end
 "#;
+const RECIPE_ROWS: &str = include_str!("fixtures/recipe_list_rows.lua");
 
 const FIRST_CRAFT: &str = r#"
 A_Admin.ClearBags()
@@ -311,13 +318,8 @@ local form = page.SchematicForm
 assert(page:IsVisible())
 local samples = {{2662,'Copper Chain Pants',2840,2852,4}, {2660,'Rough Sharpening Stone',2835,2862,1}}
 local function selectRecipe(sample)
-    for _, row in page.RecipeList.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Label and row.Label:GetText() == sample[2] then
-            row:Click(); tick()
-            assert(form:GetRecipeInfo().recipeID == sample[1]); return
-        end
-    end
-    error('missing recipe row '..sample[2])
+    assert(recipeListRows(sample[2])[1], 'missing recipe row '..sample[2]):Click(); tick()
+    assert(form:GetRecipeInfo().recipeID == sample[1])
 end
 local function first(sample, expected)
     assert(C_TradeSkillUI.IsRecipeFirstCraft(sample[1]) == expected, 'first craft state '..sample[1])
@@ -339,12 +341,12 @@ for _, sample in ipairs(samples) do selectRecipe(sample); first(sample, false) e
 
 #[test]
 fn original_category_filter_weapons() {
-    category_filter("weapon", 1728);
+    category_filter("weapon", 19168);
 }
 
 #[test]
 fn original_category_filter_armor() {
-    category_filter("armor", 221125);
+    category_filter("armor", 2852);
 }
 
 fn category_filter(category: &str, item: i32) {
@@ -376,8 +378,8 @@ check(root.browseResults, tostring(item))
 button():Click(); tick()
 assert(panel:GetCategoriesList():GetSelectedCategory() == nil)
 panel.SearchBar.SearchButton:Click(); tick()
-check(C_AuctionHouse.GetBrowseResults(), '1728,2840,221125')
-check(root.browseResults, '1728,2840,221125')
+check(C_AuctionHouse.GetBrowseResults(), '2840,2852,19168')
+check(root.browseResults, '2840,2852,19168')
 "#;
 
 #[test]
@@ -416,7 +418,7 @@ fn first_craft_filter(
     other_name: &str,
 ) {
     replay(&format!(
-        "{HELPERS}\nlocal forever={}\n{OPEN_BLACKSMITHING}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
+        "{HELPERS}\n{RECIPE_ROWS}\nlocal forever={}\n{OPEN_BLACKSMITHING}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}",
         cfg!(feature = "client-wowforever")
     ));
 }
@@ -429,9 +431,7 @@ local page = ProfessionsFrame.CraftingPage
 local list = page.RecipeList
 assert(page:IsVisible())
 local function row(label)
-    for _, r in list.ScrollBox:EnumerateFrames() do
-        if r:IsVisible() and r.Label and r.Label:GetText() == label then return r end
-    end
+    return recipeListRows(label)[1]
 end
 local function check(completedVisible)
     local seen = {}

@@ -21,17 +21,18 @@ local function openSlots()
     if enter then enter(row) end
     tickProfession()
 end
-local samples = auditSlotSamples or {
-    {2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'},
-    {29545, 'Fel Iron Plate Gloves', 23482, 'INVTYPE_HAND'},
-}
+-- The second recipe differs: each client has its own list.
+local second = tContains(api.GetAllRecipeIDs(), 29545)
+    and {29545, 'Fel Iron Plate Gloves', 23482, 'INVTYPE_HAND'}
+    or {3319, 'Copper Chain Boots', 3469, 'INVTYPE_FEET'}
+local samples = auditSlotSamples or {{2662, 'Copper Chain Pants', 2852, 'INVTYPE_LEGS'}, second}
 local neutral = auditSlotNeutral or {2660, 'Rough Sharpening Stone'}
 for _, sample in ipairs(samples) do
     local id, name, itemID, equipType = unpack(sample)
     searchRecipe(name)
     local ids = api.GetFilteredRecipeIDs()
     assert(#ids == 1 and ids[1] == id)
-    assert(recipeRows(name)[1]); recipeRows(name)[1]:Click(); tickProfession()
+    assert(recipeListRows(name)[1]):Click(); tickProfession()
     assert(form:GetRecipeInfo().recipeID == id)
     local output = api.GetRecipeOutputItemData(id, {})
     assert(output.itemID == itemID and select(9, C_Item.GetItemInfo(itemID)) == equipType)

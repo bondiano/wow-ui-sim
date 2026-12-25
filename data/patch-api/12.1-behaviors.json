@@ -4,12 +4,10 @@
   "target": {
     "flavor": "ptr",
     "build": "12.1.0",
-    "cache_manifest": "data/patch-api/sources/12.1.0-ptr-cache-manifest.txt",
-    "cache_hash": "fa104a0f58bb1f86949aeec78fd82388b8d1cb8da39a1f3b51b4e3bd89e4ac66"
+    "cache_manifest": "data/patch-api/sources/12.1.0-ptr-cache-manifest.txt"
   },
   "source": {
     "path": "data/patch-api/sources/12.1-behaviors.json",
-    "hash": "9e3ad69306c0e3d377e3aba6f5b928a21cd868ff98e5e9e43763385cdcecc83f",
     "added_count": 0,
     "changed_count": 54,
     "removed_count": 0
@@ -137,8 +135,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/script-object-environments.md",
-          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified.",
-          "source_hash": "ea48a15375eeeb418a0d45f78d1f72b3d8868102e6c7e73b1b7d24a0bf14ad91"
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
         },
         {
           "kind": "test",
@@ -214,8 +211,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/script-object-environments.md",
-          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement.",
-          "source_hash": "ea48a15375eeeb418a0d45f78d1f72b3d8868102e6c7e73b1b7d24a0bf14ad91"
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
         },
         {
           "kind": "test",
@@ -395,8 +391,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-event-input.md",
-          "summary": "Specified simulator policy for EventRegistrations: tainted-caller rejection before mutation, secure-caller exemption, AuraContainer intrinsic ownership, and unchanged existing delivery.",
-          "source_hash": "3d63ac927099c6c546eedc30295631f065ca9ac071b56f109490efa69d1d00ab"
+          "summary": "Specified simulator policy for EventRegistrations: tainted-caller rejection before mutation, secure-caller exemption, AuraContainer intrinsic ownership, and unchanged existing delivery."
         },
         {
           "kind": "test",
@@ -431,8 +426,7 @@
         {
           "kind": "test",
           "reference": "tests/forbidden_aspect_enforcement.rs::aura_container_intrinsic_event_registrations_block_addons_not_blizzard",
-          "summary": "Focused test: the AuraContainer intrinsic blocks addon callers but permits Blizzard secure callers.",
-          "source_hash": "919725e78a948da1e22d4f95893efaee057cde0a22ddd8796e763c956905c400"
+          "summary": "Focused test: the AuraContainer intrinsic blocks addon callers but permits Blizzard secure callers."
         }
       ],
       "tests": [
@@ -478,8 +472,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/forbidden-aspect-event-input.md",
-          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified.",
-          "source_hash": "3d63ac927099c6c546eedc30295631f065ca9ac071b56f109490efa69d1d00ab"
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
         },
         {
           "kind": "test",
@@ -558,14 +551,12 @@
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         },
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections",
-          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
         }
       ],
       "tests": [
@@ -621,8 +612,7 @@
         {
           "kind": "test",
           "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query",
-          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified.",
-          "source_hash": "91625923dd14f39bb4c7edeb17c36d3b11971bb3b15a4f7805ad8b39922ca10a"
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
         }
       ],
       "tests": [
@@ -790,8 +780,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/aura_tooltip.rs::aura_button_tooltip_binding_uses_filter_instance_id_and_leave_hide",
-          "summary": "Aura buttons bind HELPFUL/HARMFUL filters, aura-instance tooltip lookup, and leave-hide behavior.",
-          "source_hash": "ebc997d9e1e84fdf53547b819be1ee600f631e67213c224a563408c400831dad"
+          "summary": "Aura buttons bind HELPFUL/HARMFUL filters, aura-instance tooltip lookup, and leave-hide behavior."
         }
       ],
       "tests": [
@@ -1015,13 +1004,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Duration binding color-curve methods exist and preserve compatible state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges",
+          "summary": "Duration binding color-curve methods exist and preserve compatible state."
         }
       ],
       "tests": [
-        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges"
       ],
       "assertions": [],
       "commit": "85c2b11d3",
@@ -1231,13 +1219,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
+          "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields."
         }
       ],
       "tests": [
-        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges"
       ],
       "assertions": [],
       "commit": "78f8053ec",
@@ -1255,19 +1242,23 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
         },
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
-          "summary": "Appear-offline intent is recorded in local Battle.net presence state.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
+          "summary": "Appear-offline intent is recorded in local Battle.net presence state."
         }
       ],
       "tests": [
-        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
         "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state"
       ],
       "assertions": [],
@@ -1310,13 +1301,12 @@
       "evidence": [
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges",
-          "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses.",
-          "source_hash": "db31422e58e8e379541e971d7945fa16ba35289e23b51b8e3465d4ceac38ee95"
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges",
+          "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses."
         }
       ],
       "tests": [
-        "git:1e744ab738225328bc322e751bea49ec33f3999d:src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_safe_global_bridges"
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges"
       ],
       "assertions": [],
       "commit": "1211024cef",
@@ -1483,8 +1473,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/strict-removal-timing.md",
-          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it.",
-          "source_hash": "75086bde97c5d5e80c857dd852e3c7da2ced41d451ce0716068ed36f274c9557"
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
         },
         {
           "kind": "source",
@@ -1495,8 +1484,7 @@
         {
           "kind": "source",
           "reference": "src/ptr/compat_bootstrap.rs",
-          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here.",
-          "source_hash": "68779a4d9701a65a6acfe3652836889d16b8b965854cd5d732ce360d03437956"
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
         }
       ],
       "tests": [],
@@ -1517,8 +1505,7 @@
         {
           "kind": "test",
           "reference": "patch-tests/patch_12_1/remaining_observations.rs::remaining_symbols_match_observed_publications",
-          "summary": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement.",
-          "source_hash": "0966b8bfd5f93196e25827b94b5953deefeb897303ffdfb7085ef5dc20494c6b"
+          "summary": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement."
         }
       ],
       "tests": [
@@ -1571,8 +1558,7 @@
         {
           "kind": "source",
           "reference": "docs/specs/strict-removal-timing.md",
-          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it.",
-          "source_hash": "75086bde97c5d5e80c857dd852e3c7da2ced41d451ce0716068ed36f274c9557"
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
         },
         {
           "kind": "source",
@@ -1583,8 +1569,7 @@
         {
           "kind": "source",
           "reference": "src/ptr/compat_bootstrap.rs",
-          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here.",
-          "source_hash": "68779a4d9701a65a6acfe3652836889d16b8b965854cd5d732ce360d03437956"
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
         }
       ],
       "tests": [],

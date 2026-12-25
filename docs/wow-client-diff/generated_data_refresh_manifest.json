@@ -9,7 +9,7 @@
       "bytes": 2751046,
       "lines": 100558,
       "mode": "wow-cli generate spells --csv-dir <pinned 70391>",
-      "scope": "Full spell catalog including Swift Palomino, Llothien Prowler and Mining Journal (dd6800bdd3)"
+      "scope": "Full spell catalog including Swift Palomino, Llothien Prowler and Mining Journal (5a5f9cca21, dd6800bdd3). source_sha256 identifies the source manifest, which records the SpellMisc.csv hash."
     },
     {
       "path": "src/lua_api/globals/enum_data/missing_enums.lua",

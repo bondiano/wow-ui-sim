@@ -276,7 +276,7 @@ fn update_browse_after_buyout(sim: &mut SimState, key: ItemSearchKey) {
 }
 
 fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i64) {
-    let quality = crate::items::get_item(item_id).map_or(0, |item| item.quality as i32);
+    let quality = sim.item_info(item_id).map_or(0, |item| item.quality as i32);
     let mut mail = MailMessage::new(
         "Auction House".into(),
         "Auction won".into(),
@@ -287,6 +287,7 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32, price: i6
             count,
             quality,
             hyperlink: None,
+            owned_item: None,
         }],
     );
     if crate::client_profile::ACTIVE.uses_retail_model() {

@@ -1,7 +1,7 @@
 //! Crafting inventory transactions and result production for C_TradeSkillUI.
 
 use super::{crafting_input, crafting_plan, crafting_tables};
-use crate::items;
+use crate::lua_api::SimState;
 use crate::lua_api::game_data::CastingState;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -123,6 +123,7 @@ fn add_new_output(
         capacity,
         plan.output_item_id,
         plan.output_count,
+        |_| true,
     );
     sim.new_bag_items.insert(output_slot);
     output_slot.0
@@ -155,11 +156,11 @@ fn craft_plan(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<Opt
         .ok_or_else(|| rilua::runtime_error("invalid crafted output quantity"))?;
     Ok(Some(CraftPlan {
         recipe_id,
-        cast_name: crafted_item_name(recipe).into(),
+        cast_name: crafted_item_name(&sim, recipe).into(),
         reagents,
         output_item_id: recipe.output_item_id,
         output_count,
-        hyperlink: super::item_spell::item_link_for_id(recipe.output_item_id)
+        hyperlink: super::item_spell::item_link_for_id(&sim, recipe.output_item_id)
             .ok_or_else(|| rilua::runtime_error("crafted output item catalog data unavailable"))?,
     }))
 }
@@ -189,8 +190,8 @@ fn start_crafting_cast(state: &mut LuaState, plan: &CraftPlan) {
     crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, plan.recipe_id as u32);
 }
 
-fn crafted_item_name(recipe: &profession_data::RecipeEntry) -> &'static str {
-    items::get_item(recipe.output_item_id)
+fn crafted_item_name(sim: &SimState, recipe: &profession_data::RecipeEntry) -> &'static str {
+    sim.item_info(recipe.output_item_id)
         .map(|item| item.name)
         .unwrap_or(recipe.name)
 }
@@ -241,22 +242,26 @@ fn consume_reagents(
     includes_slot: impl Fn((i32, i32)) -> bool,
 ) {
     for &(item_id, needed) in reagent_deltas {
-        consume_item_stacks(bag_items, item_id, needed, affected_bags, &includes_slot);
+        consume_item_stacks(
+            bag_items
+                .iter_mut()
+                .filter(|(slot, _)| includes_slot(**slot)),
+            item_id,
+            needed,
+            affected_bags,
+        );
     }
     bag_items.retain(|slot, item| item.stack_count > 0 || !includes_slot(*slot));
 }
 
-pub(crate) fn consume_item_stacks(
-    bag_items: &mut HashMap<(i32, i32), BagItem>,
+/// Takes the items from the stacks that the caller admits.
+pub(crate) fn consume_item_stacks<'a>(
+    stacks: impl Iterator<Item = (&'a (i32, i32), &'a mut BagItem)>,
     item_id: u32,
     mut needed: i32,
     affected_bags: &mut BTreeSet<i32>,
-    includes_slot: impl Fn((i32, i32)) -> bool,
 ) {
-    let mut slots: Vec<_> = bag_items
-        .iter_mut()
-        .filter(|(slot, item)| item.item_id == item_id && includes_slot(**slot))
-        .collect();
+    let mut slots: Vec<_> = stacks.filter(|(_, item)| item.item_id == item_id).collect();
     slots.sort_unstable_by_key(|(slot, _)| (!(0..=5).contains(&slot.0), **slot));
     for ((bag_id, _), slot) in slots {
         if needed == 0 {
@@ -274,10 +279,11 @@ pub(crate) fn add_output_item(
     backpack_capacity: i32,
     item_id: u32,
     count: i32,
+    stacks_in: impl Fn(i32) -> bool,
 ) -> (i32, i32) {
     if let Some((key, slot)) = bag_items
         .iter_mut()
-        .find(|(_, slot)| slot.item_id == item_id)
+        .find(|((bag, _), slot)| slot.item_id == item_id && stacks_in(*bag))
     {
         slot.stack_count += count;
         return *key;

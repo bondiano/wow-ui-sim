@@ -82,15 +82,15 @@ def recipe_rows(tables, recipe_ids):
         name = string(names[recipe_id]["Name_lang"])
         yield f"""ForeverRecipe {{
             recipe: RecipeEntry {{
-                recipe_id: {recipe_id}, name: {name}, learned: false, craftable: false, difficulty: 0,
+                recipe_id: {recipe_id}, name: {name}, learned: false, craftable: false, yellow_rank: {number(record, 'TrivialSkillLineRankLow')}, grey_rank: {number(record, 'TrivialSkillLineRankHigh')},
+                skill_ups: {number(record, 'NumSkillUps')}, skill_line_id: {number(record, 'SkillupSkillLineID') or number(record, 'SkillLine')},
                 category_id: {number(record, 'TradeSkillCategoryID')}, item_level: {number(items[output_id], 'ItemLevel')},
                 output_item_id: {output_id}, output_quantity: {int(output_quantity)},
-                reagents: &[{', '.join(slots)}],
+                reagents: vec![{', '.join(slots)}],
             }},
             base_skill_line: {number(record, 'SkillLine')}, skill_up_line: {number(record, 'SkillupSkillLineID')},
             ability_id: {number(record, 'ID')}, required_rank: {number(record, 'MinSkillLineRank')},
-            yellow: {number(record, 'TrivialSkillLineRankLow')}, gray: {number(record, 'TrivialSkillLineRankHigh')},
-            skill_ups: {number(record, 'NumSkillUps')}, focus: {'Some(' + str(focus) + ')' if focus else 'None'},
+            focus: {'Some(' + str(focus) + ')' if focus else 'None'},
             tools: &{tools},
             spell: SpellInfo {{name: {name}, subtext: {string(spell['NameSubtext_lang'])},
                 icon_file_data_id: {number(spell_misc, 'SpellIconFileDataID')}, school_mask: {number(spell_misc, 'SchoolMask')},
@@ -132,14 +132,14 @@ def profession_rows(tables):
         parent = number(row, "ParentSkillLineID")
         base = parent if line in children else line
         yield f"""ProfessionInfo {{profession_id: {line}, profession: {PROFESSION_BY_SKILL_LINE[base]}, skill_line_id: {line},
-            name: {string(row['DisplayName_lang'])}, parent_profession_name: {string(skill_lines[parent]['DisplayName_lang'] if parent else '')},
-            skill_level: 1, max_skill_level: 75, skill_modifier: 0, icon: {number(row, 'SpellIconFileID')}}},"""
+            name: {string(row['DisplayName_lang'])}, skill_modifier: 0, icon: {number(row, 'SpellIconFileID')}}},"""
 
 
 def category_rows(tables):
     for row in sorted(tables["TradeSkillCategory"], key=lambda row: number(row, "ID")):
         yield f"""ForeverCategory {{ category: RecipeCategory {{category_id: {number(row, 'ID')}, name: {string(row['Name_lang'])},
-            parent_category_id: {number(row, 'ParentTradeSkillCategoryID')}, ui_order: {number(row, 'OrderIndex')}}},
+            parent_category_id: {number(row, 'ParentTradeSkillCategoryID')}, ui_order: {number(row, 'OrderIndex')},
+            skill_line: {number(row, 'SkillLineID')}, has_progress_bar: {str(bool(number(row, 'Flags') & 1)).lower()}}},
             skill_line_id: {number(row, 'SkillLineID')}, }},"""
 
 
@@ -154,7 +154,7 @@ def generate():
         raise ValueError("unexpected Forever build")
     tables = read_sources(manifest)
     sections = [
-        ("pub(super) static RECIPES: &[ForeverRecipe] = &[", recipe_rows(tables, manifest["recipe_ids"]), "];"),
+        ("pub(super) static RECIPES: std::sync::LazyLock<Vec<ForeverRecipe>> = std::sync::LazyLock::new(|| vec![", recipe_rows(tables, manifest["recipe_ids"]), "]);"),
         ("static PROFESSIONS: &[ProfessionInfo] = &[", profession_rows(tables), "];"),
         ("static CATEGORIES: &[ForeverCategory] = &[", category_rows(tables), "];"),
         ("static ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {", item_rows(tables), "};"),

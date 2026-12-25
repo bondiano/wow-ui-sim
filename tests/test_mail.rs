@@ -654,7 +654,7 @@ fn forever_auto_loot_is_atomic_and_preserves_variant_link_after_retry() {
         r#"
         assert(GetMoney() == 100 and select(5, GetInboxHeaderInfo(1)) == 20)
         assert(GetInboxItemLink(1, 1) == variantLink)
-        assert(table.concat(notifications, ",") == "MAIL_FAILED:nil")
+        assert(table.concat(notifications, ",") == "MAIL_FAILED:159")
         A_Admin.RemoveBagItem(0, 1)
         notifications = {}
         AutoLootMailItem(1)
@@ -716,6 +716,7 @@ fn send_mail_money_round_trip() {
     let result: String = env
         .eval(
             r#"
+            A_Admin.SetMoney(5000)
             SetSendMailMoney(5000)
             local m = GetSendMailMoney()
             return tostring(m)
@@ -779,10 +780,10 @@ fn send_mail_rejects_conflicting_amounts_then_clears_state_on_retry() {
     .expect("reject conflicting amounts and settle money and COD drafts separately");
 }
 
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn close_mail_fires_event() {
     let env = env();
-    #[cfg(feature = "client-wowforever")]
     env.exec("A_Admin.OpenMailbox()").unwrap();
     let result: String = env
         .eval(

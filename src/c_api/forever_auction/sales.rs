@@ -309,7 +309,7 @@ fn prepare_post(sim: &SimState, kind: PostKind, args: PostArgs) -> Option<(u32, 
     let market = house.active_market()?;
     let rules = market.rules.as_ref()?;
     let item = sim.bag_items.get(&args.location)?;
-    let catalog = crate::items::get_item(item.item_id)?;
+    let catalog = sim.item_info(item.item_id)?;
     if matches!(catalog.bonding, 1 | 4) {
         return None;
     }
@@ -486,7 +486,7 @@ fn apply_post(
     post: Post,
     expires_at: Instant,
 ) -> Option<PostCommit> {
-    let catalog = crate::items::get_item(post.item_id)?;
+    let catalog = sim.item_info(post.item_id)?;
     let debits = stock_debits(sim, &post.args, post.item_id, post.hyperlink.as_deref())?;
     let (lots, quantity) = match post.args.price {
         Price::Commodity { .. } => (1, post.args.quantity),
@@ -497,7 +497,9 @@ fn apply_post(
         .ok()?
         .checked_sub(deposit_paid)?;
     let auction_ids = post_ids(&sim.forever_auction, market_id, lots)?;
-    let link = post.hyperlink.or_else(|| item_link_for_id(post.item_id));
+    let link = post
+        .hyperlink
+        .or_else(|| item_link_for_id(sim, post.item_id));
     let suffix = link.as_deref().and_then(item_suffix).unwrap_or_default();
     let market = sim.forever_auction.markets.get_mut(&market_id)?;
     let owner = sim.player.name.clone();
@@ -948,6 +950,7 @@ fn return_goods(
             count: offer.quantity as i32,
             quality: offer.quality,
             hyperlink: offer.item_link,
+            owned_item: None,
         }],
     );
     mail.can_reply = false;

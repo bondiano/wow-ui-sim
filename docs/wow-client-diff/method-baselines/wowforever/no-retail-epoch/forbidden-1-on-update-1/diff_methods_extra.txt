@@ -31,7 +31,6 @@ Button:CanNonSpaceWrap
 Button:CanSetUnit
 Button:CanWordWrap
 Button:CancelOpenCheckout
-Button:ChildUpdate
 Button:Clear
 Button:ClearColorWheelTexture
 Button:ClearFocus
@@ -42,7 +41,6 @@ Button:ClearLines
 Button:ClearModel
 Button:ClearPadding
 Button:ClearScene
-Button:ClearText
 Button:ClearTextureSlice
 Button:ClearTransform
 Button:ClearUnits
@@ -51,6 +49,7 @@ Button:CloseCheckout
 Button:CopyTooltip
 Button:CreateActor
 Button:CreateAnimation
+Button:CreateVectorGraphics
 Button:CycleVariation
 Button:DrawBlob
 Button:DrawNone
@@ -227,6 +226,7 @@ Button:GetSelectionText
 Button:GetShadowColor
 Button:GetShadowEffect
 Button:GetShadowOffset
+Button:GetSheathed
 Button:GetSmoothProgress
 Button:GetSmoothing
 Button:GetSpacing
@@ -330,8 +330,6 @@ Button:IsTruncated
 Button:IsUsingModelCenterToTransform
 Button:MakeCurrentCameraCustom
 Button:MarkDisplayDirty
-Button:NavigateHome
-Button:NavigateTo
 Button:NotifyUpdate
 Button:NumLines
 Button:OnReleased
@@ -475,7 +473,6 @@ Button:SetFlipBookFrameHeight
 Button:SetFlipBookFrameWidth
 Button:SetFlipBookFrames
 Button:SetFlipBookRows
-Button:SetFocus
 Button:SetFogColor
 Button:SetFogFar
 Button:SetFogNear
@@ -501,6 +498,7 @@ Button:SetHorizTile
 Button:SetHorizontalScroll
 Button:SetHyperlink
 Button:SetHyperlinkFormat
+Button:SetIconScale
 Button:SetIconTexture
 Button:SetInboxItem
 Button:SetIndentedWordWrap
@@ -608,6 +606,7 @@ Button:SetShadowColor
 Button:SetShadowEffect
 Button:SetShadowOffset
 Button:SetShapeshift
+Button:SetSheathed
 Button:SetShrinkToFitWrapped
 Button:SetSmoothing
 Button:SetSnapToPixelGrid
@@ -750,7 +749,6 @@ CheckButton:CanNonSpaceWrap
 CheckButton:CanSetUnit
 CheckButton:CanWordWrap
 CheckButton:CancelOpenCheckout
-CheckButton:ChildUpdate
 CheckButton:Clear
 CheckButton:ClearColorWheelTexture
 CheckButton:ClearFocus
@@ -761,7 +759,6 @@ CheckButton:ClearLines
 CheckButton:ClearModel
 CheckButton:ClearPadding
 CheckButton:ClearScene
-CheckButton:ClearText
 CheckButton:ClearTextureSlice
 CheckButton:ClearTransform
 CheckButton:ClearUnits
@@ -770,6 +767,7 @@ CheckButton:CloseCheckout
 CheckButton:CopyTooltip
 CheckButton:CreateActor
 CheckButton:CreateAnimation
+CheckButton:CreateVectorGraphics
 CheckButton:CycleVariation
 CheckButton:DrawBlob
 CheckButton:DrawNone
@@ -943,6 +941,7 @@ CheckButton:GetSelectionText
 CheckButton:GetShadowColor
 CheckButton:GetShadowEffect
 CheckButton:GetShadowOffset
+CheckButton:GetSheathed
 CheckButton:GetSmoothProgress
 CheckButton:GetSmoothing
 CheckButton:GetSpacing
@@ -1046,8 +1045,6 @@ CheckButton:IsTruncated
 CheckButton:IsUsingModelCenterToTransform
 CheckButton:MakeCurrentCameraCustom
 CheckButton:MarkDisplayDirty
-CheckButton:NavigateHome
-CheckButton:NavigateTo
 CheckButton:NotifyUpdate
 CheckButton:NumLines
 CheckButton:OnReleased
@@ -1188,7 +1185,6 @@ CheckButton:SetFlipBookFrameHeight
 CheckButton:SetFlipBookFrameWidth
 CheckButton:SetFlipBookFrames
 CheckButton:SetFlipBookRows
-CheckButton:SetFocus
 CheckButton:SetFogColor
 CheckButton:SetFogFar
 CheckButton:SetFogNear
@@ -1214,6 +1210,7 @@ CheckButton:SetHorizTile
 CheckButton:SetHorizontalScroll
 CheckButton:SetHyperlink
 CheckButton:SetHyperlinkFormat
+CheckButton:SetIconScale
 CheckButton:SetIconTexture
 CheckButton:SetInboxItem
 CheckButton:SetIndentedWordWrap
@@ -1321,6 +1318,7 @@ CheckButton:SetShadowColor
 CheckButton:SetShadowEffect
 CheckButton:SetShadowOffset
 CheckButton:SetShapeshift
+CheckButton:SetSheathed
 CheckButton:SetShrinkToFitWrapped
 CheckButton:SetSmoothing
 CheckButton:SetSnapToPixelGrid
@@ -1463,7 +1461,6 @@ ColorSelect:CanNonSpaceWrap
 ColorSelect:CanSetUnit
 ColorSelect:CanWordWrap
 ColorSelect:CancelOpenCheckout
-ColorSelect:ChildUpdate
 ColorSelect:Clear
 ColorSelect:ClearDisabledTexture
 ColorSelect:ClearFocus
@@ -1477,7 +1474,6 @@ ColorSelect:ClearNormalTexture
 ColorSelect:ClearPadding
 ColorSelect:ClearPushedTexture
 ColorSelect:ClearScene
-ColorSelect:ClearText
 ColorSelect:ClearTextureSlice
 ColorSelect:ClearTransform
 ColorSelect:ClearUnits
@@ -1487,6 +1483,7 @@ ColorSelect:CloseCheckout
 ColorSelect:CopyTooltip
 ColorSelect:CreateActor
 ColorSelect:CreateAnimation
+ColorSelect:CreateVectorGraphics
 ColorSelect:CycleVariation
 ColorSelect:Disable
 ColorSelect:DrawBlob
@@ -1667,6 +1664,7 @@ ColorSelect:GetSelectionText
 ColorSelect:GetShadowColor
 ColorSelect:GetShadowEffect
 ColorSelect:GetShadowOffset
+ColorSelect:GetSheathed
 ColorSelect:GetSmoothProgress
 ColorSelect:GetSmoothing
 ColorSelect:GetSpacing
@@ -1774,8 +1772,6 @@ ColorSelect:IsTruncated
 ColorSelect:IsUsingModelCenterToTransform
 ColorSelect:MakeCurrentCameraCustom
 ColorSelect:MarkDisplayDirty
-ColorSelect:NavigateHome
-ColorSelect:NavigateTo
 ColorSelect:NotifyUpdate
 ColorSelect:NumLines
 ColorSelect:OnReleased
@@ -1917,7 +1913,6 @@ ColorSelect:SetFlipBookFrameHeight
 ColorSelect:SetFlipBookFrameWidth
 ColorSelect:SetFlipBookFrames
 ColorSelect:SetFlipBookRows
-ColorSelect:SetFocus
 ColorSelect:SetFogColor
 ColorSelect:SetFogFar
 ColorSelect:SetFogNear
@@ -1948,6 +1943,7 @@ ColorSelect:SetHorizTile
 ColorSelect:SetHorizontalScroll
 ColorSelect:SetHyperlink
 ColorSelect:SetHyperlinkFormat
+ColorSelect:SetIconScale
 ColorSelect:SetIconTexture
 ColorSelect:SetInboxItem
 ColorSelect:SetIndentedWordWrap
@@ -2062,6 +2058,7 @@ ColorSelect:SetShadowColor
 ColorSelect:SetShadowEffect
 ColorSelect:SetShadowOffset
 ColorSelect:SetShapeshift
+ColorSelect:SetSheathed
 ColorSelect:SetShrinkToFitWrapped
 ColorSelect:SetSmoothing
 ColorSelect:SetSnapToPixelGrid
@@ -2205,7 +2202,6 @@ Cooldown:CanNonSpaceWrap
 Cooldown:CanSetUnit
 Cooldown:CanWordWrap
 Cooldown:CancelOpenCheckout
-Cooldown:ChildUpdate
 Cooldown:ClearColorWheelTexture
 Cooldown:ClearDisabledTexture
 Cooldown:ClearFocus
@@ -2219,7 +2215,6 @@ Cooldown:ClearNormalTexture
 Cooldown:ClearPadding
 Cooldown:ClearPushedTexture
 Cooldown:ClearScene
-Cooldown:ClearText
 Cooldown:ClearTextureSlice
 Cooldown:ClearTransform
 Cooldown:ClearUnits
@@ -2229,6 +2224,7 @@ Cooldown:CloseCheckout
 Cooldown:CopyTooltip
 Cooldown:CreateActor
 Cooldown:CreateAnimation
+Cooldown:CreateVectorGraphics
 Cooldown:CycleVariation
 Cooldown:Disable
 Cooldown:DrawBlob
@@ -2406,6 +2402,7 @@ Cooldown:GetSelectionText
 Cooldown:GetShadowColor
 Cooldown:GetShadowEffect
 Cooldown:GetShadowOffset
+Cooldown:GetSheathed
 Cooldown:GetSmoothProgress
 Cooldown:GetSmoothing
 Cooldown:GetSpacing
@@ -2511,8 +2508,6 @@ Cooldown:IsTruncated
 Cooldown:IsUsingModelCenterToTransform
 Cooldown:MakeCurrentCameraCustom
 Cooldown:MarkDisplayDirty
-Cooldown:NavigateHome
-Cooldown:NavigateTo
 Cooldown:NotifyUpdate
 Cooldown:NumLines
 Cooldown:OnReleased
@@ -2647,7 +2642,6 @@ Cooldown:SetFlipBookFrameHeight
 Cooldown:SetFlipBookFrameWidth
 Cooldown:SetFlipBookFrames
 Cooldown:SetFlipBookRows
-Cooldown:SetFocus
 Cooldown:SetFogColor
 Cooldown:SetFogFar
 Cooldown:SetFogNear
@@ -2677,6 +2671,7 @@ Cooldown:SetHorizTile
 Cooldown:SetHorizontalScroll
 Cooldown:SetHyperlink
 Cooldown:SetHyperlinkFormat
+Cooldown:SetIconScale
 Cooldown:SetIconTexture
 Cooldown:SetInboxItem
 Cooldown:SetIndentedWordWrap
@@ -2787,6 +2782,7 @@ Cooldown:SetShadowColor
 Cooldown:SetShadowEffect
 Cooldown:SetShadowOffset
 Cooldown:SetShapeshift
+Cooldown:SetSheathed
 Cooldown:SetShrinkToFitWrapped
 Cooldown:SetSmoothing
 Cooldown:SetSnapToPixelGrid
@@ -2924,7 +2920,6 @@ EditBox:CanNonSpaceWrap
 EditBox:CanSetUnit
 EditBox:CanWordWrap
 EditBox:CancelOpenCheckout
-EditBox:ChildUpdate
 EditBox:Clear
 EditBox:ClearColorWheelTexture
 EditBox:ClearDisabledTexture
@@ -2936,7 +2931,6 @@ EditBox:ClearNormalTexture
 EditBox:ClearPadding
 EditBox:ClearPushedTexture
 EditBox:ClearScene
-EditBox:ClearText
 EditBox:ClearTextureSlice
 EditBox:ClearTransform
 EditBox:ClearUnits
@@ -2946,6 +2940,7 @@ EditBox:CloseCheckout
 EditBox:CopyTooltip
 EditBox:CreateActor
 EditBox:CreateAnimation
+EditBox:CreateVectorGraphics
 EditBox:CycleVariation
 EditBox:DrawBlob
 EditBox:DrawNone
@@ -3114,6 +3109,7 @@ EditBox:GetScaledDesiredWidth
 EditBox:GetScrollPercentage
 EditBox:GetSelectionText
 EditBox:GetShadowEffect
+EditBox:GetSheathed
 EditBox:GetSmoothProgress
 EditBox:GetSmoothing
 EditBox:GetSpell
@@ -3201,8 +3197,6 @@ EditBox:IsTruncated
 EditBox:IsUsingModelCenterToTransform
 EditBox:MakeCurrentCameraCustom
 EditBox:MarkDisplayDirty
-EditBox:NavigateHome
-EditBox:NavigateTo
 EditBox:NotifyUpdate
 EditBox:NumLines
 EditBox:OnReleased
@@ -3371,6 +3365,7 @@ EditBox:SetHorizTile
 EditBox:SetHorizontalScroll
 EditBox:SetHyperlink
 EditBox:SetHyperlinkFormat
+EditBox:SetIconScale
 EditBox:SetIconTexture
 EditBox:SetInboxItem
 EditBox:SetInsertMode
@@ -3470,6 +3465,7 @@ EditBox:SetSequence
 EditBox:SetSequenceTime
 EditBox:SetShadowEffect
 EditBox:SetShapeshift
+EditBox:SetSheathed
 EditBox:SetShrinkToFitWrapped
 EditBox:SetSmoothing
 EditBox:SetSnapToPixelGrid
@@ -3607,7 +3603,6 @@ FontString:CanBeAccessedInContext
 FontString:CanChangeAttribute
 FontString:CanSetUnit
 FontString:CancelOpenCheckout
-FontString:ChildUpdate
 FontString:Clear
 FontString:ClearAttribute
 FontString:ClearAttributes
@@ -3637,6 +3632,7 @@ FontString:CreateFontString
 FontString:CreateLine
 FontString:CreateMaskTexture
 FontString:CreateTexture
+FontString:CreateVectorGraphics
 FontString:CycleVariation
 FontString:DesaturateHierarchy
 FontString:Disable
@@ -3842,6 +3838,7 @@ FontString:GetScaledDesiredWidth
 FontString:GetScrollPercentage
 FontString:GetSelectionText
 FontString:GetShadowEffect
+FontString:GetSheathed
 FontString:GetSmoothProgress
 FontString:GetSmoothing
 FontString:GetSpell
@@ -3960,8 +3957,6 @@ FontString:LockHighlight
 FontString:Lower
 FontString:MakeCurrentCameraCustom
 FontString:MarkDisplayDirty
-FontString:NavigateHome
-FontString:NavigateTo
 FontString:NotifyUpdate
 FontString:NumLines
 FontString:OnReleased
@@ -4128,7 +4123,6 @@ FontString:SetFlipBookFrameHeight
 FontString:SetFlipBookFrameWidth
 FontString:SetFlipBookFrames
 FontString:SetFlipBookRows
-FontString:SetFocus
 FontString:SetFogColor
 FontString:SetFogFar
 FontString:SetFogNear
@@ -4162,6 +4156,7 @@ FontString:SetHyperlinkFormat
 FontString:SetHyperlinkPropagateToParent
 FontString:SetHyperlinksEnabled
 FontString:SetID
+FontString:SetIconScale
 FontString:SetIconTexture
 FontString:SetIgnoringChildrenForBounds
 FontString:SetInboxItem
@@ -4274,6 +4269,7 @@ FontString:SetSequence
 FontString:SetSequenceTime
 FontString:SetShadowEffect
 FontString:SetShapeshift
+FontString:SetSheathed
 FontString:SetShrinkToFitWrapped
 FontString:SetSmoothing
 FontString:SetSnapToPixelGrid
@@ -4419,7 +4415,6 @@ Frame:CanNonSpaceWrap
 Frame:CanSetUnit
 Frame:CanWordWrap
 Frame:CancelOpenCheckout
-Frame:ChildUpdate
 Frame:Clear
 Frame:ClearColorWheelTexture
 Frame:ClearDisabledTexture
@@ -4434,7 +4429,6 @@ Frame:ClearNormalTexture
 Frame:ClearPadding
 Frame:ClearPushedTexture
 Frame:ClearScene
-Frame:ClearText
 Frame:ClearTextureSlice
 Frame:ClearTransform
 Frame:ClearUnits
@@ -4444,6 +4438,7 @@ Frame:CloseCheckout
 Frame:CopyTooltip
 Frame:CreateActor
 Frame:CreateAnimation
+Frame:CreateVectorGraphics
 Frame:CycleVariation
 Frame:Disable
 Frame:DrawBlob
@@ -4633,6 +4628,7 @@ Frame:GetSelectionText
 Frame:GetShadowColor
 Frame:GetShadowEffect
 Frame:GetShadowOffset
+Frame:GetSheathed
 Frame:GetSmoothProgress
 Frame:GetSmoothing
 Frame:GetSpacing
@@ -4740,8 +4736,6 @@ Frame:IsTruncated
 Frame:IsUsingModelCenterToTransform
 Frame:MakeCurrentCameraCustom
 Frame:MarkDisplayDirty
-Frame:NavigateHome
-Frame:NavigateTo
 Frame:NotifyUpdate
 Frame:NumLines
 Frame:OnReleased
@@ -4892,7 +4886,6 @@ Frame:SetFlipBookFrameHeight
 Frame:SetFlipBookFrameWidth
 Frame:SetFlipBookFrames
 Frame:SetFlipBookRows
-Frame:SetFocus
 Frame:SetFogColor
 Frame:SetFogFar
 Frame:SetFogNear
@@ -4923,6 +4916,7 @@ Frame:SetHorizTile
 Frame:SetHorizontalScroll
 Frame:SetHyperlink
 Frame:SetHyperlinkFormat
+Frame:SetIconScale
 Frame:SetIconTexture
 Frame:SetInboxItem
 Frame:SetIndentedWordWrap
@@ -5037,6 +5031,7 @@ Frame:SetShadowColor
 Frame:SetShadowEffect
 Frame:SetShadowOffset
 Frame:SetShapeshift
+Frame:SetSheathed
 Frame:SetShrinkToFitWrapped
 Frame:SetSmoothing
 Frame:SetSnapToPixelGrid
@@ -5174,7 +5169,6 @@ GameTooltip:CanNonSpaceWrap
 GameTooltip:CanSetUnit
 GameTooltip:CanWordWrap
 GameTooltip:CancelOpenCheckout
-GameTooltip:ChildUpdate
 GameTooltip:Clear
 GameTooltip:ClearColorWheelTexture
 GameTooltip:ClearDisabledTexture
@@ -5187,7 +5181,6 @@ GameTooltip:ClearModel
 GameTooltip:ClearNormalTexture
 GameTooltip:ClearPushedTexture
 GameTooltip:ClearScene
-GameTooltip:ClearText
 GameTooltip:ClearTextureSlice
 GameTooltip:ClearTransform
 GameTooltip:ClearUnits
@@ -5196,6 +5189,7 @@ GameTooltip:Click
 GameTooltip:CloseCheckout
 GameTooltip:CreateActor
 GameTooltip:CreateAnimation
+GameTooltip:CreateVectorGraphics
 GameTooltip:CycleVariation
 GameTooltip:Disable
 GameTooltip:DrawBlob
@@ -5377,6 +5371,7 @@ GameTooltip:GetSelectionText
 GameTooltip:GetShadowColor
 GameTooltip:GetShadowEffect
 GameTooltip:GetShadowOffset
+GameTooltip:GetSheathed
 GameTooltip:GetSmoothProgress
 GameTooltip:GetSmoothing
 GameTooltip:GetSpacing
@@ -5483,8 +5478,6 @@ GameTooltip:IsTruncated
 GameTooltip:IsUsingModelCenterToTransform
 GameTooltip:MakeCurrentCameraCustom
 GameTooltip:MarkDisplayDirty
-GameTooltip:NavigateHome
-GameTooltip:NavigateTo
 GameTooltip:NotifyUpdate
 GameTooltip:OnReleased
 GameTooltip:OnTextScaleUpdated
@@ -5630,7 +5623,6 @@ GameTooltip:SetFlipBookFrameHeight
 GameTooltip:SetFlipBookFrameWidth
 GameTooltip:SetFlipBookFrames
 GameTooltip:SetFlipBookRows
-GameTooltip:SetFocus
 GameTooltip:SetFogColor
 GameTooltip:SetFogFar
 GameTooltip:SetFogNear
@@ -5660,6 +5652,7 @@ GameTooltip:SetHorizTile
 GameTooltip:SetHorizontalScroll
 GameTooltip:SetHyperlink
 GameTooltip:SetHyperlinkFormat
+GameTooltip:SetIconScale
 GameTooltip:SetIconTexture
 GameTooltip:SetInboxItem
 GameTooltip:SetIndentedWordWrap
@@ -5770,6 +5763,7 @@ GameTooltip:SetShadowColor
 GameTooltip:SetShadowEffect
 GameTooltip:SetShadowOffset
 GameTooltip:SetShapeshift
+GameTooltip:SetSheathed
 GameTooltip:SetSmoothing
 GameTooltip:SetSnapToPixelGrid
 GameTooltip:SetSocketGem
@@ -5912,7 +5906,6 @@ MessageFrame:CanNonSpaceWrap
 MessageFrame:CanSetUnit
 MessageFrame:CanWordWrap
 MessageFrame:CancelOpenCheckout
-MessageFrame:ChildUpdate
 MessageFrame:ClearColorWheelTexture
 MessageFrame:ClearDisabledTexture
 MessageFrame:ClearFocus
@@ -5926,7 +5919,6 @@ MessageFrame:ClearNormalTexture
 MessageFrame:ClearPadding
 MessageFrame:ClearPushedTexture
 MessageFrame:ClearScene
-MessageFrame:ClearText
 MessageFrame:ClearTextureSlice
 MessageFrame:ClearTransform
 MessageFrame:ClearUnits
@@ -5936,6 +5928,7 @@ MessageFrame:CloseCheckout
 MessageFrame:CopyTooltip
 MessageFrame:CreateActor
 MessageFrame:CreateAnimation
+MessageFrame:CreateVectorGraphics
 MessageFrame:CycleVariation
 MessageFrame:Disable
 MessageFrame:DrawBlob
@@ -6115,6 +6108,7 @@ MessageFrame:GetScrollOffset
 MessageFrame:GetScrollPercentage
 MessageFrame:GetSelectionText
 MessageFrame:GetShadowEffect
+MessageFrame:GetSheathed
 MessageFrame:GetSmoothProgress
 MessageFrame:GetSmoothing
 MessageFrame:GetSpell
@@ -6219,8 +6213,6 @@ MessageFrame:IsTruncated
 MessageFrame:IsUsingModelCenterToTransform
 MessageFrame:MakeCurrentCameraCustom
 MessageFrame:MarkDisplayDirty
-MessageFrame:NavigateHome
-MessageFrame:NavigateTo
 MessageFrame:NotifyUpdate
 MessageFrame:NumLines
 MessageFrame:OnReleased
@@ -6374,7 +6366,6 @@ MessageFrame:SetFlipBookFrameHeight
 MessageFrame:SetFlipBookFrameWidth
 MessageFrame:SetFlipBookFrames
 MessageFrame:SetFlipBookRows
-MessageFrame:SetFocus
 MessageFrame:SetFogColor
 MessageFrame:SetFogFar
 MessageFrame:SetFogNear
@@ -6403,6 +6394,7 @@ MessageFrame:SetHorizTile
 MessageFrame:SetHorizontalScroll
 MessageFrame:SetHyperlink
 MessageFrame:SetHyperlinkFormat
+MessageFrame:SetIconScale
 MessageFrame:SetIconTexture
 MessageFrame:SetInboxItem
 MessageFrame:SetInventoryItem
@@ -6513,6 +6505,7 @@ MessageFrame:SetSequence
 MessageFrame:SetSequenceTime
 MessageFrame:SetShadowEffect
 MessageFrame:SetShapeshift
+MessageFrame:SetSheathed
 MessageFrame:SetShrinkToFitWrapped
 MessageFrame:SetSmoothing
 MessageFrame:SetSnapToPixelGrid
@@ -6652,7 +6645,6 @@ Model:CanNonSpaceWrap
 Model:CanSetUnit
 Model:CanWordWrap
 Model:CancelOpenCheckout
-Model:ChildUpdate
 Model:Clear
 Model:ClearColorWheelTexture
 Model:ClearDisabledTexture
@@ -6665,7 +6657,6 @@ Model:ClearNormalTexture
 Model:ClearPadding
 Model:ClearPushedTexture
 Model:ClearScene
-Model:ClearText
 Model:ClearTextureSlice
 Model:ClearUnits
 Model:ClearVertexOffsets
@@ -6674,6 +6665,7 @@ Model:CloseCheckout
 Model:CopyTooltip
 Model:CreateActor
 Model:CreateAnimation
+Model:CreateVectorGraphics
 Model:CycleVariation
 Model:Disable
 Model:DrawBlob
@@ -6844,6 +6836,7 @@ Model:GetScrollPercentage
 Model:GetSelectionText
 Model:GetShadowColor
 Model:GetShadowOffset
+Model:GetSheathed
 Model:GetSmoothProgress
 Model:GetSmoothing
 Model:GetSpacing
@@ -6945,8 +6938,6 @@ Model:IsStopped
 Model:IsTextCopyable
 Model:IsTruncated
 Model:MarkDisplayDirty
-Model:NavigateHome
-Model:NavigateTo
 Model:NotifyUpdate
 Model:NumLines
 Model:OnReleased
@@ -7087,7 +7078,6 @@ Model:SetFlipBookFrameHeight
 Model:SetFlipBookFrameWidth
 Model:SetFlipBookFrames
 Model:SetFlipBookRows
-Model:SetFocus
 Model:SetFogOfWarBackgroundAtlas
 Model:SetFogOfWarMaskAtlas
 Model:SetFont
@@ -7113,6 +7103,7 @@ Model:SetHorizTile
 Model:SetHorizontalScroll
 Model:SetHyperlink
 Model:SetHyperlinkFormat
+Model:SetIconScale
 Model:SetIconTexture
 Model:SetInboxItem
 Model:SetIndentedWordWrap
@@ -7214,6 +7205,7 @@ Model:SetSendMailItem
 Model:SetShadowColor
 Model:SetShadowOffset
 Model:SetShapeshift
+Model:SetSheathed
 Model:SetShrinkToFitWrapped
 Model:SetSmoothing
 Model:SetSnapToPixelGrid
@@ -7348,7 +7340,6 @@ PlayerModel:CanBeAccessedInContext
 PlayerModel:CanNonSpaceWrap
 PlayerModel:CanWordWrap
 PlayerModel:CancelOpenCheckout
-PlayerModel:ChildUpdate
 PlayerModel:Clear
 PlayerModel:ClearColorWheelTexture
 PlayerModel:ClearDisabledTexture
@@ -7361,7 +7352,6 @@ PlayerModel:ClearNormalTexture
 PlayerModel:ClearPadding
 PlayerModel:ClearPushedTexture
 PlayerModel:ClearScene
-PlayerModel:ClearText
 PlayerModel:ClearTextureSlice
 PlayerModel:ClearUnits
 PlayerModel:ClearVertexOffsets
@@ -7370,6 +7360,7 @@ PlayerModel:CloseCheckout
 PlayerModel:CopyTooltip
 PlayerModel:CreateActor
 PlayerModel:CreateAnimation
+PlayerModel:CreateVectorGraphics
 PlayerModel:CycleVariation
 PlayerModel:Disable
 PlayerModel:DrawBlob
@@ -7536,6 +7527,7 @@ PlayerModel:GetScrollPercentage
 PlayerModel:GetSelectionText
 PlayerModel:GetShadowColor
 PlayerModel:GetShadowOffset
+PlayerModel:GetSheathed
 PlayerModel:GetSmoothProgress
 PlayerModel:GetSmoothing
 PlayerModel:GetSpacing
@@ -7636,8 +7628,6 @@ PlayerModel:IsStopped
 PlayerModel:IsTextCopyable
 PlayerModel:IsTruncated
 PlayerModel:MarkDisplayDirty
-PlayerModel:NavigateHome
-PlayerModel:NavigateTo
 PlayerModel:NotifyUpdate
 PlayerModel:NumLines
 PlayerModel:OnReleased
@@ -7770,7 +7760,6 @@ PlayerModel:SetFlipBookFrameHeight
 PlayerModel:SetFlipBookFrameWidth
 PlayerModel:SetFlipBookFrames
 PlayerModel:SetFlipBookRows
-PlayerModel:SetFocus
 PlayerModel:SetFogOfWarBackgroundAtlas
 PlayerModel:SetFogOfWarMaskAtlas
 PlayerModel:SetFont
@@ -7796,6 +7785,7 @@ PlayerModel:SetHorizTile
 PlayerModel:SetHorizontalScroll
 PlayerModel:SetHyperlink
 PlayerModel:SetHyperlinkFormat
+PlayerModel:SetIconScale
 PlayerModel:SetIconTexture
 PlayerModel:SetInboxItem
 PlayerModel:SetIndentedWordWrap
@@ -7892,6 +7882,7 @@ PlayerModel:SetSendMailItem
 PlayerModel:SetShadowColor
 PlayerModel:SetShadowOffset
 PlayerModel:SetShapeshift
+PlayerModel:SetSheathed
 PlayerModel:SetShrinkToFitWrapped
 PlayerModel:SetSmoothing
 PlayerModel:SetSnapToPixelGrid
@@ -8027,7 +8018,6 @@ ScrollFrame:CanNonSpaceWrap
 ScrollFrame:CanSetUnit
 ScrollFrame:CanWordWrap
 ScrollFrame:CancelOpenCheckout
-ScrollFrame:ChildUpdate
 ScrollFrame:Clear
 ScrollFrame:ClearColorWheelTexture
 ScrollFrame:ClearDisabledTexture
@@ -8042,7 +8032,6 @@ ScrollFrame:ClearNormalTexture
 ScrollFrame:ClearPadding
 ScrollFrame:ClearPushedTexture
 ScrollFrame:ClearScene
-ScrollFrame:ClearText
 ScrollFrame:ClearTextureSlice
 ScrollFrame:ClearTransform
 ScrollFrame:ClearUnits
@@ -8052,6 +8041,7 @@ ScrollFrame:CloseCheckout
 ScrollFrame:CopyTooltip
 ScrollFrame:CreateActor
 ScrollFrame:CreateAnimation
+ScrollFrame:CreateVectorGraphics
 ScrollFrame:CycleVariation
 ScrollFrame:Disable
 ScrollFrame:DrawBlob
@@ -8239,6 +8229,7 @@ ScrollFrame:GetSelectionText
 ScrollFrame:GetShadowColor
 ScrollFrame:GetShadowEffect
 ScrollFrame:GetShadowOffset
+ScrollFrame:GetSheathed
 ScrollFrame:GetSmoothProgress
 ScrollFrame:GetSmoothing
 ScrollFrame:GetSpacing
@@ -8346,8 +8337,6 @@ ScrollFrame:IsTruncated
 ScrollFrame:IsUsingModelCenterToTransform
 ScrollFrame:MakeCurrentCameraCustom
 ScrollFrame:MarkDisplayDirty
-ScrollFrame:NavigateHome
-ScrollFrame:NavigateTo
 ScrollFrame:NotifyUpdate
 ScrollFrame:NumLines
 ScrollFrame:OnReleased
@@ -8498,7 +8487,6 @@ ScrollFrame:SetFlipBookFrameHeight
 ScrollFrame:SetFlipBookFrameWidth
 ScrollFrame:SetFlipBookFrames
 ScrollFrame:SetFlipBookRows
-ScrollFrame:SetFocus
 ScrollFrame:SetFogColor
 ScrollFrame:SetFogFar
 ScrollFrame:SetFogNear
@@ -8528,6 +8516,7 @@ ScrollFrame:SetHistoryLines
 ScrollFrame:SetHorizTile
 ScrollFrame:SetHyperlink
 ScrollFrame:SetHyperlinkFormat
+ScrollFrame:SetIconScale
 ScrollFrame:SetIconTexture
 ScrollFrame:SetInboxItem
 ScrollFrame:SetIndentedWordWrap
@@ -8641,6 +8630,7 @@ ScrollFrame:SetShadowColor
 ScrollFrame:SetShadowEffect
 ScrollFrame:SetShadowOffset
 ScrollFrame:SetShapeshift
+ScrollFrame:SetSheathed
 ScrollFrame:SetShrinkToFitWrapped
 ScrollFrame:SetSmoothing
 ScrollFrame:SetSnapToPixelGrid
@@ -8784,7 +8774,6 @@ SimpleHTML:CanNonSpaceWrap
 SimpleHTML:CanSetUnit
 SimpleHTML:CanWordWrap
 SimpleHTML:CancelOpenCheckout
-SimpleHTML:ChildUpdate
 SimpleHTML:Clear
 SimpleHTML:ClearColorWheelTexture
 SimpleHTML:ClearDisabledTexture
@@ -8799,7 +8788,6 @@ SimpleHTML:ClearNormalTexture
 SimpleHTML:ClearPadding
 SimpleHTML:ClearPushedTexture
 SimpleHTML:ClearScene
-SimpleHTML:ClearText
 SimpleHTML:ClearTextureSlice
 SimpleHTML:ClearTransform
 SimpleHTML:ClearUnits
@@ -8809,6 +8797,7 @@ SimpleHTML:CloseCheckout
 SimpleHTML:CopyTooltip
 SimpleHTML:CreateActor
 SimpleHTML:CreateAnimation
+SimpleHTML:CreateVectorGraphics
 SimpleHTML:CycleVariation
 SimpleHTML:Disable
 SimpleHTML:DrawBlob
@@ -8989,6 +8978,7 @@ SimpleHTML:GetScaledDesiredWidth
 SimpleHTML:GetScrollPercentage
 SimpleHTML:GetSelectionText
 SimpleHTML:GetShadowEffect
+SimpleHTML:GetSheathed
 SimpleHTML:GetSmoothProgress
 SimpleHTML:GetSmoothing
 SimpleHTML:GetSpell
@@ -9093,8 +9083,6 @@ SimpleHTML:IsTruncated
 SimpleHTML:IsUsingModelCenterToTransform
 SimpleHTML:MakeCurrentCameraCustom
 SimpleHTML:MarkDisplayDirty
-SimpleHTML:NavigateHome
-SimpleHTML:NavigateTo
 SimpleHTML:NotifyUpdate
 SimpleHTML:NumLines
 SimpleHTML:OnReleased
@@ -9245,7 +9233,6 @@ SimpleHTML:SetFlipBookFrameHeight
 SimpleHTML:SetFlipBookFrameWidth
 SimpleHTML:SetFlipBookFrames
 SimpleHTML:SetFlipBookRows
-SimpleHTML:SetFocus
 SimpleHTML:SetFogColor
 SimpleHTML:SetFogFar
 SimpleHTML:SetFogNear
@@ -9273,6 +9260,7 @@ SimpleHTML:SetHistoryLines
 SimpleHTML:SetHorizTile
 SimpleHTML:SetHorizontalScroll
 SimpleHTML:SetHyperlink
+SimpleHTML:SetIconScale
 SimpleHTML:SetIconTexture
 SimpleHTML:SetInboxItem
 SimpleHTML:SetInsertMode
@@ -9382,6 +9370,7 @@ SimpleHTML:SetSequence
 SimpleHTML:SetSequenceTime
 SimpleHTML:SetShadowEffect
 SimpleHTML:SetShapeshift
+SimpleHTML:SetSheathed
 SimpleHTML:SetShrinkToFitWrapped
 SimpleHTML:SetSmoothing
 SimpleHTML:SetSnapToPixelGrid
@@ -9522,7 +9511,6 @@ Slider:CanNonSpaceWrap
 Slider:CanSetUnit
 Slider:CanWordWrap
 Slider:CancelOpenCheckout
-Slider:ChildUpdate
 Slider:Clear
 Slider:ClearColorWheelTexture
 Slider:ClearDisabledTexture
@@ -9537,7 +9525,6 @@ Slider:ClearNormalTexture
 Slider:ClearPadding
 Slider:ClearPushedTexture
 Slider:ClearScene
-Slider:ClearText
 Slider:ClearTextureSlice
 Slider:ClearTransform
 Slider:ClearUnits
@@ -9547,6 +9534,7 @@ Slider:CloseCheckout
 Slider:CopyTooltip
 Slider:CreateActor
 Slider:CreateAnimation
+Slider:CreateVectorGraphics
 Slider:CycleVariation
 Slider:DrawBlob
 Slider:DrawNone
@@ -9731,6 +9719,7 @@ Slider:GetSelectionText
 Slider:GetShadowColor
 Slider:GetShadowEffect
 Slider:GetShadowOffset
+Slider:GetSheathed
 Slider:GetSmoothProgress
 Slider:GetSmoothing
 Slider:GetSpacing
@@ -9832,8 +9821,6 @@ Slider:IsTruncated
 Slider:IsUsingModelCenterToTransform
 Slider:MakeCurrentCameraCustom
 Slider:MarkDisplayDirty
-Slider:NavigateHome
-Slider:NavigateTo
 Slider:NotifyUpdate
 Slider:NumLines
 Slider:OnReleased
@@ -9983,7 +9970,6 @@ Slider:SetFlipBookFrameHeight
 Slider:SetFlipBookFrameWidth
 Slider:SetFlipBookFrames
 Slider:SetFlipBookRows
-Slider:SetFocus
 Slider:SetFogColor
 Slider:SetFogFar
 Slider:SetFogNear
@@ -10014,6 +10000,7 @@ Slider:SetHorizTile
 Slider:SetHorizontalScroll
 Slider:SetHyperlink
 Slider:SetHyperlinkFormat
+Slider:SetIconScale
 Slider:SetIconTexture
 Slider:SetInboxItem
 Slider:SetIndentedWordWrap
@@ -10125,6 +10112,7 @@ Slider:SetShadowColor
 Slider:SetShadowEffect
 Slider:SetShadowOffset
 Slider:SetShapeshift
+Slider:SetSheathed
 Slider:SetShrinkToFitWrapped
 Slider:SetSmoothing
 Slider:SetSnapToPixelGrid
@@ -10266,7 +10254,6 @@ StatusBar:CanNonSpaceWrap
 StatusBar:CanSetUnit
 StatusBar:CanWordWrap
 StatusBar:CancelOpenCheckout
-StatusBar:ChildUpdate
 StatusBar:Clear
 StatusBar:ClearColorWheelTexture
 StatusBar:ClearDisabledTexture
@@ -10281,7 +10268,6 @@ StatusBar:ClearNormalTexture
 StatusBar:ClearPadding
 StatusBar:ClearPushedTexture
 StatusBar:ClearScene
-StatusBar:ClearText
 StatusBar:ClearTextureSlice
 StatusBar:ClearTransform
 StatusBar:ClearUnits
@@ -10291,6 +10277,7 @@ StatusBar:CloseCheckout
 StatusBar:CopyTooltip
 StatusBar:CreateActor
 StatusBar:CreateAnimation
+StatusBar:CreateVectorGraphics
 StatusBar:CycleVariation
 StatusBar:Disable
 StatusBar:DrawBlob
@@ -10476,6 +10463,7 @@ StatusBar:GetSelectionText
 StatusBar:GetShadowColor
 StatusBar:GetShadowEffect
 StatusBar:GetShadowOffset
+StatusBar:GetSheathed
 StatusBar:GetSmoothProgress
 StatusBar:GetSmoothing
 StatusBar:GetSpacing
@@ -10577,8 +10565,6 @@ StatusBar:IsTruncated
 StatusBar:IsUsingModelCenterToTransform
 StatusBar:MakeCurrentCameraCustom
 StatusBar:MarkDisplayDirty
-StatusBar:NavigateHome
-StatusBar:NavigateTo
 StatusBar:NotifyUpdate
 StatusBar:NumLines
 StatusBar:OnReleased
@@ -10733,7 +10719,6 @@ StatusBar:SetFlipBookFrameHeight
 StatusBar:SetFlipBookFrameWidth
 StatusBar:SetFlipBookFrames
 StatusBar:SetFlipBookRows
-StatusBar:SetFocus
 StatusBar:SetFogColor
 StatusBar:SetFogFar
 StatusBar:SetFogNear
@@ -10764,6 +10749,7 @@ StatusBar:SetHorizTile
 StatusBar:SetHorizontalScroll
 StatusBar:SetHyperlink
 StatusBar:SetHyperlinkFormat
+StatusBar:SetIconScale
 StatusBar:SetIconTexture
 StatusBar:SetInboxItem
 StatusBar:SetIndentedWordWrap
@@ -10876,6 +10862,7 @@ StatusBar:SetShadowColor
 StatusBar:SetShadowEffect
 StatusBar:SetShadowOffset
 StatusBar:SetShapeshift
+StatusBar:SetSheathed
 StatusBar:SetShrinkToFitWrapped
 StatusBar:SetSmoothing
 StatusBar:SetSnapToPixelGrid
@@ -11013,7 +11000,6 @@ Texture:CanNonSpaceWrap
 Texture:CanSetUnit
 Texture:CanWordWrap
 Texture:CancelOpenCheckout
-Texture:ChildUpdate
 Texture:Clear
 Texture:ClearAlphaGradient
 Texture:ClearAttribute
@@ -11031,7 +11017,6 @@ Texture:ClearNormalTexture
 Texture:ClearPadding
 Texture:ClearPushedTexture
 Texture:ClearScene
-Texture:ClearText
 Texture:ClearTransform
 Texture:ClearUnits
 Texture:Click
@@ -11043,6 +11028,7 @@ Texture:CreateFontString
 Texture:CreateLine
 Texture:CreateMaskTexture
 Texture:CreateTexture
+Texture:CreateVectorGraphics
 Texture:CycleVariation
 Texture:DesaturateHierarchy
 Texture:Disable
@@ -11255,6 +11241,7 @@ Texture:GetSelectionText
 Texture:GetShadowColor
 Texture:GetShadowEffect
 Texture:GetShadowOffset
+Texture:GetSheathed
 Texture:GetSmoothProgress
 Texture:GetSmoothing
 Texture:GetSpacing
@@ -11370,8 +11357,6 @@ Texture:LockHighlight
 Texture:Lower
 Texture:MakeCurrentCameraCustom
 Texture:MarkDisplayDirty
-Texture:NavigateHome
-Texture:NavigateTo
 Texture:NotifyUpdate
 Texture:NumLines
 Texture:OnReleased
@@ -11532,7 +11517,6 @@ Texture:SetFlipBookFrameHeight
 Texture:SetFlipBookFrameWidth
 Texture:SetFlipBookFrames
 Texture:SetFlipBookRows
-Texture:SetFocus
 Texture:SetFogColor
 Texture:SetFogFar
 Texture:SetFogNear
@@ -11568,6 +11552,7 @@ Texture:SetHyperlinkFormat
 Texture:SetHyperlinkPropagateToParent
 Texture:SetHyperlinksEnabled
 Texture:SetID
+Texture:SetIconScale
 Texture:SetIconTexture
 Texture:SetIgnoringChildrenForBounds
 Texture:SetInboxItem
@@ -11686,6 +11671,7 @@ Texture:SetShadowColor
 Texture:SetShadowEffect
 Texture:SetShadowOffset
 Texture:SetShapeshift
+Texture:SetSheathed
 Texture:SetShrinkToFitWrapped
 Texture:SetSmoothing
 Texture:SetSocketGem

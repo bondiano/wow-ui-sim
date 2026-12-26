@@ -12,6 +12,14 @@
 pub struct SpellBookEntry {
     pub spell_id: u32,
     pub is_passive: bool,
+    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. Only the Mists book has future spells.
+    pub available_level: i32,
+}
+
+impl SpellBookEntry {
+    pub(crate) fn is_future(&self) -> bool {
+        self.available_level > 0
+    }
 }
 
 /// A skill line (tab/group) in the spellbook.
@@ -28,6 +36,7 @@ const fn spell(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: false,
+        available_level: 0,
     }
 }
 
@@ -35,6 +44,7 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
     SpellBookEntry {
         spell_id,
         is_passive: true,
+        available_level: 0,
     }
 }
 
@@ -146,10 +156,18 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(feature = "retail-12-1-5")]
 mod retail;
 
-#[cfg(feature = "client-wowforever")]
-mod forever;
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+mod class_book;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+pub(crate) use class_book::PROFESSION_LINES;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
     ..PALADIN_GENERAL_LINE
@@ -212,7 +230,7 @@ static SKILL_LINES: &[SkillLineData] = &[
     MINING_LINE,
 ];
 
-pub(crate) type SpellbookSlot = (i32, SpellBookEntry, &'static SkillLineData);
+pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
@@ -220,26 +238,43 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
     }
-    #[cfg(feature = "client-wowforever")]
-    if sim.player.class_index != 2 {
-        return forever::class_catalogue(sim.player.class_index).unwrap_or(&[
-            NEUTRAL_GENERAL_LINE,
-            BLACKSMITHING_LINE,
-            MINING_LINE,
-        ]);
+    #[cfg(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    ))]
+    {
+        class_book::player_book(sim)
     }
-    let _ = sim;
-    SKILL_LINES
+    // Retail and PTR.
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )))]
+    {
+        let _ = sim;
+        SKILL_LINES
+    }
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn starter_class_actions(class_index: i32) -> impl Iterator<Item = u32> {
-    forever::class_catalogue(class_index)
-        .and_then(|lines| lines.get(1))
+/// Active spells of the class tab that the player knows.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn starter_class_actions(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> + '_ {
+    let lines = retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index);
+    let class_line = lines.and_then(|lines| lines.get(1));
+    class_line
         .into_iter()
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
 pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static [SkillLineData] {
@@ -248,10 +283,7 @@ pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static 
     player_catalogue(&sim)
 }
 
-pub(crate) fn slot_at(
-    lines: &'static [SkillLineData],
-    slot: i32,
-) -> Option<(i32, &'static SpellBookEntry, &'static SkillLineData)> {
+pub(crate) fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<SpellbookSlot> {
     let mut remaining = usize::try_from(slot.checked_sub(1)?).ok()?;
     for (index, line) in lines.iter().enumerate() {
         if let Some(entry) = line.spells.get(remaining) {
@@ -263,29 +295,11 @@ pub(crate) fn slot_at(
 }
 
 pub(crate) fn player_slot(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
-    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
-    slot_for_player(&sim, slot)
+    slot_at(catalogue_for_lua(state), slot)
 }
 
 pub(crate) fn slot_for_player(sim: &crate::lua_api::SimState, slot: i32) -> Option<SpellbookSlot> {
-    let lines = player_catalogue(sim);
-    #[cfg(feature = "client-wowforever")]
-    if let Some(trained) = sim
-        .trainer
-        .trained_class_spells
-        .get(&sim.player.class_index)
-    {
-        let class_line = line_at(lines, 2)?;
-        let first = line_offset(lines, 3) + 1;
-        if slot >= first {
-            if let Some(entry) = trained.get((slot - first) as usize) {
-                return Some((2, spell(entry.spell_id), class_line));
-            }
-            return slot_at(lines, slot - trained.len() as i32)
-                .map(|(i, entry, line)| (i, *entry, line));
-        }
-    }
-    slot_at(lines, slot).map(|(i, entry, line)| (i, *entry, line))
+    slot_at(player_catalogue(sim), slot)
 }
 
 pub(crate) fn player_line_bounds(
@@ -293,50 +307,10 @@ pub(crate) fn player_line_bounds(
     index: i32,
 ) -> Option<(i32, usize)> {
     let lines = player_catalogue(sim);
-    let offset = line_offset(lines, index);
-    let count = line_at(lines, index)?.spells.len();
-    #[cfg(feature = "client-wowforever")]
-    if let Some(trained) = sim
-        .trainer
-        .trained_class_spells
-        .get(&sim.player.class_index)
-    {
-        return Some(match index {
-            1 => (offset, count),
-            2 => (offset, count + trained.len()),
-            _ => (offset + trained.len() as i32, count),
-        });
-    }
-    Some((offset, count))
-}
-
-pub(crate) fn find_player_slot(state: &rilua::vm::state::LuaState, id: u32) -> Option<(i32, i32)> {
-    let sim = crate::lua_api::methods::borrow_state(state).ok()?;
-    let lines = player_catalogue(&sim);
-    let base = find_catalogue_slot(lines, id);
-    #[cfg(feature = "client-wowforever")]
-    if let Some(trained) = sim
-        .trainer
-        .trained_class_spells
-        .get(&sim.player.class_index)
-    {
-        let end = line_offset(lines, 3);
-        if let Some((slot, bank)) = base {
-            return Some((
-                if slot > end {
-                    slot + trained.len() as i32
-                } else {
-                    slot
-                },
-                bank,
-            ));
-        }
-        return trained
-            .iter()
-            .position(|row| row.spell_id == id)
-            .map(|i| (end + i as i32 + 1, 0));
-    }
-    base
+    Some((
+        line_offset(lines, index),
+        line_at(lines, index)?.spells.len(),
+    ))
 }
 
 pub(crate) fn line_at(
@@ -363,6 +337,17 @@ pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> b
         .any(|entry| entry.spell_id == spell_id)
 }
 
+/// Whether the book has the spell as `FUTURESPELL`.
+pub(crate) fn is_future_spell(lines: &[SkillLineData], spell_id: u32) -> bool {
+    let mut entries = lines.iter().flat_map(|line| line.spells);
+    entries.any(|entry| entry.spell_id == spell_id && entry.is_future())
+}
+
+/// A learned spell or a spell of the player's catalogue.
+pub(crate) fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    sim.known_spells.contains(&spell_id) || player_knows_catalogue_spell(sim, spell_id)
+}
+
 pub(crate) fn player_knows_catalogue_spell(
     sim: &crate::lua_api::state::SimState,
     spell_id: u32,
@@ -371,7 +356,10 @@ pub(crate) fn player_knows_catalogue_spell(
     if trained_spell(sim, spell_id).is_some() {
         return true;
     }
-    if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
+    // Classic and Forever know what they learned from their class data.
+    if crate::client_profile::LEARNS_FROM_CLASS_DATA
+        || !is_known_in_catalogue(player_catalogue(sim), spell_id)
+    {
         return false;
     }
     #[cfg(feature = "retail-12-1-5")]
@@ -399,17 +387,13 @@ pub(crate) fn trained_spell(
 }
 
 #[cfg(feature = "client-wowforever")]
-pub(crate) fn is_lower_rank(sim: &crate::lua_api::SimState, id: u32) -> bool {
-    sim.spellbook_low_rank.contains(&id)
-        || sim
-            .trainer
-            .trained_class_spells
-            .get(&sim.player.class_index)
-            .is_some_and(|spells| {
-                spells
-                    .iter()
-                    .any(|spell| spell.previous_rank_spell_id == Some(id))
-            })
+pub(crate) use crate::c_api::c_spell_book::is_lower_rank;
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) use super::real::known_spell_names::find_player_spell_by_name;
+
+pub(crate) fn find_player_slot(state: &rilua::vm::state::LuaState, id: u32) -> Option<(i32, i32)> {
+    find_catalogue_slot(catalogue_for_lua(state), id)
 }
 
 pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Option<(i32, i32)> {
@@ -420,31 +404,49 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
-pub(crate) fn find_player_spell_by_name(sim: &crate::lua_api::SimState, name: &str) -> Option<u32> {
-    #[cfg(feature = "client-wowforever")]
-    if let Some(spell) = sim
-        .trainer
-        .trained_class_spells
-        .get(&sim.player.class_index)
-        .and_then(|spells| {
-            spells
-                .iter()
-                .rev()
-                .find(|row| row.name.eq_ignore_ascii_case(name))
-        })
-    {
-        return Some(spell.spell_id);
-    }
-    find_catalogue_spell(player_catalogue(sim), name)
+/// The spells that the player's book shows as his: no `FUTURESPELL` and no off-spec line.
+/// The name lookups of the clients with `known_spells` read this.
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wowforever"
+))]
+pub(crate) fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
+    let lines = player_catalogue(sim).iter();
+    lines
+        .filter(|line| line.off_spec_id.is_none())
+        .flat_map(|line| line.spells)
+        .filter(|entry| !entry.is_future())
+        .map(|entry| entry.spell_id)
 }
 
+/// The one-based skill line of the player's book that holds the spell as his.
+#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
+pub(crate) fn held_skill_line(
+    sim: &crate::lua_api::state::SimState,
+    spell_id: u32,
+) -> Option<usize> {
+    let holds = |line: &SkillLineData| {
+        let mut entries = line.spells.iter();
+        line.off_spec_id.is_none()
+            && entries.any(|entry| entry.spell_id == spell_id && !entry.is_future())
+    };
+    let index = player_catalogue(sim).iter().position(holds)?;
+    Some(index + 1)
+}
+
+/// A `FUTURESPELL` is not found by name.
 pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
-    lines.iter().flat_map(|line| line.spells).find_map(|entry| {
-        let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
-        entry_name
-            .eq_ignore_ascii_case(name)
-            .then_some(entry.spell_id)
-    })
+    let entries = lines.iter().flat_map(|line| line.spells);
+    entries
+        .filter(|entry| !entry.is_future())
+        .find_map(|entry| {
+            let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
+            entry_name
+                .eq_ignore_ascii_case(name)
+                .then_some(entry.spell_id)
+        })
 }
 
 pub(crate) type SpellPresentation = (
@@ -491,10 +493,6 @@ pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static st
         let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
         return Some((name, subtext, icon));
     }
-    #[cfg(feature = "client-wowforever")]
-    if let Some((name, icon)) = forever::metadata(spell_id) {
-        return Some((name, "", icon));
-    }
     crate::spells::get_spell(spell_id)
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
 }
@@ -520,27 +518,6 @@ pub fn get_spell_at_slot(
     slot: i32,
 ) -> Option<(i32, &'static SpellBookEntry, &'static SkillLineData)> {
     slot_at(SKILL_LINES, slot)
-}
-
-/// Get the slot index offset for a skill line (0-based, for UI itemIndexOffset).
-pub fn skill_line_offset(index: i32) -> i32 {
-    line_offset(SKILL_LINES, index)
-}
-
-/// Check if a spell ID is known (exists in any non-offspec skill line).
-pub fn is_spell_known(spell_id: u32) -> bool {
-    is_known_in_catalogue(SKILL_LINES, spell_id)
-}
-
-/// Find a spell ID by name (case-insensitive).
-pub fn find_spell_by_name(name: &str) -> Option<u32> {
-    find_catalogue_spell(SKILL_LINES, name)
-}
-
-/// Find the spellbook slot for a given spell ID.
-/// Returns (slot_index, spell_bank) where spell_bank is 0 for player.
-pub fn find_spell_slot(spell_id: u32) -> Option<(i32, i32)> {
-    find_catalogue_slot(SKILL_LINES, spell_id)
 }
 
 pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {

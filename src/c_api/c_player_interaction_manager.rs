@@ -32,6 +32,9 @@ pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod shard_transfer;
+/// `Enum.PlayerInteractionType.QuestGiver`.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
 /// The mailbox opens with `MAIL_SHOW` before the manager event. VERIFIED for Mists (5.5.4.70631,
@@ -245,7 +248,7 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
 }
 
 /// PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
-fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
+pub(crate) fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
     fire_named_event_state(
         state,
         "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",

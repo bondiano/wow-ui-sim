@@ -285,7 +285,7 @@ dependencies = [
 [[package]]
 name = "asset-resolver"
 version = "0.1.0"
-source = "git+https://github.com/world-of-osso/asset-resolver?rev=33bfe439df82cd2f69257798fd163abc42f8f4a3#33bfe439df82cd2f69257798fd163abc42f8f4a3"
+source = "git+https://github.com/Osso/asset-resolver?rev=b5ccbe99da35441ca4ec4c5dc752d844faf9d91b#b5ccbe99da35441ca4ec4c5dc752d844faf9d91b"
 dependencies = [
  "binrw",
  "cascette-client-storage",
@@ -4966,7 +4966,7 @@ dependencies = [
 [[package]]
 name = "rilua"
 version = "0.1.21"
-source = "git+https://github.com/Osso/rilua.git?rev=63b189edf5e2997ca758e864ede254b76de2fcfb#63b189edf5e2997ca758e864ede254b76de2fcfb"
+source = "git+https://github.com/Osso/rilua.git?rev=af5fff7c121a1e1cc4d224fa8dca8826960a3e56#af5fff7c121a1e1cc4d224fa8dca8826960a3e56"
 dependencies = [
  "smallvec",
 ]
@@ -5504,6 +5504,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "iced",
+ "sim-data-profile",
  "sim-texture",
  "sim-widget",
  "wgpu",

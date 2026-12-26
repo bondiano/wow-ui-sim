@@ -12,9 +12,7 @@ FontString:ClearScripts
 FontString:FindCharacterIndexAtCoordinate
 FontString:GetAlphaGradient
 FontString:GetFieldSize
-FontString:GetScaleAnimationMode
 FontString:OnColorsUpdated
-FontString:SetScaleAnimationMode
 FontString:SetVertexColorFromBoolean
 Frame:ClearScripts
 Frame:SetATTTooltip

@@ -62,6 +62,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Forever auction house](auction-house.md) — SetAuctionMarket, OpenAuctionHouse, SetAuctionMarketPolicy, CompleteAuctionSale
 - [Bank state](bank.md) — SetBankViewableTypes, SetShouldUsePlayerBagsInBank, SetPurchasedBankTabData
 - [Dye colors](dye-colors.md) — SetDyeColorsForItem
+- [Engraving runes](engraving.md) — SetEngravingEnabled, SetEngravingRune, ClearEngravingRunes
 - [Collections](collections.md) — AddTransmog, RemoveTransmog, SetTransmogAvailability, CollectMount, UncollectMount, CollectPet, UncollectPet, CollectToy, UncollectToy, CollectCampsite, UncollectCampsite, SetAchievementEarned, EarnAchievement
 - [PvP](pvp.md) — SetPvPEnabled, SetHonorLevel, SetArenaCrowdControl
 - [Guild](guild.md) — SetGuildInfo, ClearGuild, JoinGuild, LeaveGuild

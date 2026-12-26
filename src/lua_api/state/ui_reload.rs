@@ -12,6 +12,7 @@ impl SimState {
 
     pub(crate) fn discard_ui_environment(&mut self) {
         self.discard_ui_registries();
+        self.discard_frame_handles();
         self.discard_ui_callbacks();
         self.discard_addon_runtime();
         self.discard_ui_xml_state();
@@ -24,6 +25,8 @@ impl SimState {
         self.ui_reload_requested = false;
         self.ui_reloaded = true;
         self.is_logged_in = false;
+        // The new addon files load under the long script limit (answer 183).
+        self.startup_script_watchdog_phase = true;
         // INFERRED: reconstructed addons load before the next world-entry dispatch.
         if crate::client_profile::ACTIVE.publishes_edit_mode_layouts() {
             self.in_world = false;
@@ -54,6 +57,20 @@ impl SimState {
             self.auction_item_searches.clear();
             self.auction_owned.clear();
         }
+    }
+
+    /// Handles to frames of the retired registry. A kept one stops the creation of the frame
+    /// in the new environment, or names a frame that no longer exists.
+    fn discard_frame_handles(&mut self) {
+        self.ping_radial_frame = None;
+        // The next navigation update creates the frame again (answer 183).
+        self.navigation_frame_active = false;
+        #[cfg(feature = "client-wrath")]
+        {
+            self.wrath_legacy.mini_map_arrows = None;
+        }
+        #[cfg(feature = "retail-12-0-7")]
+        self.url_texture_inputs.pending.clear();
     }
 
     fn discard_ui_registries(&mut self) {
@@ -110,6 +127,7 @@ impl SimState {
         self.addon_initialization_failures.clear();
         self.loading_addon_index = None;
         self.loading_addon_stack.clear();
+        self.finished_addon_loads = 0;
         self.loading_addon_secure_env = None;
         self.executing_addon_index = None;
         self.loading_nil_symbol_environment = None;
@@ -134,6 +152,10 @@ impl SimState {
         self.pending_warnings.clear();
         self.warning_operations.clear();
         self.xml_intrinsics.clear();
+        // VERIFIED (answer 189, Retail and Mists): the client resets its binding tables and
+        // requests the saved sets after the new UI files, so an unsaved change is lost.
+        self.keybindings.reset_tables();
+        self.keybindings.discard_declarations();
         self.toc_file_locations.clear();
         self.defer_xml_frame_anchors = false;
     }
@@ -145,6 +167,12 @@ impl SimState {
         self.active_drag_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;
+        crate::c_api::cursor_return::clear_for_reload(self);
+        // VERIFIED (request 182 part C, Retail and Mists): the client empties the override
+        // table before the new addons load. INFERRED for the other clients, and for the
+        // pending releases, which belong to the old environment. `base` stays.
+        self.keybindings.overrides.clear();
+        self.keybindings.pending_releases.clear();
         #[cfg(feature = "simulated-mouse-input")]
         self.simulated_mouse_inputs.clear();
     }

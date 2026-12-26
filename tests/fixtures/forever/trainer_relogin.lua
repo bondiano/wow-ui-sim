@@ -4,6 +4,8 @@ assert(UnitName("player") == name and select(2, UnitClass("player")) == "WARRIOR
 local offer = [=[[
     {"spellID":284,"previousRankSpellID":78,"name":"Heroic Strike","rankText":"Rank 2","icon":132282,"cost":100,"requiredLevel":8}
 ]]=]
+-- Keep the level kit at rank 1 so only a saved purchase can supply rank 2.
+A_Admin.SetPlayerLevel(1)
 local bank = Enum.SpellBookSpellBank.Player
 local first = assert(C_SpellBook.FindSpellBookSlotForSpell(78), "starter Heroic Strike")
 local function assertTrained()
@@ -33,7 +35,8 @@ else
         assert(GetMoney() ~= paidBalance, "second Warrior has a separate wallet")
     else
         assert(phase == "buy")
-        A_Admin.SetPlayerLevel(20)
+        A_Admin.SetPlayerLevel(8)
+        A_Admin.UnlearnSpell(284)
         A_Admin.SetMoney(paidBalance + 100)
         A_Admin.OpenClassTrainer(offer)
         assert(ClassTrainerFrame:IsVisible(), "original trainer panel is visible")

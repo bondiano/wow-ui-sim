@@ -4,18 +4,20 @@ Byte-for-byte copies of reviewed `complete-diff_methods_{extra,missing}.txt` fil
 
 | Profile | Actual epoch | Forbidden | OnUpdate | Extra rows | Missing rows |
 |---|---|---:|---:|---:|---:|
-| retail | retail-12-1-5 | 1 | 1 | 12413 | 33 |
-| ptr | retail-12-1-5 | 1 | 1 | 12412 | 33 |
-| wrath | no-retail-epoch | 0 | 0 | 11633 | 38 |
-| mists | no-retail-epoch | 0 | 0 | 11633 | 38 |
-| era | no-retail-epoch | 0 | 0 | 11633 | 38 |
-| anniversary | no-retail-epoch | 0 | 0 | 11633 | 38 |
-| wowforever | no-retail-epoch | 1 | 1 | 11798 | 38 |
+| retail | retail-12-1-5 | 1 | 1 | 12245 | 33 |
+| ptr | retail-12-1-5 | 1 | 1 | 12400 | 33 |
+| wrath | no-retail-epoch | 0 | 0 | 11908 | 43 |
+| mists | no-retail-epoch | 0 | 0 | 11501 | 38 |
+| era | no-retail-epoch | 0 | 0 | 11495 | 38 |
+| anniversary | no-retail-epoch | 0 | 0 | 11495 | 38 |
+| wowforever | no-retail-epoch | 1 | 1 | 11784 | 36 |
 
 Layout: `<profile>/<actual-epoch>/forbidden-<0or1>-on-update-<0or1>/diff_methods_{extra,missing}.txt`.
 
 PROVENANCE: Retail 12.1.5 baseline generated twice on 2026-11-03 from build `fef520c5b` with `integration method_diff_coverage::refresh_method_diff_files --exact --ignored --nocapture`. Both runs were byte-identical. Against the root Retail 12.1.0 baseline, the extra set adds 32 rounding rows and `MessageFrame:RemoveMessagesByAccessID`; the missing set is unchanged. Rounding is declared by pinned `Blizzard_APIDocumentationGenerated/SimpleScriptRegionAPIDocumentation.lua:202,653`. The message method remains on MessageFrame by the tested simulator contract; the frozen discovery is not a native oracle.
 
-The Forever baseline tracks the current simulator metatables. The extra set excludes path-only `CreateControlPoint` and four mixin helpers. It includes the shared focus, text-width and slot-visibility methods, texture-only file dimensions and `MessageFrame:RemoveMessagesByAccessID`. The missing set is unchanged.
+The Forever baseline tracks the current simulator metatables. The 2026-12-26 refresh uses the merged Forever build and the frozen discovery inventory. It records the shared vector graphics, icon scale and sheathing methods, limits focus and navigation to their widget types, and removes ChildUpdate from the shared index. FontString now supplies both scale animation mode methods. These rows describe simulator registration only.
+
+Classic clients, 2026-12-25: a new row was added only where wowless `uiobjects.yaml` of the client's product names the method for that type (Mists 26, Era 20, Anniversary 20). The other new rows of Mists, Era and Anniversary stay out, so their extra-methods test fails. Named cause: one base method table for all types gives a method to types that do not have it natively. Another cause, 3 rows per client: `MessageFrame:RemoveMessagesByAccessID`, `Texture:GetFileWidth` and `Texture:GetFileHeight` are not in the wowless lists. They are not native on Mists 5.5.4.70631 and Retail 12.1.5.70688 (VERIFIED, clean-room answer 246); Era and Anniversary are UNKNOWN. Wrath has no native list: its 449 new extra rows and 5 new missing `MessageFrame` rows are simulator results.
 
 Configuration-specific selection follows the user-approved policy; these files retain reviewed simulator comparison results, not native catalogs. Selection is for the current explicit configuration, not automatic execution of the full matrix. The root [extra](../diff_methods_extra.txt) and [missing](../diff_methods_missing.txt) files retain the Retail 12.1.0 baseline. Frozen WowDiscovery remains unchanged.

@@ -3,7 +3,7 @@
 use super::*;
 use crate::client_profile::{ACTIVE, ClientProfile};
 
-// Vanilla ItemSubClass (data/db2/era-1.15.9.70576) has no Trade Goods row 4.
+// Vanilla ItemSubClass (data/db2/era-1.15.9.70003) has no Trade Goods row 4.
 #[test]
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
 fn test_c_item_get_sub_class_info() {

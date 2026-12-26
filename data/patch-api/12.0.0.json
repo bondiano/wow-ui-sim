@@ -85047,7 +85047,7 @@
         }
       ],
       "tests": [
-        "tests/duration_core.rs::duration_curve_elapsed_percent_is_modifier_invariant",
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/duration_core.rs::duration_curve_elapsed_percent_is_modifier_invariant",
         "tests/duration_core.rs::duration_curve_color_results_preserve_rgba_for_all_four_queries",
         "tests/duration_core.rs::duration_curve_live_point_reconfiguration_changes_all_queries",
         "tests/duration_core.rs::duration_curve_invalid_modifiers_preserve_duration_and_curve_state",
@@ -85131,7 +85131,7 @@
         }
       ],
       "tests": [
-        "tests/duration_core.rs::duration_curve_remaining_percent_is_modifier_invariant",
+        "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/duration_core.rs::duration_curve_remaining_percent_is_modifier_invariant",
         "tests/duration_core.rs::duration_curve_color_results_preserve_rgba_for_all_four_queries",
         "tests/duration_core.rs::duration_curve_live_point_reconfiguration_changes_all_queries",
         "tests/duration_core.rs::duration_curve_invalid_modifiers_preserve_duration_and_curve_state",
@@ -98449,9 +98449,8 @@
         },
         {
           "kind": "source",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:src/lua_api/workarounds/temporary/reputation_state.rs",
-          "source_hash": "479252127c0e8d3c43dc3a8e8ef100db025f2dd7705f802800bf3b9b8296dc10",
-          "summary": "Temporary reputation fallback surface."
+          "reference": "src/c_api/reputation_model.rs",
+          "summary": "Reputation model of the clients with the Retail 12 API."
         },
         {
           "kind": "source",

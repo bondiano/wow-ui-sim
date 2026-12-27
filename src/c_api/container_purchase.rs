@@ -36,7 +36,7 @@ pub struct PurchaseInputs {
     pub battle_pay: HashSet<u64>,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PurchaseRecord {
     pub money: u64,
     pub expiration: i64,
@@ -59,6 +59,18 @@ pub struct PurchaseComponent {
     pub icon_file_id: Option<u32>,
     /// Item hyperlink or currency display name, depending on the component kind.
     pub text: String,
+}
+
+impl PurchaseInputs {
+    /// The record and the seconds of an item that can still be refunded.
+    pub(crate) fn refundable(&self, identity: u64) -> Option<(&PurchaseRecord, i128)> {
+        if self.excluded_identity == Some(identity) {
+            return None;
+        }
+        let record = self.records.get(&identity)?;
+        let seconds = i128::from(record.expiration) - i128::from(self.refund_clock) + 7200;
+        (seconds > 0).then_some((record, seconds))
+    }
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -106,12 +118,8 @@ fn live_purchase(
     }
     let input = &sim.purchase_inputs;
     let identity = input.item(container, slot, equipped)?;
-    if input.excluded_identity == Some(identity) {
-        return None;
-    }
-    let record = input.records.get(&identity)?;
-    let seconds = i128::from(record.expiration) - i128::from(input.refund_clock) + 7200;
-    (seconds > 0).then_some((identity, record, seconds))
+    let (record, seconds) = input.refundable(identity)?;
+    Some((identity, record, seconds))
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

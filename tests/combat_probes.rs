@@ -11,18 +11,17 @@ fn env() -> WowLuaEnv {
 #[test]
 fn all_probes_false_by_default() {
     let env = env();
-    let probes: (bool, bool, bool, bool, bool) = env
+    let probes: (bool, bool, bool, bool) = env
         .eval(
             r#"
             return InCombatLockdown(),
                    IsEncounterInProgress(),
                    IsResting(),
-                   IsFlyableArea(),
-                   IsBattlefieldArena()
+                   IsFlyableArea()
             "#,
         )
         .unwrap();
-    assert_eq!(probes, (false, false, false, false, false));
+    assert_eq!(probes, (false, false, false, false));
 }
 
 #[test]
@@ -83,12 +82,28 @@ fn is_flyable_area_reads_world_flag() {
     assert!(b);
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn is_battlefield_arena_reads_world_flag() {
     let env = env();
+    assert!(!env.eval::<bool>("return IsBattlefieldArena()").unwrap());
     env.state().borrow_mut().world.battlefield_arena = true;
     let b: bool = env.eval("return IsBattlefieldArena()").unwrap();
     assert!(b);
+}
+
+#[test]
+fn is_active_battlefield_arena_reads_arena_and_registered_match() {
+    let env = env();
+    let read = |env: &WowLuaEnv| -> (bool, bool) {
+        env.eval("return IsActiveBattlefieldArena()").unwrap()
+    };
+    assert_eq!(read(&env), (false, false));
+    env.exec("A_Admin.SetBattlefieldArena(true, false)")
+        .unwrap();
+    assert_eq!(read(&env), (true, false));
+    env.exec("A_Admin.SetBattlefieldArena(true, true)").unwrap();
+    assert_eq!(read(&env), (true, true));
 }
 
 #[test]

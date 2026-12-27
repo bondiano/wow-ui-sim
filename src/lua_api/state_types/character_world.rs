@@ -352,6 +352,8 @@ const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
 /// paladin preset lives in [`PlayerState::seeded`].
 #[derive(Debug, Clone, Default)]
 pub struct PlayerState {
+    /// Main action bar as last seeded for the class; a bar that differs is the user's.
+    pub seeded_action_bars: HashMap<u32, u32>,
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
     /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
@@ -408,6 +410,7 @@ pub struct PlayerState {
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
     pub afk_message: Option<String>,
+    pub dnd_message: Option<String>,
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,
@@ -416,9 +419,9 @@ pub struct PlayerState {
     pub stats: CharacterStats,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
+    /// The PvP choice of the player (`GetPVPDesired`).
     pub pvp_enabled: bool,
-    /// Supplied actual PvP flag, independent of desired intent (R88h264).
-    #[cfg(feature = "client-wowforever")]
+    /// The PvP flag (`UnitIsPVP`), independent of the choice (R88h264).
     pub pvp_actual: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
@@ -451,6 +454,8 @@ pub struct PlayerState {
     /// Observed availability of sending mail cash on delivery.
     #[cfg(feature = "client-wowforever")]
     pub mail_cod_enabled: bool,
+    /// `MAIL_LOCK_SEND_ITEMS` waits for its answer. One flag for the letter, without a slot.
+    pub mail_refund_request_open: bool,
     /// True while the send-mail tab is selected.
     pub send_mail_showing: bool,
     /// True while the Open All Mail helper is processing inbox contents.
@@ -581,6 +586,12 @@ pub struct AccountTypeState {
     pub expansion_trial_expiry: f64,
     pub restricted_level: i32,
     pub restricted_money: i64,
+}
+
+impl AccountTypeState {
+    pub(crate) fn is_veteran_trial(&self) -> bool {
+        self.account_type == 4
+    }
 }
 
 impl Default for AccountTypeState {
@@ -1171,8 +1182,9 @@ pub struct GuildRank {
 }
 
 /// Received guild-bank limits/rights for one rank (build 12340).
-/// No Default: nonleader/server values must be supplied, not invented.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Getters never invent a record. The first rank write of a rank without one starts from the
+/// default: no rights and zero limits, which the Classic getter reports for that rank.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct GuildBankRankPermissions {
     pub money_per_day: i64,
     pub tab_rights: [i32; 6],

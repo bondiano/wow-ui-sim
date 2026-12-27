@@ -301,7 +301,7 @@ local function openBlacksmithing()
         OpenProfessionUIToSkillLine(164)
     else
         ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
-        ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(164))
+        ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2477))
     end
 end
 "#;

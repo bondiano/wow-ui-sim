@@ -5,13 +5,14 @@
 //! - `IsCurrentSpell(id)`                 — current cast matches id
 //! - `IsCurrentAction(slot)`              — action_bars[slot] matches
 //!                                            the current cast
-//! - `IsSpellKnown(id)`                   — known_spells.contains(id)
+//! - `IsSpellKnown(id, isPet)`            — known_spells.contains(id), or the
+//!                                            pet spellbook
 //! - `IsSpellKnownOrOverridesKnown(id)`   — alias of IsSpellKnown (sim
 //!                                            has no override tree)
 //! - `IsSpellInRange(idOrName, unit)`     — unit in range AND spell known
 //! - `IsItemInRange(itemId, unit)`        — unit in range (sim has no
 //!                                            per-item range data)
-//! - `IsUsableSpell(idOrName)`            — known AND not on cooldown
+//! - `IsUsableSpell(id)`                  — the shared rule of `action_usability`
 //! - `IsHarmfulSpell(id)`                 — harmful_spells.contains(id)
 //! - `IsHelpfulSpell(id)`                 — helpful_spells.contains(id)
 //! - `HasPetSpells()`                     — the pet spellbook
@@ -20,6 +21,7 @@ use crate::c_api::item_spell::c_item_is_item_in_range;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::pet_spell_book::has_pet_spells;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -65,32 +67,34 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `IsSpellKnown(spellId)` — `known_spells` set membership.
+/// `IsSpellKnown(spellId, isPet)` — `known_spells` set membership, or a row of the pet spellbook.
 fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = stack_u32(state, 1) else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    let is_pet = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
     let known = {
         let st = borrow_state(state)?;
-        is_known_spell(&st, id)
+        if is_pet {
+            st.pet.spell(id).is_some()
+        } else {
+            player_knows_spell(&st, id)
+        }
     };
     state.push(Val::Bool(known));
     Ok(1)
 }
 
-pub(crate) fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
-    st.known_spells.contains(&spell_id)
-        || super::spellbook_data::player_knows_catalogue_spell(st, spell_id)
-}
-
-/// `IsSpellKnownOrOverridesKnown(spellId)` — alias of `IsSpellKnown`.
+/// `IsSpellKnownOrOverridesKnown(spellId, isPet)` — alias of `IsSpellKnown`.
 fn is_spell_known_or_overrides(state: &mut LuaState) -> LuaResult<u32> {
     is_spell_known(state)
 }
 
 /// Legacy range: 1/0/nil observed in WoW 3.3.5a; name and nil policy
-/// for these profiles is user-approved, not native evidence.
+/// for these profiles is user-approved, not native evidence. Mists returns nothing for a name
+/// that names no known spell (answer 276 E). Each spell that a name finds has a book slot,
+/// which the native query needs too.
 fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let book_form =
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
@@ -98,6 +102,10 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, unit_index)?.unwrap_or_default();
     let st = borrow_state(state)?;
     let id = range_spell_id(state, &st, book_form)?;
+    let by_name = matches!(stack_val(state, 1), Val::Str(_));
+    if by_name && id.is_none() && crate::client_profile::ACTIVE.has_only_known_spell_names() {
+        return Ok(0);
+    }
     let valid_unit = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
         && unit_is_reachable(&st, &unit);
     let result = id
@@ -121,12 +129,16 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
     }
     if matches!(stack_val(state, 1), Val::Str(_)) {
         let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-        return Ok(find_known_range_spell(sim, &name));
+        let ranked = super::combat_verbs::known_rank_by_name(state, &name);
+        return Ok(ranked.or_else(|| find_known_range_spell(sim, &name)));
     }
-    Ok(stack_u32(state, 1).filter(|id| is_known_spell(sim, *id)))
+    Ok(stack_u32(state, 1).filter(|id| player_knows_spell(sim, *id)))
 }
 
 fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
+    if crate::client_profile::ACTIVE.has_only_known_spell_names() {
+        return None;
+    }
     sim.known_spells
         .iter()
         .copied()
@@ -137,29 +149,20 @@ fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
         .or_else(|| {
             let catalogue = super::spellbook_data::player_catalogue(sim);
             super::spellbook_data::find_catalogue_spell(catalogue, name)
-                .filter(|id| is_known_spell(sim, *id))
+                .filter(|id| player_knows_spell(sim, *id))
         })
 }
 
-/// `IsUsableSpell(idOrName)` — known AND no active cooldown.
+/// `IsUsableSpell(spellId)` → `(isUsable, insufficientPower)`.
 #[cfg(not(feature = "retail-12-0-0"))]
 fn is_usable_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = stack_u32(state, 1) else {
-        state.push(Val::Bool(false));
-        state.push(Val::Bool(false));
-        return Ok(2);
+    use crate::c_api::action_usability::{ActionUsability, push_usability, spell_usability};
+    let ranked = super::combat_verbs::known_rank_argument(state, 1);
+    let usability = match ranked.or_else(|| stack_u32(state, 1)) {
+        Some(id) => spell_usability(&*borrow_state(state)?, id),
+        None => ActionUsability::Unusable,
     };
-    let (usable, no_mana) = {
-        let st = borrow_state(state)?;
-        let known = is_known_spell(&st, id);
-        let now = st.clock_elapsed().as_secs_f64();
-        let on_cooldown =
-            crate::c_api::cooldown_duration::running_spell_cooldown(&st, id, now).is_some();
-        (known && !on_cooldown, false)
-    };
-    state.push(Val::Bool(usable));
-    state.push(Val::Bool(no_mana));
-    Ok(2)
+    Ok(push_usability(state, usability))
 }
 
 /// `IsHarmfulSpell(spellId)` — `harmful_spells` set membership.

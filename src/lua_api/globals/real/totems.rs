@@ -1,6 +1,7 @@
 //! Host-supplied totem slots share one snapshot across info and duration queries.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -44,7 +45,7 @@ fn read_totem(state: &LuaState) -> LuaResult<Option<Totem>> {
 }
 
 /// The live totem in a 1-based slot; expired and empty slots read as `None`.
-fn active_totem(state: &LuaState, slot: usize) -> LuaResult<Option<Totem>> {
+pub(crate) fn active_totem(state: &LuaState, slot: usize) -> LuaResult<Option<Totem>> {
     let sim = borrow_state(state)?;
     let totem = slot
         .checked_sub(1)
@@ -69,7 +70,7 @@ fn get_totem_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(name);
     state.push(Val::Num(totem.start_time));
     state.push(Val::Num(totem.duration));
-    state.push(Val::Num(f64::from(totem.icon)));
+    push_texture(state, totem.icon);
     if ACTIVE == ClientProfile::WowForever {
         state.push(Val::Num(totem.mod_rate));
         state.push(Val::Num(f64::from(totem.spell_id)));

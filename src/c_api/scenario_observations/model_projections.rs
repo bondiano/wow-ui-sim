@@ -1,19 +1,11 @@
 //! Queries projected from already modeled simulator records.
-use super::{
-    borrow_state, borrow_state_mut, create_table, read_input, register_methods, set_table_array,
-};
+use super::{borrow_state, borrow_state_mut, read_input, register_methods};
 use crate::lua_api::state::ProfessionQualityInfo;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Retail ActionBarFrameDocumentation.lua:394; Forever:404.
-    register_methods(
-        state,
-        "C_ActionBar",
-        &[("GetProfessionQuality", profession_quality)],
-    )?;
     // Retail and Forever CurrencyInfoDocumentation.lua:486,501.
     register_methods(
         state,
@@ -22,12 +14,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("PlayerHasMaxQuantity", max_quantity),
             ("PlayerHasMaxWeeklyQuantity", max_weekly_quantity),
         ],
-    )?;
-    // Retail and Forever TransmogSetsDocumentation.lua:247.
-    register_methods(
-        state,
-        "C_TransmogSets",
-        &[("GetSourceIDsForSlot", sources_for_slot)],
     )
 }
 
@@ -68,16 +54,6 @@ fn supply_profession_quality(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(0)
-}
-
-fn profession_quality(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = i32::from_stack(state, 1)?;
-    let tier = borrow_state(state)?
-        .action_profession_quality
-        .get(&slot)
-        .map(|row| row.inventory_quality);
-    state.push(tier.map_or(Val::Nil, |tier| Val::Num(f64::from(tier))));
-    Ok(1)
 }
 
 #[derive(serde::Deserialize)]
@@ -201,23 +177,6 @@ fn supply_set_slot_sources(state: &mut LuaState) -> LuaResult<u32> {
         .slot_sources
         .insert((input.set_id, input.slot), input.sources);
     Ok(0)
-}
-
-fn sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let set = i32::from_stack(state, 1)?;
-    let slot = i32::from_stack(state, 2)?;
-    let sources = borrow_state(state)?
-        .transmog_sets
-        .slot_sources
-        .get(&(set, slot))
-        .cloned();
-    let Some(sources) = sources else { return Ok(0) };
-    let table = create_table(state);
-    for (index, source) in sources.into_iter().enumerate() {
-        set_table_array(state, table, index as i64 + 1, Val::Num(source as f64));
-    }
-    state.push(table);
-    Ok(1)
 }
 
 #[cfg(test)]

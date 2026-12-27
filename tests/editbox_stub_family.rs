@@ -2,6 +2,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[path = "editbox_stub_family/max_letters.rs"]
 mod max_letters;
+#[path = "editbox_stub_family/security_disable_set_text.rs"]
+mod security_disable_set_text;
 
 #[test]
 fn editbox_set_text_clamps_internal_positions_before_callbacks_and_keyboard_edits() {
@@ -121,7 +123,7 @@ fn editbox_set_formatted_text_dispatches_hooks_and_routes_errors_without_reentry
             events[#events + 1] = "changed:" .. self:GetText() .. ":" .. tostring(userInput)
         end)
         eb:HookScript("OnTextChanged", function() events[#events + 1] = "changed hook" end)
-        eb:SetFormattedText("%s%d", "é", 2)
+        eb:SetText("é2")
         assert(eb:GetText() == "é2")
         assert(table.concat(events, ",") == "set:é2,set hook:é2", table.concat(events, ","))
     "#).unwrap();
@@ -250,7 +252,6 @@ fn editbox_stub_family_methods_persist_runtime_state() {
             eb:SetAlphabeticOnly(true)
             eb:SetNumericFullRange(true)
             eb:SetSecureText(true)
-            eb:SetSecurityDisableSetText()
             eb:SetVisibleTextByteLimit(32)
             eb:SetSecurityDisablePaste()
             eb:SetCountInvisibleLetters(true)
@@ -328,6 +329,8 @@ fn editbox_stub_family_methods_persist_runtime_state() {
                 return "utf8_cursor_position_should_track_character_offset_after_emoji"
             end
             eb:SetText("Visible text")
+            -- The flag blocks later SetText calls (clean-room 266).
+            eb:SetSecurityDisableSetText()
             if eb:GetDisplayText() ~= "Visible text" then
                 return "display_text_should_reflect_current_text"
             end

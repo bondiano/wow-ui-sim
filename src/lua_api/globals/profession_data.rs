@@ -307,24 +307,48 @@ pub fn get_line_for_recipe(recipe_id: i32) -> Option<ProfessionLine> {
     get_recipe(recipe_id).and_then(|recipe| skill_lines::find_line(recipe.skill_line_id))
 }
 
-/// The categories without a parent, by order, then by name.
+/// The primary categories: the roots of the recipes and the flagged categories of the learned
+/// lines, by order, then by name.
 ///
 /// VERIFIED on Retail (clean-room answer 150, item 5). UNKNOWN: the native comparison of names;
 /// this one compares bytes. VERIFIED on Retail and Forever (answer 159, A.4): the selected line of
-/// an expansion does not filter the list. UNKNOWN: whether a child category is also in the list.
-pub fn get_top_level_category_ids(base: &'static ProfessionInfo) -> Vec<i32> {
+/// an expansion does not filter the list. VERIFIED on Retail (answer 166): a flagged category can
+/// have a parent. UNKNOWN: which lines stay after the native client removes lines by their
+/// abilities; this list keeps each line with a rank.
+pub fn get_primary_category_ids(
+    crafting: &CraftingState,
+    base: &'static ProfessionInfo,
+) -> Vec<i32> {
     let profession = ProfessionLine::of_base(base);
-    let used: HashSet<i32> = BLACKSMITHING_RECIPES
+    let recipe_roots = BLACKSMITHING_RECIPES
         .iter()
         .filter(|recipe| recipe.is_in_line(profession))
-        .filter_map(|recipe| root_category(recipe.category_id))
-        .collect();
-    let mut roots: Vec<&RecipeCategory> = RECIPE_CATEGORIES
+        .filter_map(|recipe| root_category(recipe.category_id));
+    let flagged = skill_lines::learned_line_ids(crafting, base)
+        .into_iter()
+        .filter_map(flagged_category)
+        .map(|category| category.category_id);
+    let primary: HashSet<i32> = recipe_roots.chain(flagged).collect();
+    let mut categories: Vec<&RecipeCategory> = RECIPE_CATEGORIES
         .iter()
-        .filter(|category| used.contains(&category.category_id))
+        .filter(|category| primary.contains(&category.category_id))
         .collect();
-    roots.sort_by_key(|category| (category.ui_order, category.name));
-    roots.iter().map(|category| category.category_id).collect()
+    categories.sort_by_key(|category| (category.ui_order, category.name));
+    categories
+        .iter()
+        .map(|category| category.category_id)
+        .collect()
+}
+
+/// The first category of the skill line, if it has the progress bar flag.
+///
+/// VERIFIED on Retail (clean-room answer 166): a first category without the flag ends the search.
+/// INFERRED: "first" is the lowest ID among the generated rows.
+fn flagged_category(skill_line: i32) -> Option<&'static RecipeCategory> {
+    RECIPE_CATEGORIES
+        .iter()
+        .find(|category| category.skill_line == skill_line)
+        .filter(|category| category.has_progress_bar)
 }
 
 fn root_category(category_id: i32) -> Option<i32> {
@@ -335,20 +359,20 @@ fn root_category(category_id: i32) -> Option<i32> {
     }
 }
 
-/// Whether a primary category names the skill line. VERIFIED on Retail (clean-room answer 159, A.4):
-/// the parent of a category with recipes is primary, and a category with a progress bar is too.
-/// INFERRED: each category of Mining has recipes.
-fn is_primary_category_line(skill_line: i32) -> bool {
-    RECIPE_CATEGORIES
+/// The skill lines under which the client files the learned recipes: the line of the parent of the
+/// recipe's category, or of the category without one. "Learned" is `GetRecipeInfo(id).learned`.
+/// VERIFIED on Retail and Forever (clean-room answer 233, d), INFERRED on PTR.
+fn learned_recipe_lines() -> HashSet<i32> {
+    BLACKSMITHING_RECIPES
         .iter()
-        .filter(|category| category.skill_line == skill_line)
-        .any(|category| category.has_progress_bar || has_child_category(category.category_id))
-}
-
-fn has_child_category(category_id: i32) -> bool {
-    RECIPE_CATEGORIES
-        .iter()
-        .any(|category| category.parent_category_id == category_id)
+        .filter(|recipe| recipe.learned)
+        .filter_map(|recipe| get_category(recipe.category_id))
+        .filter_map(|category| match category.parent_category_id {
+            0 => Some(category),
+            parent => get_category(parent),
+        })
+        .map(|category| category.skill_line)
+        .collect()
 }
 
 /// The profession line and the expansion line of `OPEN_RECIPE_RESPONSE`.

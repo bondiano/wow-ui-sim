@@ -24,7 +24,8 @@ fn auction_subclasses_skip_hidden_rows_and_follow_auction_order() {
         ("Quiver|Ammo Pouch", "Arrow|Bullet")
     };
     env.exec(&format!(
-        "QUIVERS, PROJECTILES = '{quivers}', '{projectiles}'"
+        "QUIVERS, PROJECTILES = '{quivers}', '{projectiles}'; HAS_NAMESPACE = {}",
+        cfg!(feature = "client-mists")
     ))
     .unwrap();
     env.exec(
@@ -39,8 +40,11 @@ fn auction_subclasses_skip_hidden_rows_and_follow_auction_order() {
         assert(names(11) == QUIVERS, names(11))
         assert(names(6) == PROJECTILES, names(6))
         for class = 0, 17 do
-            local listed = C_AuctionHouse.GetAuctionItemSubClasses(class)
-            assert(table.concat(listed, ",") == table.concat({ GetAuctionItemSubClasses(class) }, ","), class)
+            local listed = { GetAuctionItemSubClasses(class) }
+            if HAS_NAMESPACE then
+                local rows = C_AuctionHouse.GetAuctionItemSubClasses(class)
+                assert(table.concat(rows, ",") == table.concat(listed, ","), class)
+            end
             for _, id in ipairs(listed) do
                 assert(C_Item.GetItemSubClassInfo(class, id), class .. "/" .. id)
             end
@@ -59,6 +63,7 @@ fn armor_slot_filter_names_are_the_inventory_type_strings() {
     env.exec(
         r#"
         assert(INVTYPE_CHEST and C_Item.GetItemInventorySlotInfo(5) == INVTYPE_CHEST)
+        assert(INVTYPE_TABARD and C_Item.GetItemInventorySlotInfo(19) == INVTYPE_TABARD)
         assert(C_Item.GetItemInventorySlotInfo(20) == INVTYPE_ROBE)
         assert(C_Item.GetItemInventorySlotInfo(23) == INVTYPE_HOLDABLE)
         "#,

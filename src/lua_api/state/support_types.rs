@@ -133,9 +133,12 @@ pub struct ShapeshiftForm {
     pub is_castable: bool,
 }
 
-/// First logical pet slot exposed by the simulator's pet APIs.
-/// Forever shares this range; native Gamepad storage numbering is unverified.
+/// First slot of the pet action array and of the normal pet bar.
 pub const FIRST_PET_ACTION_SLOT: i32 = 1;
+
+/// VERIFIED (clean room answers 235, 236): `GetPetActionInfo` accepts 1..=18 on PTR and Forever.
+/// INFERRED: 11..=18 is the gamepad part.
+pub const PET_ACTION_SLOT_COUNT: usize = if cfg!(ptr_forever_api) { 18 } else { 10 };
 
 /// Compact simulator unit tokens retained by the combat-audio targeting list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,7 +149,7 @@ pub enum CombatAudioUnitToken {
     Party(usize),
 }
 
-/// One pet action-bar slot (10 slots total; `NUM_PET_ACTION_SLOTS = 10`).
+/// One slot of the pet action array. The normal pet bar shows the first ten.
 /// Drives `GetPetActionInfo`, `GetPetActionCooldown`, `CastPetAction`,
 /// `TogglePetAutocast`, and `PetHasActionBar` consumed by
 /// `Blizzard_ActionBar/Shared/PetActionBar.lua`.
@@ -240,7 +243,6 @@ pub struct ActionHighlightState {
 }
 
 /// Supplied data for one slot in Blizzard's two-slot PossessActionBar.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Clone, Debug)]
 pub struct PossessActionSlot {
     pub texture: String,
@@ -268,9 +270,8 @@ pub struct ActionBarStateInfo {
     /// (when true and not currently shown) or `:Hide()` it (when false
     /// and currently shown). Default false — no possession active.
     pub possess_bar_visible: bool,
-    /// Supplies Retail/Forever `GetPossessInfo`; R88ea is VERIFIED for Retail
-    /// and INFERRED for Forever.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Supplies `GetPossessInfo`. The two-slot projection of Retail is VERIFIED (R88ea)
+    /// and INFERRED for Forever; the other clients return the supplied values.
     pub possess_slots: [Option<PossessActionSlot>; 2],
 }
 
@@ -281,7 +282,6 @@ impl Default for ActionBarStateInfo {
             busy: false,
             current_state: 1,
             possess_bar_visible: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             possess_slots: std::array::from_fn(|_| None),
         }
     }

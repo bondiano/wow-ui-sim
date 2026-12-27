@@ -1,3 +1,19 @@
+## [2026-12-24] fix | String targets of SetPoint
+
+A string in `SetPoint` or `SetAllPoints` is one global name, looked up once; a missing name is a Lua error ([rule](../specs/string-anchor-targets.md)). The late lookup of names is gone.
+
+## [2026-12-23] fix | XML anchor targets
+
+An XML anchor finds its target once and is dropped with a warning if there is none ([rule](../specs/xml-load-order.md)). INFERRED for Wrath 12340: `ArenaEnemyFrame1..5Status` loses its anchor. Mists party power bar digits anchor to their siblings again: the text that names a frame is also the text that its anchors search with.
+
+## [2026-12-23] implementation | Reputation state in Rust
+
+No client has a Lua reputation state. Mists shows the factions of its own client table, and its `C_Reputation` has only the native members ([spec](../specs/mists-reputation-fixture.md)).
+
+## [2026-12-23] implementation | GlobalColor rows of each client
+
+Mists, Era, Anniversary and PTR have their own `C_UIColor.GetColors` rows. On every client a color constant that the client does not define is nil; the white default is gone ([catalog](systems/global-color-catalog.md)).
+
 ## [2026-12-23] implementation | Mists wardrobe
 
 The Mists Appearances tab loads its vendor files and uses 5.5.4 rows ([investigation](investigations/appearances-wardrobe-api.md#mists)).
@@ -4920,3 +4936,11 @@ Updated [ChatFrame Scrollbar Anchor Reapply](investigations/chatframe-scrollbar-
 ## [2026-12-23] fix | Frame fields, Mixin and forbidden views tag like plain tables
 
 Added [table field tags](systems/taint-system.md#table-field-tags) and the [contract](../specs/table-field-taint.md).
+
+## [2026-12-24] fix | Layer textures without a point fill their parent
+
+Clean-room 227 shows that the `CENTER` rule of R88h93 was wrong. Updated [layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) and [texture template anchors](../specs/texture-template-anchors.md): one default for layer textures and masks, atlas size for button slot textures, and the highlight keeps its shown state.
+
+## [2026-12-24] fix | Button highlight flags and template default points
+
+Clean-room 229: `LockHighlight` changes a button flag only, drawing depends on lock or hover, and a runtime font string template gives one point by `justifyH`. Updated [layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text), [button highlight](../specs/button-locked-highlight-rendering.md) and [texture template anchors](../specs/texture-template-anchors.md).

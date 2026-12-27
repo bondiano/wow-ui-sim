@@ -1,6 +1,5 @@
 //! PvP probe globals reading from `WorldState.pvp_*` plus seeded PvP
-//! battleground info and `SimState.pvp_last_honor_gain` /
-//! `player.pvp_enabled`.
+//! battleground info and `player.pvp_enabled`.
 //!
 //! Migrates 4 entries off `GLOBAL_FALSE_STUBS`:
 //!
@@ -8,19 +7,18 @@
 //!                                active-combat tokens (`"combat"`,
 //!                                `"hostile"`, `"arena"`).
 //! - `GetPVPDesired()`          — `player.pvp_enabled`.
-//! - `GetPVPLastHonorGain()`    — `pvp_last_honor_gain` (i32).
-//! - `IsSubZonePVP()`           — `world.is_sub_zone_pvp`.
-//! - `GetWorldPVPAreaInfo(idx)`  — seeded battleground info table.
-//! - `GetHolidayBGInfo()`       — seeded random BG info table.
+//! - `C_PvP.GetWorldPVPAreaInfo(idx)`  — seeded battleground info table.
+//! - `C_PvP.GetHolidayBGInfo()` — seeded random BG info table.
 //! - `GetRandomBGInfo()`        — random BG table; default row when unseeded.
 //! - `GetRandomEpicBGInfo()`    — random epic BG table; default row when unseeded.
 //! - `GetNumBattlegroundTypes()` — rows of the battleground catalog.
 //! - `GetBattlegroundInfo(idx)`  — the same rows as a tuple on the older clients.
 //! - `SortBGList()`            — Mists and Wrath; the rows already have the native order.
-//! - `GetLocklistMap(idx)`      — mutable locklist slot lookup.
-//! - `GetLocklistMapName(idx)`  — locklist slot name lookup.
-//! - `SetLocklistMap(mapID)`    — append if absent.
-//! - `ClearLocklistMap(mapID)`  — remove matching entries.
+//! - `C_PvP.GetLocklistMap(idx)` — mutable locklist slot lookup.
+//! - `C_PvP.GetLocklistMapName(idx)` — locklist slot name lookup.
+//! - `C_PvP.SetLocklistMap(mapID)` — append if absent.
+//! - `C_PvP.ClearLocklistMap(mapID)` — remove matching entries. The world area, holiday
+//!   and locklist members exist on the classic clients only.
 //! - Classic honor stat globals — read from `PvpHonorState`.
 
 #[cfg(not(modern_retail_api))]
@@ -42,7 +40,7 @@ fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     }
 }
 
-pub(super) fn is_in_active_world_pvp(state: &mut LuaState) -> LuaResult<u32> {
+fn is_in_active_world_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let active = {
         let st = borrow_state(state)?;
         matches!(st.world.pvp_type.as_str(), "combat" | "hostile" | "arena")
@@ -51,15 +49,9 @@ pub(super) fn is_in_active_world_pvp(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
+fn get_pvp_desired(state: &mut LuaState) -> LuaResult<u32> {
     let desired = borrow_state(state)?.player.pvp_enabled;
     state.push(Val::Bool(desired));
-    Ok(1)
-}
-
-pub(super) fn get_pvp_last_honor_gain(state: &mut LuaState) -> LuaResult<u32> {
-    let honor = borrow_state(state)?.pvp_last_honor_gain;
-    state.push(Val::Num(honor as f64));
     Ok(1)
 }
 
@@ -220,12 +212,6 @@ fn stack_arg_is_player(state: &LuaState, index: i32) -> bool {
     val_to_string(state, stack_val(state, index)).as_deref() == Some("player")
 }
 
-pub(super) fn is_sub_zone_pvp(state: &mut LuaState) -> LuaResult<u32> {
-    let flag = borrow_state(state)?.world.is_sub_zone_pvp;
-    state.push(Val::Bool(flag));
-    Ok(1)
-}
-
 /// Mists: the vendor panel passes the index of the battleground list.
 #[cfg(feature = "client-mists")]
 fn world_pvp_area(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInfo> {
@@ -303,10 +289,14 @@ fn get_num_battleground_types(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `GetBattlegroundInfo` of the clients that do not have `C_PvP.GetBattlegroundInfo`.
+/// INFERRED: without an index it reads the battleground that the battlemaster offers.
 #[cfg(not(modern_retail_api))]
 fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(0);
-    let Some(row) = usize::try_from(index).ok().and_then(|i| i.checked_sub(1)) else {
+    let row = match stack_i32(state, 1) {
+        Some(index) => usize::try_from(index).ok().and_then(|i| i.checked_sub(1)),
+        None => borrow_state(state)?.battlemaster_offer.battleground_row,
+    };
+    let Some(row) = row else {
         return Ok(0);
     };
     let (record, is_world_area) = {
@@ -452,19 +442,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_world_pvp_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInActiveWorldPVP", is_in_active_world_pvp)?;
     LuaApiMut::register_function(lua, "GetPVPDesired", get_pvp_desired)?;
-    LuaApiMut::register_function(lua, "GetPVPLastHonorGain", get_pvp_last_honor_gain)?;
     LuaApiMut::register_function(lua, "GetPVPRoles", get_pvp_roles)?;
     LuaApiMut::register_function(lua, "SetPVPRoles", set_pvp_roles)?;
     LuaApiMut::register_function(lua, "ClearBattlemaster", clear_battlemaster)?;
     LuaApiMut::register_function(lua, "GetPersonalRatedInfo", get_personal_rated_info)?;
-    LuaApiMut::register_function(lua, "IsSubZonePVP", is_sub_zone_pvp)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-    LuaApiMut::register_function(lua, "GetWorldPVPAreaInfo", get_world_pvp_area_info)?;
-    LuaApiMut::register_function(lua, "GetHolidayBGInfo", get_holiday_bg_info)?;
-    LuaApiMut::register_function(lua, "GetLocklistMap", get_locklist_map)?;
-    LuaApiMut::register_function(lua, "GetLocklistMapName", get_locklist_map_name)?;
-    LuaApiMut::register_function(lua, "SetLocklistMap", set_locklist_map)?;
-    LuaApiMut::register_function(lua, "ClearLocklistMap", clear_locklist_map)?;
     Ok(())
 }
 

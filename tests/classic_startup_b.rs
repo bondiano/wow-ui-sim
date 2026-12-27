@@ -24,6 +24,7 @@ fn original(file: &str) -> String {
 }
 fn env(files: &[&str]) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec("ClassicBErrors = {}; seterrorhandler(function(e) ClassicBErrors[#ClassicBErrors+1] = tostring(e) end)").unwrap();
     for file in files {
         env.loader_env().exec(&original(file)).unwrap();
@@ -208,6 +209,7 @@ fn run_targeted(env: &WowLuaEnv, source: &str) {
 #[test]
 fn classic_b_r7_original_product_choice_empty_alerts() {
     let env = env(&[
+        "Blizzard_SharedXMLBase/EnumUtil.lua",
         "Blizzard_SharedXML/Classic/SharedUIPanelTemplates.lua",
         "Blizzard_UIPanels_Game/Classic/ProductChoice.lua",
     ]);

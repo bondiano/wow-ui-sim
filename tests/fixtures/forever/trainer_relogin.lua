@@ -4,14 +4,18 @@ assert(UnitName("player") == name and select(2, UnitClass("player")) == "WARRIOR
 local offer = [=[[
     {"spellID":284,"previousRankSpellID":78,"name":"Heroic Strike","rankText":"Rank 2","icon":132282,"cost":100,"requiredLevel":8}
 ]]=]
+-- Keep the level kit at rank 1 so only a saved purchase can supply rank 2.
+A_Admin.SetPlayerLevel(1)
 local bank = Enum.SpellBookSpellBank.Player
-local first = assert(C_SpellBook.FindSpellBookSlotForSpell(78), "starter Heroic Strike")
+local function firstRankSlot()
+    return assert(C_SpellBook.FindSpellBookSlotForSpell(78), "starter Heroic Strike")
+end
 local function assertTrained()
     assert(C_SpellBook.IsSpellKnown(284), "purchased rank is known")
     local slot = assert(C_SpellBook.FindSpellBookSlotForSpell(284), "purchased rank in spellbook")
     local spell = C_SpellBook.GetSpellBookItemInfo(slot, bank)
     assert(spell.spellID == 284 and spell.subName == "Rank 2" and spell.iconID == 132282, "rank metadata")
-    assert(C_SpellBook.IsSpellBookItemLowRank(first, bank) and not C_SpellBook.IsSpellBookItemLowRank(slot, bank))
+    assert(C_SpellBook.IsSpellBookItemLowRank(firstRankSlot(), bank) and not C_SpellBook.IsSpellBookItemLowRank(slot, bank))
     assert(not C_ActionBar.IsHighestSpellRank(78) and C_ActionBar.IsHighestSpellRank(284), "highest Heroic Strike rank")
 end
 local paidBalance = 12763
@@ -28,12 +32,13 @@ if phase == "relogin" then
     assertTrained()
 else
     assert(not C_SpellBook.IsSpellKnown(284) and not C_SpellBook.FindSpellBookSlotForSpell(284), "fresh warrior spellbook")
-    assert(C_ActionBar.IsHighestSpellRank(78) and not C_SpellBook.IsSpellBookItemLowRank(first, bank))
+    assert(C_ActionBar.IsHighestSpellRank(78) and not C_SpellBook.IsSpellBookItemLowRank(firstRankSlot(), bank))
     if alt then
         assert(GetMoney() ~= paidBalance, "second Warrior has a separate wallet")
     else
         assert(phase == "buy")
-        A_Admin.SetPlayerLevel(20)
+        A_Admin.SetPlayerLevel(8)
+        A_Admin.UnlearnSpell(284)
         A_Admin.SetMoney(paidBalance + 100)
         A_Admin.OpenClassTrainer(offer)
         assert(ClassTrainerFrame:IsVisible(), "original trainer panel is visible")

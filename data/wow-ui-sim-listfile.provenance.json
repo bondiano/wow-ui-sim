@@ -17,8 +17,8 @@
   ],
   "requests": {
     "path_candidates": {
-      "count": 3070,
-      "sha256": "875d16482a1b1a2dc251c844286e5443e993da2747386cdf0b2742ed5cf364ce"
+      "count": 3196,
+      "sha256": "b5fe83be5ccaa5bd587e1dc8739f75f278cfe9c319321da721279de6f06d5aa7"
     },
     "file_data_ids": {
       "count": 141208,
@@ -31,9 +31,9 @@
   },
   "output": {
     "path": "data/wow-ui-sim-listfile.csv",
-    "rows": 147290,
-    "bytes": 9603490,
-    "sha256": "460f8845fad854fb7a34b5470f51077acb4693a15e092d82dfa2418ba6bc50f7"
+    "rows": 147388,
+    "bytes": 9609287,
+    "sha256": "0b6e743667d92d05f7ee8312aab93cf3de3c35215caf9aa71c6f5d321872e0f8"
   },
   "format": "UTF-8; semicolon-separated FileDataID/path; LF; normalized-path sort; canonical override casing preserved"
 }

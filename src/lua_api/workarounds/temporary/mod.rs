@@ -45,8 +45,6 @@ pub(crate) mod auto_complete_defaults;
 pub(crate) mod battle_net_account_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod behavioral_messaging_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod black_market_defaults;
 pub(crate) mod c_chat_info_defaults;
 pub(crate) mod calendar_defaults;
 pub(crate) mod callback_registry_defaults;
@@ -200,8 +198,6 @@ pub(crate) mod perks_program_defaults;
 pub(crate) mod pet_battle_runtime_state;
 pub(crate) mod ping_defaults;
 pub(crate) mod player_location_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod possess_info_defaults;
 pub(crate) mod post_event_action_button_refresh;
 pub(crate) mod post_event_frame_layout;
 pub(crate) mod private_aura_state;
@@ -214,12 +210,6 @@ pub(crate) mod pvp_talent_defaults;
 pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    vanilla_client_api
-)))]
-pub(crate) mod reputation_state;
 pub(crate) mod restricted_actions_protected;
 #[cfg(not(any(
     feature = "client-retail",

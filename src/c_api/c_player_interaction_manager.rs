@@ -7,7 +7,8 @@
 //!   `Enum.PlayerInteractionType` values whose corresponding NPC dialog is
 //!   currently open. `ClearInteraction(type)` removes an active entry, fires
 //!   its mapped close event when present, then requests the generic manager-hide
-//!   notification with the interaction type outside Wrath.
+//!   notification with the interaction type outside Wrath. A confirmation of the spirit
+//!   healer revives the ghost (`death_release::spirit_healer`).
 //!
 //! Only the type-specific close-event mapping the project currently consumes
 //! is wired up. New interaction types should add a row to
@@ -16,6 +17,9 @@
 use crate::c_api::c_item_interaction::{ITEM_INTERACTION_CLOSE_SELECTOR, release_pending_item};
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::death_release::spirit_healer::{
+    SPIRIT_HEALER_INTERACTION, accept_spirit_healer,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -32,6 +36,9 @@ pub(crate) const MAIL_INFO_INTERACTION: i32 = 17;
 
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod shard_transfer;
+/// `Enum.PlayerInteractionType.QuestGiver`.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
 /// The mailbox opens with `MAIL_SHOW` before the manager event. VERIFIED for Mists (5.5.4.70631,
@@ -46,10 +53,8 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
     table_set_rust_fn_static(state, ns, "ClearInteraction", clear_interaction)?;
     register_query_surface(state, ns)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    // VERIFIED (wowless lists): every client but Wrath has both functions.
+    if ACTIVE != ClientProfile::Wrath {
         register_confirmation(state, ns)?;
     }
     #[cfg(feature = "client-wowforever")]
@@ -157,17 +162,25 @@ fn register_confirmation(
     Ok(())
 }
 
-// INFERRED: record a confirmation request only for a currently active interaction.
+// INFERRED: record a confirmation request only for a currently active interaction. The spirit
+// healer revives the ghost that confirms.
 fn confirm_interaction(state: &mut LuaState) -> LuaResult<u32> {
     let requested = Option::<i32>::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    let interaction = requested.or_else(|| {
-        (sim.active_player_interactions.len() == 1)
-            .then(|| sim.active_player_interactions.iter().copied().next())
-            .flatten()
-    });
-    if let Some(kind) = interaction.filter(|kind| sim.active_player_interactions.contains(kind)) {
-        sim.last_confirmed_interaction = Some(kind);
+    let confirmed = {
+        let mut sim = borrow_state_mut(state)?;
+        let interaction = requested.or_else(|| {
+            (sim.active_player_interactions.len() == 1)
+                .then(|| sim.active_player_interactions.iter().copied().next())
+                .flatten()
+        });
+        let confirmed = interaction.filter(|kind| sim.active_player_interactions.contains(kind));
+        if confirmed.is_some() {
+            sim.last_confirmed_interaction = confirmed;
+        }
+        confirmed
+    };
+    if confirmed == Some(SPIRIT_HEALER_INTERACTION) {
+        accept_spirit_healer(state)?;
     }
     Ok(0)
 }
@@ -245,7 +258,7 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
 }
 
 /// PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
-fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
+pub(crate) fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
     fire_named_event_state(
         state,
         "PLAYER_INTERACTION_MANAGER_FRAME_HIDE",

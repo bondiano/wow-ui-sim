@@ -7,6 +7,9 @@ local offers = [=[[
 ]]=]
 A_Admin.SetPlayerClass(1)
 A_Admin.SetPlayerLevel(20)
+-- The level kit grants both ranks. Start with a Warrior who still needs training.
+A_Admin.UnlearnSpell(285)
+A_Admin.UnlearnSpell(284)
 A_Admin.SetMoney(90)
 assert(C_SpellBook.IsSpellKnown(78) and not C_SpellBook.IsSpellKnown(284))
 local nextLine = C_SpellBook.GetSpellBookSkillLineInfo(3)

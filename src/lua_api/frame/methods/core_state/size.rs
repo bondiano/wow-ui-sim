@@ -37,9 +37,6 @@ pub fn get_width(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-const INVALID_RECT_TEXT_WIDTH_FLOOR: f64 = 1.0;
-
 /// VERIFIED (70688; 70783 applicability INFERRED): `pr46-49-decomp-answers.md`
 /// (untracked decomp handoff) §R88az z3. With an invalid rectangle, GetWidth uses the
 /// FontString accessor: explicit width first, otherwise measured text with a one-unit floor.
@@ -66,7 +63,8 @@ fn invalid_font_string_width(
         })
     };
     if needs_text_measurement {
-        return Ok(measure_text_width(state, id).max(INVALID_RECT_TEXT_WIDTH_FLOOR));
+        let minimum = f64::from(crate::widget::MINIMUM_FONTSTRING_EXTENT);
+        return Ok(measure_text_width(state, id).max(minimum));
     }
     Ok(f64::from(reported_width))
 }
@@ -248,6 +246,17 @@ pub fn set_width(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetWidth");
         return Ok(0);
     }
+    store_width(state, id, width, secret_width)
+}
+
+/// Store a width and refresh what follows from it. A FontString takes the
+/// width of its text for 0.
+pub(crate) fn store_width(
+    state: &mut LuaState,
+    id: u64,
+    width: f32,
+    secret_width: bool,
+) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let Some(current) = current_explicit_size_state(&sim, id) else {
         return Ok(0);
@@ -271,7 +280,7 @@ fn finish_width_change(state: &mut LuaState, id: u64, changed: bool) -> LuaResul
         && borrow_state(state)?
             .widgets
             .get(id)
-            .is_some_and(crate::widget::Frame::uses_fontstring_auto_size_floor);
+            .is_some_and(crate::widget::Frame::uses_item45_fontstring_measurement);
     if refresh_without_rect {
         refresh_after_measurement_input_change(
             state,
@@ -333,15 +342,32 @@ pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
         let Ok(frame) = frame_ref(state, ancestor_id) else {
             continue;
         };
-        let previous_on_updates = on_update_snapshot(state, ancestor_id);
-        // The client does not call MarkDirty here: this bridge must not make
-        // the caller of Show or SetWidth the source of the layout's OnUpdate.
-        let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
-        restore_custom_on_updates(state, previous_on_updates);
-        if let Ok(Val::Bool(true)) = result {
+        if let Ok(Val::Bool(true)) = mark_layout_frame_dirty(state, helper, ancestor_id, frame) {
             break;
         }
     }
+}
+
+/// Call the helper and put the OnUpdate scripts back. MarkDirty can replace these scripts and
+/// collect garbage: the Lua stack keeps them until they are back.
+fn mark_layout_frame_dirty(
+    state: &mut LuaState,
+    helper: Val,
+    frame_id: u64,
+    frame: Val,
+) -> LuaResult<Val> {
+    let previous_on_updates = on_update_snapshot(state, frame_id);
+    let saved_top = state.top;
+    state.push(helper);
+    for &(_, script, _) in &previous_on_updates {
+        state.push(script);
+    }
+    // The client does not call MarkDirty here: this bridge must not make
+    // the caller of Show or SetWidth the source of the layout's OnUpdate.
+    let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
+    restore_custom_on_updates(state, previous_on_updates);
+    state.top = saved_top;
+    result
 }
 
 fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {

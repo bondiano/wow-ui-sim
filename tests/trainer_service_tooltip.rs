@@ -132,6 +132,7 @@ fn replacing_class_offers_does_not_turn_generic_services_into_paid_ranks() {
     env.exec(
         r#"
         A_Admin.SetPlayerClass(1)
+        A_Admin.SetPlayerLevel(1)
         A_Admin.SetMoney(400)
         A_Admin.OpenClassTrainer([=[[{"spellID":284,"name":"Heroic Strike",
             "rankText":"Rank 2","icon":132282,"cost":100}]]=])
@@ -148,6 +149,29 @@ fn replacing_class_offers_does_not_turn_generic_services_into_paid_ranks() {
         assert(active(Enum.PlayerInteractionType.Trainer))
         CloseTrainer()
         assert(not active(Enum.PlayerInteractionType.Trainer))
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_trainer_spell_without_a_catalog_row_is_usable_only_after_purchase() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(1)
+        A_Admin.SetMoney(400)
+        local id = 99001234
+        assert(not C_Spell.IsSpellUsable(id))
+        A_Admin.OpenClassTrainer([=[[{"spellID":99001234,"name":"Trainer Strike",
+            "rankText":"Rank 1","icon":132282,"cost":100}]]=])
+        BuyTrainerService(1)
+        assert(GetMoney() == 300 and C_SpellBook.IsSpellKnown(id))
+        assert(C_Spell.GetSpellInfo(id).name == "Trainer Strike")
+        assert(C_Spell.IsSpellUsable(id) and C_ActionBar.IsHighestSpellRank("Trainer Strike"))
+        A_Admin.SetPlayerClass(8)
+        assert(not C_Spell.IsSpellUsable(id))
         "#,
     )
     .unwrap();

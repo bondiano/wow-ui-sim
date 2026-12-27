@@ -1170,6 +1170,7 @@ fn test_ui_map_point_create_from_coordinates() {
 // C_DateAndTime
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_current_calendar_time() {
     let env = env();
@@ -1273,6 +1274,8 @@ fn invalid_clock_observations_preserve_both_supplied_values() {
         .expect("invalid host observations must not modify the clock");
 }
 
+// The 3.3.5 client has no C_DateAndTime; its calendar uses CalendarGetDate.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_adjust_time_by_minutes_crosses_day_boundaries() {
     let env = env();
@@ -1303,6 +1306,8 @@ fn test_adjust_time_by_minutes_crosses_day_boundaries() {
     assert_eq!(next_minute, 0);
 }
 
+// The 3.3.5 client has no communities.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn test_get_club_calendar_events_defaults_empty() {
@@ -1385,6 +1390,15 @@ fn test_get_seconds_until_weekly_reset() {
 // C_Minimap
 // ============================================================================
 
+// MinimapDocumentation.lua of these clients has no IsInsideQuestBlob, no UI file
+// calls it, and clean-room answer 148 does not list it for Mists 5.5.4.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+// The 3.3.5 client has no C_Minimap.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_minimap_is_inside_quest_blob() {
     let env = env();
@@ -1433,6 +1447,8 @@ const TRACKING_ROWS_PROBE: &str = r#"
 "#;
 
 fn assert_untracked_minimap_defaults(env: &WowLuaEnv) {
+    // A mage has no tracking spell; the default paladin knows Sense Undead.
+    env.exec("A_Admin.SetPlayerClass(8)").unwrap();
     let (count, info_is_nil, filter_id, spell_id): (i32, bool, i32, i32) = env
         .eval(
             r#"

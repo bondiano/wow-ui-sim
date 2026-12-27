@@ -1,6 +1,6 @@
 # Aura duration object query — B93
 
-`C_UnitAuras.GetAuraDuration(auraInstanceUnit, auraInstanceID)` returns a duration object for a stored aura. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 379–380 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-GetAuraDuration-380`. Before this work the simulator did not register the function at all.
+`C_UnitAuras.GetAuraDuration(auraInstanceUnit, auraInstanceID)` returns a duration object for a stored aura. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 379–380 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-GetAuraDuration-380`. Before this work the simulator did not register the function at all. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
 
 Cached retail `UnitAuraDocumentation.lua` lines 265–282 declare nonnil `auraInstanceUnit: UnitToken`, nonnil `auraInstanceID: number`, one nonnil `duration: LuaDurationObject`, `SecretArguments = "AllowedWhenUntainted"`, `RequiresUnitAuraAccess` and `RequiresValidUnitAuraInstance`. No cached Blizzard UI file calls it. Contract context, not native execution evidence.
 
@@ -8,7 +8,7 @@ Cached retail `UnitAuraDocumentation.lua` lines 265–282 declare nonnil `auraIn
 
 ### Snapshot
 
-- [x] Return exactly one new duration object whose start is the stored `expiration_time - duration`, whose span is the stored `duration`, at rate 1, for helpful and harmful player records and party records resolved through the existing public aura enumeration.
+- [x] Return exactly one new duration object built from its end, as `SetTimeFromEnd(expiration_time, duration, 1)` (VERIFIED on Retail, PTR, Forever and Mists, [clean-room answer 222](duration-core.md#rate-and-endpoint-formulas); `AuraInfo` has no `timeMod`, so the rate is 1). Its `RealTime` start is `expiration_time - duration`, limited to 0 as for each end-set object, and its span is the stored `duration`, for helpful and harmful player records and party records resolved through the existing public aura enumeration.
 - [x] A permanent record (zero duration and expiration) yields a zero-span object. Inferred policy.
 - [x] Each call reads stored state live and returns an independent object: earlier results keep their values, and mutating a result changes neither stored state nor later results.
 - [x] An unknown unit, an unknown or cross-unit instance, a nil or missing unit, or a missing, non-numeric or non-finite instance ID raises an error; there is no nil result. Inferred from the nonnil return and `RequiresValidUnitAuraInstance`.

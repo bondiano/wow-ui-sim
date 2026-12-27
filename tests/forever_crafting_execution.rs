@@ -58,12 +58,12 @@ fn recipe_spell_info_predicts_each_tailoring_cast_before_learning_it() {
         A_Admin.AddBagItem(0, 1, 2589, 2)
         A_Admin.AddBagItem(0, 2, 2320, 1)
         C_TradeSkillUI.OpenTradeSkill(197)
+        assert(GetSpellInfo == nil, 'Forever exposes only the namespaced spell query')
         for _, row in ipairs({{2963, 3000, 2996}, {2385, 5125, 2568}}) do
             local recipe, expectedMS, product = unpack(row)
             A_Admin.UnlearnRecipe(recipe)
             local info = C_Spell.GetSpellInfo(recipe)
             assert(info.spellID == recipe and info.castTime == expectedMS, 'catalog preview')
-            assert(select(4, GetSpellInfo(recipe)) == expectedMS, 'legacy preview')
             A_Admin.LearnRecipe(recipe)
             assert(C_TradeSkillUI.CraftRecipe(recipe))
             local _, _, _, startMS, endMS = UnitCastingInfo('player')
@@ -75,12 +75,12 @@ fn recipe_spell_info_predicts_each_tailoring_cast_before_learning_it() {
         end
         local potion = C_Spell.GetSpellInfo(2331)
         assert(potion.name == 'Minor Mana Potion' and potion.iconID == 136235 and potion.castTime == 3000)
-        assert(select(4, GetSpellInfo(11479)) == 25000, 'Transmute: Iron to Gold')
+        assert(C_Spell.GetSpellInfo(11479).castTime == 25000, 'Transmute: Iron to Gold')
         assert(C_Spell.GetSpellInfo(1752).castTime == 0, 'Sinister Strike is instant')
         assert(C_Spell.GetSpellInfo(4294967295) == nil, 'unknown spell')
         "#,
     )
-    .expect("modern and legacy recipe previews match the observed craft and inventory deadlines");
+    .expect("Forever recipe previews match the observed craft and inventory deadlines");
 }
 
 #[test]

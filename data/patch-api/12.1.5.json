@@ -12961,9 +12961,8 @@
         },
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play_synced",
-          "summary": "Focused regression test proves modeled OnPlay routing through SetPlaying(true) and PlaySynced without redispatch while already playing.",
-          "source_hash": "b3dd0ba8039fd80f7bb4a15ce4b7c40f0862eb79ccb4e7b3c51af715eff5b8c4"
+          "reference": "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play",
+          "summary": "Focused regression test proves modeled OnPlay routing through SetPlaying(true) and Play without redispatch while already playing."
         }
       ],
       "tests": [
@@ -12971,7 +12970,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
         "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-        "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play_synced"
+        "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],
       "commit": "c4423207a",
@@ -13031,9 +13030,8 @@
         },
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play_synced",
-          "summary": "Focused regression test proves modeled OnPlay routing through SetPlaying(true) and PlaySynced without redispatch while already playing.",
-          "source_hash": "b3dd0ba8039fd80f7bb4a15ce4b7c40f0862eb79ccb4e7b3c51af715eff5b8c4"
+          "reference": "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play",
+          "summary": "Focused regression test proves modeled OnPlay routing through SetPlaying(true) and Play without redispatch while already playing."
         }
       ],
       "tests": [
@@ -13041,7 +13039,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
         "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-        "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play_synced"
+        "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],
       "commit": "c4423207a",

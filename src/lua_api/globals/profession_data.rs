@@ -70,7 +70,6 @@ pub struct ReagentSlot {
 pub struct RecipeEntry {
     pub recipe_id: i32,
     pub name: &'static str,
-    pub learned: bool,
     pub craftable: bool,
     /// Skill rank at which the recipe turns yellow.
     pub yellow_rank: i32,
@@ -294,12 +293,16 @@ pub fn get_all_recipe_ids() -> Vec<i32> {
     BLACKSMITHING_RECIPES.iter().map(|r| r.recipe_id).collect()
 }
 
-pub fn get_filtered_recipe_ids() -> Vec<i32> {
-    BLACKSMITHING_RECIPES
-        .iter()
-        .filter(|r| r.learned)
-        .map(|r| r.recipe_id)
-        .collect()
+/// Characters know the fixture recipes initially. Forever catalog recipes require learning.
+pub fn is_recipe_known(crafting: &CraftingState, recipe_id: i32) -> bool {
+    let changed = crafting.recipe_knowledge.get(&recipe_id).copied();
+    changed.unwrap_or_else(|| {
+        #[cfg(feature = "client-wowforever")]
+        if forever_recipe(recipe_id).is_some() {
+            return false;
+        }
+        get_recipe(recipe_id).is_some()
+    })
 }
 
 /// The line of the recipe: of its expansion, if the client has such lines.
@@ -360,12 +363,12 @@ fn root_category(category_id: i32) -> Option<i32> {
 }
 
 /// The skill lines under which the client files the learned recipes: the line of the parent of the
-/// recipe's category, or of the category without one. "Learned" is `GetRecipeInfo(id).learned`.
+/// recipe's category, or of the category without one. "Learned" is [`is_recipe_known`].
 /// VERIFIED on Retail and Forever (clean-room answer 233, d), INFERRED on PTR.
-fn learned_recipe_lines() -> HashSet<i32> {
+fn learned_recipe_lines(crafting: &CraftingState) -> HashSet<i32> {
     BLACKSMITHING_RECIPES
         .iter()
-        .filter(|recipe| recipe.learned)
+        .filter(|recipe| is_recipe_known(crafting, recipe.recipe_id))
         .filter_map(|recipe| get_category(recipe.category_id))
         .filter_map(|category| match category.parent_category_id {
             0 => Some(category),

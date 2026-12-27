@@ -76,6 +76,7 @@ pub(crate) fn cast(state: &mut LuaState) -> LuaResult<()> {
             target: None,
             empower: None,
             delay_time: 0.0,
+            item: None,
         },
     )
 }

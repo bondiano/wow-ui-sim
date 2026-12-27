@@ -272,10 +272,11 @@ fn populate_recipe_info_table(
     table: Val,
     recipe: &profession_data::RecipeEntry,
 ) {
-    let (favorite, first_craft) = {
+    let (learned, favorite, first_craft) = {
         let sim = borrow_state(state).expect("crafting state installed");
         let crafting = &sim.crafting;
         (
+            profession_data::is_recipe_known(crafting, recipe.recipe_id),
             crafting.recipe_favorites.contains(recipe.recipe_id),
             crate::c_api::c_trade_skill_first_craft::is_first_craft(crafting, recipe.recipe_id),
         )
@@ -284,6 +285,7 @@ fn populate_recipe_info_table(
     set_string_field(state, table, "name", recipe.name);
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
+    set_bool_field(state, table, "learned", learned);
     set_bool_field(state, table, "favorite", favorite);
     set_bool_field(state, table, "firstCraft", first_craft);
     if cfg!(any(
@@ -295,10 +297,9 @@ fn populate_recipe_info_table(
     }
     #[cfg(feature = "client-wowforever")]
     if let Some(record) = profession_data::forever_recipe(recipe.recipe_id) {
-        populate_forever_recipe_info(state, table, record);
+        populate_forever_recipe_info(state, table, record, learned);
         return;
     }
-    set_bool_field(state, table, "learned", recipe.learned);
     set_bool_field(state, table, "craftable", recipe.craftable);
     populate_recipe_difficulty(state, table, recipe);
 }
@@ -308,19 +309,14 @@ fn populate_forever_recipe_info(
     state: &mut LuaState,
     table: Val,
     record: &profession_data::ForeverRecipe,
+    learned: bool,
 ) {
     use crate::c_api::crafting_execution::forever::is_recipe_available;
-    let (learned, available) = {
+    let available = {
         let sim = borrow_state(state).expect("crafting state installed");
-        (
-            sim.crafting
-                .known_recipe_ids
-                .contains(&record.recipe.recipe_id),
-            is_recipe_available(&sim, record.recipe.recipe_id),
-        )
+        is_recipe_available(&sim, record.recipe.recipe_id)
     };
     populate_recipe_difficulty(state, table, &record.recipe);
-    set_bool_field(state, table, "learned", learned);
     set_bool_field(state, table, "craftable", available);
     set_bool_field(state, table, "disabled", learned && !available);
     set_bool_field(state, table, "supportsQualities", false);

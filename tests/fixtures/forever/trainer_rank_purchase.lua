@@ -7,6 +7,9 @@ local offers = [=[[
 ]]=]
 A_Admin.SetPlayerClass(1)
 A_Admin.SetPlayerLevel(20)
+-- Battle Stance switches the main bar to its bonus page on the next frame.
+A_Admin.SetManualClock(GetTime())
+A_Admin.AdvanceTime(0.05)
 -- The level kit grants both ranks. Start with a Warrior who still needs training.
 A_Admin.UnlearnSpell(285)
 A_Admin.UnlearnSpell(284)
@@ -69,8 +72,10 @@ assert(not C_ActionBar.IsHighestSpellRank(78) and C_ActionBar.IsHighestSpellRank
 assert(barStatus(78) == status.NotMissing and barStatus(284) == status.MissingFromAllBars,
     "only the highest unplaced rank highlights")
 C_SpellBook.PickupSpellBookItem(trained, bank)
-PlaceAction(5)
-assert(select(2, GetActionInfo(5)) == 284 and C_ActionBar.FindSpellActionButtons(284, Enum.ActionBarSet.Mkb)[1] == 5)
+local slot = assert(ActionButton5.action)
+assert(ActionButtonUtil.GetPageForSlot(slot) == C_ActionBar.GetBonusBarIndex(), "active Battle Stance page")
+PlaceAction(slot)
+assert(select(2, GetActionInfo(slot)) == 284 and C_ActionBar.FindSpellActionButtons(284, Enum.ActionBarSet.Mkb)[1] == slot)
 assert(barStatus(78) == status.NotMissing and barStatus(284) == status.NotMissing,
     "placing the trained rank removes its missing-action highlight")
 assert(ActionButton5.icon:IsVisible() and ActionButton5.icon:GetTexture() == 132282,

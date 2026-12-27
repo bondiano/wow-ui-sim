@@ -38,7 +38,7 @@ pub(crate) mod bnet_blocked_list;
 pub(crate) mod bnet_friend_actions;
 #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
 pub(crate) mod bnet_friend_index;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod break_up_large_numbers;
 pub(crate) mod build_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -96,6 +96,7 @@ pub(crate) mod client_info;
 pub mod combat_probes;
 pub mod combat_stats;
 pub mod combo_points;
+pub(crate) mod companions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod configuration_warnings;
 pub(crate) mod console_presentation;
@@ -208,12 +209,7 @@ pub mod instanced_identity;
 pub mod interaction_dialogs;
 pub(crate) mod item_dialogs;
 pub mod item_legacy;
-#[cfg(any(
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
+#[cfg(classic_client_api)]
 pub(crate) mod known_spell_names;
 pub(crate) mod legacy_auction;
 #[cfg(feature = "client-wrath")]
@@ -235,6 +231,8 @@ pub mod legacy_skills;
 pub(crate) mod legacy_sound;
 #[cfg(classic_client_api)]
 mod legacy_spell_book_verbs;
+#[cfg(not(modern_retail_api))]
+pub(crate) mod legacy_spell_class;
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-era",
@@ -299,11 +297,6 @@ pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub(crate) mod pet_spell_book;
 pub mod pet_stats;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
 pub(crate) mod player_actions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod player_facing;
@@ -385,6 +378,7 @@ pub(crate) mod specialization_system;
 ))]
 pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
+pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
 pub(super) mod stdlib_arguments;

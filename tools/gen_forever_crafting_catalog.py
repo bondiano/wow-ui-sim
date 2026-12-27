@@ -82,7 +82,7 @@ def recipe_rows(tables, recipe_ids):
         name = string(names[recipe_id]["Name_lang"])
         yield f"""ForeverRecipe {{
             recipe: RecipeEntry {{
-                recipe_id: {recipe_id}, name: {name}, learned: false, craftable: false, yellow_rank: {number(record, 'TrivialSkillLineRankLow')}, grey_rank: {number(record, 'TrivialSkillLineRankHigh')},
+                recipe_id: {recipe_id}, name: {name}, craftable: false, yellow_rank: {number(record, 'TrivialSkillLineRankLow')}, grey_rank: {number(record, 'TrivialSkillLineRankHigh')},
                 skill_ups: {number(record, 'NumSkillUps')}, skill_line_id: {number(record, 'SkillupSkillLineID') or number(record, 'SkillLine')},
                 category_id: {number(record, 'TradeSkillCategoryID')}, item_level: {number(items[output_id], 'ItemLevel')},
                 output_item_id: {output_id}, output_quantity: {int(output_quantity)},
@@ -94,7 +94,7 @@ def recipe_rows(tables, recipe_ids):
             tools: &{tools},
             spell: SpellInfo {{name: {name}, subtext: {string(spell['NameSubtext_lang'])},
                 icon_file_data_id: {number(spell_misc, 'SpellIconFileDataID')}, school_mask: {number(spell_misc, 'SchoolMask')},
-                implicit_target: {number(effect, 'ImplicitTarget_0')}, attributes_9: Some({number(spell_misc, 'Attributes_9')})}},
+                implicit_target: {number(effect, 'ImplicitTarget_0')}}},
             description: {string(spell['Description_lang'])},
         }},"""
 

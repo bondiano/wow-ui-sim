@@ -55,6 +55,7 @@
 //! "attempt to call a nil value" error; this shape probe surfaces the
 //! deletion directly.
 
+use super::load::BUTTON_CHECK_MIXIN;
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_AchievementUI";
@@ -541,7 +542,7 @@ fn achivement_button_check_mixin_exposes_plan_named_methods() {
         return;
     }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
-        let name = super::BUTTON_CHECK_MIXIN;
+        let name = BUTTON_CHECK_MIXIN;
         let mixin_type: String = env
             .eval(&format!("return type(_G[{name:?}])"))
             .expect("tracking checkbox mixin probe must run cleanly");

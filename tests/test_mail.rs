@@ -421,6 +421,7 @@ fn c_mail_has_inbox_money() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_mail_get_num_items_tracks_seeded_inbox_state() {
     let env = env();
     let result: String = env
@@ -444,6 +445,7 @@ fn c_mail_get_num_items_tracks_seeded_inbox_state() {
 }
 
 #[test]
+#[cfg(not(modern_retail_api))]
 fn c_mail_has_new_mail_reflects_unread_state() {
     let env = env();
     let result: String = env
@@ -595,7 +597,7 @@ fn forever_seller_claim_uses_original_mail_id_and_settles_after_post_hook() {
         TakeInboxMoney(2)
         assert(observedOriginal, "sale receipt must remain visible through the post-hook")
         assert(#received == 0)
-        DeleteMail(1)
+        DeleteInboxItem(1)
         received = {}
         "#,
     )

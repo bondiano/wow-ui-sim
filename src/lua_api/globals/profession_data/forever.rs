@@ -125,7 +125,6 @@ pub(super) static FIXTURES: std::sync::LazyLock<Vec<RecipeEntry>> =
                     RecipeEntry {
                         recipe_id,
                         name,
-                        learned: true,
                         craftable: true,
                         yellow_rank: 0,
                         grey_rank,

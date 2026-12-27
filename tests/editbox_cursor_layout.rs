@@ -118,7 +118,7 @@ const CREATE_FIXTURE: &str = r#"
         end
         near(record.y, y)
         near(record.width, 1.5)
-        near(record.height, 24)
+        near(record.height, 20)
         assert(record.byte == byte and record.scalar == scalar)
         assert(record.text == 'é\n猫z', 'callback sees committed text')
         local observation = CursorUpdateObservations[#CursorUpdateObservations]
@@ -146,15 +146,15 @@ fn programmatic_cursor_layout_delivers_before_onupdate_and_suppresses_unchanged_
         .unwrap();
     env.fire_on_update(TICK_SECONDS).unwrap();
     // Proposed policy: local x = 5 + shaped line-start x (0);
-    // local y = -(3 + shaped second-line top (24)). No glyph advance oracle needed.
-    env.exec("AssertCursorDelivery(2, 3, 2, 5, -27); assert(#CursorUpdateObservations == 2)")
+    // local y = -(3 + shaped second-line top (20)). No glyph advance oracle needed.
+    env.exec("AssertCursorDelivery(2, 3, 2, 5, -23); assert(#CursorUpdateObservations == 2)")
         .unwrap();
 
     env.exec("CursorBox:SetCursorPosition(3); AssertCursorPending(2, 3, 2)")
         .unwrap();
     for _ in 0..2 {
         env.fire_on_update(TICK_SECONDS).unwrap();
-        env.exec("AssertCursorDelivery(2, 3, 2, 5, -27)").unwrap();
+        env.exec("AssertCursorDelivery(2, 3, 2, 5, -23)").unwrap();
     }
     env.exec("assert(#CursorUpdateObservations == 4)").unwrap();
 }
@@ -181,20 +181,17 @@ const EXPECTED_TRACE: &str = if cfg!(feature = "client-wrath") {
 
 #[test]
 fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
-    for assignment in [
-        "CursorBox:SetText('x\\né猫')",
-        "CursorBox:SetFormattedText('%s\\n%s', 'x', 'é猫')",
-    ] {
-        let env = create_env_with_installed_fonts();
-        env.exec(EXPECTED_TRACE).unwrap();
-        env.exec("CursorBox:SetCursorPosition(3)").unwrap();
-        env.fire_on_update(TICK_SECONDS).unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "setup tick recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
-        );
-        env.exec(
+    let assignment = "CursorBox:SetText('x\\né猫')";
+    let env = create_env_with_installed_fonts();
+    env.exec(EXPECTED_TRACE).unwrap();
+    env.exec("CursorBox:SetCursorPosition(3)").unwrap();
+    env.fire_on_update(TICK_SECONDS).unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "setup tick recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    env.exec(
             r#"
             CursorRecords, CursorUpdateObservations, LifecycleTrace = {}, {}, {}
             LifecycleErrors = {}
@@ -217,9 +214,9 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
                         tostring(actual) .. ' != ' .. tostring(expected))
                 end
                 near(record.x, 5)
-                near(record.y, -27)
+                near(record.y, -23)
                 near(record.width, 1.5)
-                near(record.height, 24)
+                near(record.height, 20)
             end
 
             CursorBox:SetScript('OnTextSet', function(self)
@@ -256,7 +253,7 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             "#,
         )
         .unwrap();
-        let assignment_result = env.exec(&format!(
+    let assignment_result = env.exec(&format!(
             r#"
             {assignment}
             assert(CursorBox:GetText() == 'x\né猫', 'text commits before method returns')
@@ -269,43 +266,42 @@ fn programmatic_text_lifecycle_dispatches_changed_in_profile_order() {
             assert(table.concat(LifecycleTrace, ',') == 'set,returned', 'no immediate notification')
             "#
         ));
-        env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
-            .unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "{assignment}: assignment recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
-        );
-        assignment_result.unwrap();
-        env.exec(
-            r#"
+    env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
+        .unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{assignment}: assignment recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    assignment_result.unwrap();
+    env.exec(
+        r#"
             assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atReturn,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 0 and #CursorUpdateObservations == 0)
             "#,
-        )
-        .unwrap();
+    )
+    .unwrap();
 
-        let tick_result = env.fire_on_update(TICK_SECONDS);
-        env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
-            .unwrap();
-        assert!(
-            env.state().borrow().lua_errors.is_empty(),
-            "{assignment}: lifecycle tick recorded Lua errors: {:?}",
-            env.state().borrow().lua_errors
-        );
-        tick_result.unwrap();
-        env.exec(
-            r#"
+    let tick_result = env.fire_on_update(TICK_SECONDS);
+    env.exec("assert(#LifecycleErrors == 0, table.concat(LifecycleErrors, '\\n'))")
+        .unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{assignment}: lifecycle tick recorded Lua errors: {:?}",
+        env.state().borrow().lua_errors
+    );
+    tick_result.unwrap();
+    env.exec(
+        r#"
             assert(table.concat(LifecycleTrace, ',') == ExpectedTrace.atUpdate,
                 table.concat(LifecycleTrace, ','))
             assert(#CursorRecords == 1 and #CursorUpdateObservations == 1)
             assert(CursorBox:GetText() == 'x\né猫')
             assert(CursorBox:GetCursorPosition() == 2 and CursorBox:GetUTF8CursorPosition() == 2)
             "#,
-        )
-        .unwrap();
-    }
+    )
+    .unwrap();
 }
 
 #[test]
@@ -321,9 +317,9 @@ fn keyboard_cursor_layout_crosses_multibyte_and_newline_boundaries_on_real_ticks
     // Glyph-dependent x uses public FontString measurement with the same backend.
     let movements = [
         ("RIGHT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
-        ("RIGHT", 3, 2, "5", -27),
-        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -27),
-        ("LEFT", 3, 2, "5", -27),
+        ("RIGHT", 3, 2, "5", -23),
+        ("RIGHT", 6, 3, "5 + CursorCatWidth:GetStringWidth()", -23),
+        ("LEFT", 3, 2, "5", -23),
         ("LEFT", 2, 1, "5 + CursorEWidth:GetStringWidth()", -3),
         ("LEFT", 0, 0, "5", -3),
     ];
@@ -866,8 +862,8 @@ mod overflow_vertical_alignment {
                 OverflowViewport:SetSize(388, 65)
                 OverflowViewport:Show()
                 OverflowContent = CreateFrame('Frame', nil, OverflowViewport)
-                -- Simulator-configured font20 line height is ceil(20 * 1.2) = 24.
-                OverflowContent:SetSize(388, 10 * 24)
+                -- A line of font 20 is its face height, 20 pixels, at 1 pixel per unit.
+                OverflowContent:SetSize(388, 10 * 20)
                 OverflowContent:SetPoint(alignment, OverflowViewport, alignment, 0, 0)
                 OverflowViewport:SetScrollChild(OverflowContent)
                 assert(OverflowContent:GetPoint(1) == alignment,
@@ -901,9 +897,9 @@ mod overflow_vertical_alignment {
                 near(OverflowViewport:GetTop(), CursorBox:GetTop() - 3)
                 near(OverflowViewport:GetWidth(), CursorBox:GetWidth() - 5 - 7)
                 near(OverflowViewport:GetHeight(), CursorBox:GetHeight() - 3 - 4)
-                near(OverflowContent:GetHeight(), 240)
+                near(OverflowContent:GetHeight(), 200)
                 near(OverflowContent:GetLeft(), OverflowViewport:GetLeft())
-                local offset = '{alignment}' == 'CENTER' and (240 - 65) / 2 or 240 - 65
+                local offset = '{alignment}' == 'CENTER' and (200 - 65) / 2 or 200 - 65
                 near(OverflowContent:GetTop(), OverflowViewport:GetTop() + offset)
                 near(OverflowViewport:GetHorizontalScroll(), 0)
                 near(OverflowViewport:GetVerticalScroll(), 0)

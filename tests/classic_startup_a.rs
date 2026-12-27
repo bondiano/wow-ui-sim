@@ -2,14 +2,18 @@
 #![cfg(any(feature = "client-era", feature = "client-anniversary"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::xml::{self, XmlElement};
 
-fn load_cached(env: &WowLuaEnv, relative: &str) {
+fn read_cached(relative: &str) -> String {
     let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
         env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
     ));
-    let source = std::fs::read_to_string(root.join(relative))
-        .unwrap_or_else(|error| panic!("read {relative}: {error}"));
-    env.exec(&source)
+    std::fs::read_to_string(root.join(relative))
+        .unwrap_or_else(|error| panic!("read {relative}: {error}"))
+}
+
+fn load_cached(env: &WowLuaEnv, relative: &str) {
+    env.exec(&read_cached(relative))
         .unwrap_or_else(|error| panic!("execute original {relative}: {error}"));
 }
 
@@ -20,9 +24,22 @@ fn load_constants(env: &WowLuaEnv) {
     }
 }
 
+/// Registers the unchanged slot background without the BankFrame of the same file.
+fn register_bank_slot_texture() {
+    const NAME: &str = "Bank-Slot-BG";
+    let source = read_cached("Blizzard_UIPanels_Game/Vanilla/BankFrame.xml");
+    let ui = xml::parse_xml(&source).unwrap();
+    let texture = ui.elements.iter().find_map(|element| match element {
+        XmlElement::Texture(texture) if texture.name.as_deref() == Some(NAME) => Some(texture),
+        _ => None,
+    });
+    xml::register_texture_template(NAME, texture.expect(NAME).clone());
+}
+
 #[test]
 fn classic_a_r1_original_castbar_fill_and_full_transitions() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_UIPanels_Game/Shared/CastingBarFrame.lua");
     env.exec(
         r#"
@@ -51,6 +68,8 @@ fn classic_a_r1_original_castbar_fill_and_full_transitions() {
 #[test]
 fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
+    load_cached(&env, "Blizzard_SharedXMLBase/EnumUtil.lua");
     load_constants(&env);
     load_cached(&env, "Blizzard_UIParent/Vanilla/UIParent.lua");
     load_cached(&env, "Blizzard_UnitPopup/Vanilla/UnitPopup.lua");
@@ -58,6 +77,7 @@ fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
         &env,
         "Blizzard_SharedXML/Classic/SharedUIPanelTemplates.lua",
     );
+    register_bank_slot_texture();
     load_cached(&env, "Blizzard_UIPanels_Game/Vanilla/BankFrame.lua");
     env.exec(
         r#"
@@ -92,6 +112,7 @@ fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
 #[test]
 fn classic_a_r4_original_clubfinder_uses_vanilla_catalog_and_colors() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_SharedXML/Vanilla/ClassColors.lua");
     load_cached(&env, "Blizzard_SharedXML/ColorUtil.lua");
     load_cached(&env, "Blizzard_Communities/ClubFinder.lua");
@@ -137,6 +158,7 @@ fn classic_a_r4_original_clubfinder_uses_vanilla_catalog_and_colors() {
 #[test]
 fn classic_a_r6_original_honor_load_and_event_project_state() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     {
         let mut state = env.state().borrow_mut();
         let honor = &mut state.pvp_honor;
@@ -199,6 +221,7 @@ fn classic_a_r6_original_honor_load_and_event_project_state() {
 #[test]
 fn classic_a_r12_original_marker_menu_uses_enabled_capability() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(
         &env,
         "Blizzard_CompactRaidFrames/Classic/Blizzard_CompactRaidFrameManager.lua",
@@ -244,11 +267,20 @@ fn classic_a_r12_original_marker_menu_uses_enabled_capability() {
 #[test]
 fn classic_a_r13_original_watch_login_and_sixth_watch_boundary() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     load_cached(&env, "Blizzard_FrameXMLBase/Vanilla/Constants.lua");
+    // UIPanelWindows in the order of Blizzard_UIParentPanelManager.toc.
+    for file in ["Classic/UIPanelWindows", "Shared/UIParentPanelManager"] {
+        load_cached(&env, &format!("Blizzard_UIParentPanelManager/{file}.lua"));
+    }
     load_cached(&env, "Blizzard_UIPanels_Game/Vanilla/QuestLogFrame.lua");
     env.exec(
         r#"
         assert(MAX_WATCHABLE_QUESTS == 5)
+        -- The seeded log has two watched quests; the third is supplied and then
+        -- watched, as a quest of the log is not watched by itself.
+        A_Admin.SetQuestLogEntry(80002, 'Supply Run', false)
+        AddQuestWatch(GetQuestLogIndexByID(80002))
         QuestWatch_OnLogin()
         assert(#QUEST_WATCH_LIST == 3)
         assert(QUEST_WATCH_LIST[1].id == 80000)

@@ -38,7 +38,12 @@ fn bag_change_with_empty_gamepad_buttons_gives_no_lua_error() {
         .unwrap();
         clear_recorded_lua_errors(&env);
         env.exec(
-            "C_Container.PickupContainerItem(0, 1) assert(CursorHasItem() and bagUpdates > 0)",
+            r#"
+            C_Container.PickupContainerItem(0, 1)
+            C_Container.PickupContainerItem(0, 2)
+            assert(not CursorHasItem() and C_Container.GetContainerItemID(0, 2) == 6948)
+            assert(bagUpdates > 0)
+            "#,
         )
         .unwrap();
         assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());

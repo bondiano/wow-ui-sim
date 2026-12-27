@@ -2,7 +2,7 @@
 //!
 //! Migrates 6 entries off `GLOBAL_FALSE_STUBS` onto real Rust impls:
 //!
-//! - `IsInventoryItemLocked(slot)` — cursor is carrying that equipped slot.
+//! - `IsInventoryItemLocked(slot)` — the item of that slot is locked.
 //! - `IsEquippableItem(itemId)`    — the item table gives an inventory type.
 //! - `IsConsumableItem(itemId)`    — `consumable_items.contains(id)`.
 //! - `CanLootUnit(unit)`           — `unit is dead AND is_enemy`.
@@ -14,15 +14,16 @@
 //!   queries plus bag-slot texture fallbacks.
 
 use crate::c_api::classic_bag_slots;
-use crate::c_api::item_location::location_number;
+use crate::c_api::item_location::{ItemSlot, location_number};
+use crate::c_api::item_spell::item_equip::is_locked_at;
 use crate::c_api::item_spell::item_link_for_id;
 use crate::c_api::item_spell::{c_item_is_consumable_item, c_item_is_equippable_item};
 use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::classic_bag_layout;
-use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -44,26 +45,17 @@ fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     }
 }
 
-/// `IsInventoryItemLocked(slot)` includes modeled item locks and equipment drags.
+/// `IsInventoryItemLocked(slot)`: the effective lock of a worn item, or of the bank item or
+/// key that a classic inventory slot shows.
 fn is_inventory_item_locked(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(slot) = stack_i32(state, 1) else {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    };
-    let locked = {
-        let st = borrow_state(state)?;
-        matches!(
-            &st.cursor_item,
-            Some(CursorInfo::Item {
-                origin: crate::lua_api::state_types::CursorItemOrigin::Equipped { slot: s },
-                ..
-            }) if *s == slot,
-        ) || st
-            .keystone
-            .is_locked(crate::c_api::c_challenge_mode::KeystoneLocation::Equipment(
-                slot,
-            ))
-    };
+    let locked = stack_i32(state, 1).is_some_and(|slot| {
+        let location = classic_bag_layout::layout()
+            .and_then(|layout| layout.mirrored_location(slot))
+            .map_or(ItemSlot::Equipment(slot), |(bag, index)| {
+                ItemSlot::Bag(bag, index)
+            });
+        borrow_state(state).is_ok_and(|sim| is_locked_at(&sim, location))
+    });
     state.push(Val::Bool(locked));
     Ok(1)
 }
@@ -184,18 +176,18 @@ pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i3
         .or_else(|| bag.and_then(|bag| bag.item_id))
 }
 
-fn fallback_icon_for_slot(slot: i32) -> f64 {
+fn fallback_icon_for_slot(slot: i32) -> u32 {
     match slot {
-        2 => 133311.0,       // Necklace
-        11 | 12 => 133358.0, // Ring
-        13 | 14 => 338783.0, // Trinket
-        _ => 134400.0,       // Question mark fallback
+        2 => 133311,       // Necklace
+        11 | 12 => 133358, // Ring
+        13 | 14 => 338783, // Trinket
+        _ => 134400,       // Question mark fallback
     }
 }
 
-fn inventory_item_texture_for_slot(sim: &SimState, slot: i32, item_id: u32) -> f64 {
+fn inventory_item_texture_for_slot(sim: &SimState, slot: i32, item_id: u32) -> u32 {
     sim.item_icon(item_id)
-        .map_or_else(|| fallback_icon_for_slot(slot), f64::from)
+        .unwrap_or_else(|| fallback_icon_for_slot(slot))
 }
 
 fn get_inventory_item_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -223,7 +215,7 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
     }
     if let Some(item_id) = player_equipped_item_id(state, &unit, slot) {
         let texture = inventory_item_texture_for_slot(&*borrow_state(state)?, slot, item_id);
-        state.push(Val::Num(texture));
+        push_texture(state, texture);
         return Ok(1);
     }
     // The classic bag and bank buttons draw their own empty texture on nil.
@@ -240,14 +232,9 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
 fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let slot = location_number(state, stack_val(state, 2)).map(|slot| slot as i32);
-    let item_id = slot.and_then(|slot| player_equipped_item_id(state, &unit, slot));
-    let (Some(slot), Some(item_id)) = (slot, item_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let link = {
-        let sim = borrow_state(state)?;
-        captured_inventory_link(&sim, slot, item_id).or_else(|| item_link_for_id(&sim, item_id))
+    let link = match slot {
+        Some(slot) => inventory_item_link(state, &unit, slot)?,
+        None => None,
     };
     match link {
         Some(link) => {
@@ -257,6 +244,19 @@ fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
         None => state.push(Val::Nil),
     }
     Ok(1)
+}
+
+/// The link of the item that `unit` wears in `slot`.
+pub(crate) fn inventory_item_link(
+    state: &mut LuaState,
+    unit: &str,
+    slot: i32,
+) -> LuaResult<Option<String>> {
+    let Some(item_id) = player_equipped_item_id(state, unit, slot) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    Ok(captured_inventory_link(&sim, slot, item_id).or_else(|| item_link_for_id(&sim, item_id)))
 }
 
 /// The link that a bank item, key, equipped bag, enchanted or gemmed item carries.

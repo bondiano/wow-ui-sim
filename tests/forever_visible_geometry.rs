@@ -29,6 +29,7 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
     #[cfg(feature = "client-wowforever")]
     supply_offline_panel_textures(&mut textures, root);
     render_to_image(&batch, &mut textures, WIDTH, HEIGHT, Some((pixels, size)))
+        .expect("headless render")
 }
 
 #[cfg(feature = "client-wowforever")]

@@ -181,3 +181,37 @@ fn posting_and_cancelling_move_the_item_to_auction_and_mail() {
         assert(GetInboxNumItems() == 1)
     "#);
 }
+
+#[test]
+fn hovering_a_listed_item_and_the_sell_item_shows_the_item() {
+    run(r#"
+        BrowseSearchButton:Click()
+        GameTooltip:Hide()
+        BrowseButton1Item:GetScript('OnEnter')(BrowseButton1Item)
+        assert(GameTooltip:IsShown())
+        local listed = BrowseButton1Name:GetText()
+        assert(GameTooltipTextLeft1:GetText() == listed, GameTooltipTextLeft1:GetText())
+
+        A_Admin.AddBagItem(0, 1, 4540, 1)
+        local pickup = (C_Container and C_Container.PickupContainerItem) or PickupContainerItem
+        pickup(0, 1)
+        ClickAuctionSellItemButton()
+        GameTooltip:Hide()
+        AuctionsItemButton:GetScript('OnEnter')(AuctionsItemButton)
+        assert(GameTooltip:IsShown())
+        assert(GameTooltipTextLeft1:GetText() == GetAuctionSellItemInfo())
+    "#);
+}
+
+/// No stock 3.3.5 file names `C_AuctionHouse`, and wowless lists it for neither Era nor
+/// Anniversary. There `IsUsingLegacyAuctionClient` keeps the shared bag code away from it.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn clients_before_mists_have_only_the_legacy_auction_functions() {
+    #[cfg(vanilla_client_api)]
+    run("assert(IsUsingLegacyAuctionClient())");
+    run(r#"
+        assert(C_AuctionHouse == nil, type(C_AuctionHouse))
+        assert(type(QueryAuctionItems) == "function" and type(GetAuctionItemInfo) == "function")
+    "#);
+}

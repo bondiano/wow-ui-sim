@@ -118,6 +118,34 @@ struct AnchorEdges {
 /// Resolved anchor targets keyed by the point on the frame being positioned.
 struct AnchorPointTargets([Option<(f32, f32)>; 9]);
 
+/// Right minus left of the anchors of `id` in its local units, when both edges
+/// have a value (clean-room 220 a). Inverted edges give a negative width.
+pub(crate) fn anchored_width(
+    registry: &WidgetRegistry,
+    id: u64,
+    (screen_width, screen_height): (f32, f32),
+) -> Option<f32> {
+    let frame = registry.get(id).filter(|frame| frame.anchors.len() >= 2)?;
+    let mut cache = LayoutCache::default();
+    let parent = resolve_parent_layout(registry, frame, screen_width, screen_height, &mut cache);
+    let screen = (screen_width, screen_height);
+    let kept = constraining_anchors(registry, frame, parent, screen, &mut cache);
+    let usable = |anchor: &&Anchor| {
+        frame_anchor_target_rect_status(registry, frame, anchor, parent, &cache).0
+    };
+    let anchors: Vec<Anchor> = kept.iter().filter(usable).cloned().collect();
+    let edges = resolve_multi_anchor_edges(
+        registry,
+        frame,
+        &anchors,
+        parent.rect,
+        screen_width,
+        screen_height,
+        &mut cache,
+    );
+    Some((edges.right_x? - edges.left_x?) / frame.effective_scale.max(1e-6))
+}
+
 /// Resolve each anchor in a multi-anchor frame to edge constraints.
 fn resolve_multi_anchor_edges(
     registry: &WidgetRegistry,
@@ -272,12 +300,13 @@ fn compute_rect_from_edges(
     parent_rect: LayoutRect,
 ) -> LayoutRect {
     let (width, height) = rounded_intrinsic_size(registry, frame);
+    let edges = collapse_inverted_edges(edges);
     let horizontal = resolve_axis_layout(
         edges.left_x,
         edges.right_x,
         edges.center_x,
         width > 0.0,
-        scaled_intrinsic_dimension(frame, width.max(0.0), frame.width_is_text_auto),
+        scaled_intrinsic_dimension(frame, width.max(0.0)),
         parent_rect.x,
         parent_rect.width,
     );
@@ -286,7 +315,7 @@ fn compute_rect_from_edges(
         edges.bottom_y,
         edges.center_y,
         height > 0.0 || frame.fits_simple_html_contents(),
-        scaled_intrinsic_dimension(frame, height.max(0.0), frame.height_is_text_auto),
+        scaled_intrinsic_dimension(frame, height.max(0.0)),
         parent_rect.y,
         parent_rect.height,
     );
@@ -298,14 +327,12 @@ fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
         .editbox_presentation
         .as_ref()
         .and_then(|presentation| presentation.scroll_content_height);
-    frame.height.max(scroll_height.unwrap_or(0.0))
+    scroll_height.map_or(frame.height, |scroll| frame.height.max(scroll))
 }
 
 fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
     // The stored size can still be the unanchored FontString's unit default.
-    let empty_text = frame.uses_fontstring_auto_size_floor()
-        && frame.text.as_deref().is_none_or(str::is_empty)
-        && frame.text_segments.is_empty();
+    let empty_text = frame.widget_type == WidgetType::FontString && frame.has_no_text();
     let width = if empty_text && frame.width_is_text_auto {
         0.0
     } else {
@@ -325,20 +352,13 @@ fn rounded_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Fram
 fn scaled_intrinsic_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> (f32, f32) {
     let (width, height) = rounded_intrinsic_size(registry, frame);
     (
-        scaled_intrinsic_dimension(frame, width, frame.width_is_text_auto),
-        scaled_intrinsic_dimension(frame, height, frame.height_is_text_auto),
+        scaled_intrinsic_dimension(frame, width),
+        scaled_intrinsic_dimension(frame, height),
     )
 }
 
-fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32, automatic: bool) -> f32 {
-    // Item 45: clamp the automatic extent in raw coordinates, not in local units.
-    const MINIMUM_FONTSTRING_EXTENT: f32 = f32::from_bits(0x3a4c_cccd);
-    let scaled = size * frame.effective_scale;
-    if automatic && frame.uses_fontstring_auto_size_floor() {
-        scaled.max(MINIMUM_FONTSTRING_EXTENT)
-    } else {
-        scaled
-    }
+fn scaled_intrinsic_dimension(frame: &crate::widget::Frame, size: f32) -> f32 {
+    frame.minimum_extent(size) * frame.effective_scale
 }
 
 fn rect_from_axis_layouts(horizontal: AxisLayout, vertical: AxisLayout) -> LayoutRect {
@@ -369,7 +389,6 @@ fn resolve_axis_layout(
     } else {
         complete_axis_bounds(start, end, center)
     };
-    let (start, end) = normalize_bounds(start, end);
     let size = match (start, end) {
         (Some(start), Some(end)) => end - start,
         _ => scaled_intrinsic_size,
@@ -392,10 +411,29 @@ fn complete_axis_bounds(
     }
 }
 
-fn normalize_bounds(start: Option<f32>, end: Option<f32>) -> (Option<f32>, Option<f32>) {
-    match (start, end) {
-        (Some(a), Some(b)) if a > b => (Some(b), Some(a)),
-        _ => (start, end),
+/// Inverted edges give size 0: the right edge goes to the left edge and the top
+/// edge to the bottom edge (answer 219). Screen y grows downwards.
+fn collapse_inverted_edges(edges: AnchorEdges) -> AnchorEdges {
+    let right_x = edges
+        .right_x
+        .map(|right| edges.left_x.map_or(right, |left| right.max(left)));
+    let top_y = edges
+        .top_y
+        .map(|top| edges.bottom_y.map_or(top, |bottom| top.min(bottom)));
+    AnchorEdges {
+        right_x,
+        top_y,
+        ..edges
+    }
+}
+
+/// A negative size gives an empty rect, by the same edge rule.
+fn collapse_negative_size(rect: LayoutRect) -> LayoutRect {
+    LayoutRect {
+        x: rect.x,
+        y: rect.y + rect.height.min(0.0),
+        width: rect.width.max(0.0),
+        height: rect.height.max(0.0),
     }
 }
 
@@ -434,12 +472,12 @@ fn resolve_single_anchor(
     let (frame_x, frame_y) =
         frame_position_from_anchor(anchor.point, target_x, target_y, width, height);
 
-    LayoutRect {
+    collapse_negative_size(LayoutRect {
         x: frame_x,
         y: frame_y,
         width,
         height,
-    }
+    })
 }
 
 pub fn compute_frame_rect_cached(
@@ -578,7 +616,12 @@ fn resolve_adjusted_rect(
         screen_height,
         cache,
     );
-    let line_rect = resolve_line_frame_rect(frame, registry, screen_width, screen_height, cache);
+    // Runs for every rect of a layout pass, so other widgets skip the call.
+    let line_rect = if frame.widget_type == WidgetType::Line {
+        resolve_line_frame_rect(frame, registry, screen_width, screen_height, cache)
+    } else {
+        None
+    };
     let mut rect = line_rect.unwrap_or(base);
     maybe_clamp_frame_rect(frame, &mut rect, screen_width, screen_height);
     rect
@@ -682,9 +725,6 @@ fn frame_anchor_target_rect_status(
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
-    if anchor.relative_to_id.is_none() && anchor.relative_to.is_some() {
-        return (false, false);
-    }
     let target_id = anchor
         .relative_to_id
         .map(|target_id| target_id as u64)
@@ -721,16 +761,52 @@ fn target_rect_status(
     cached_target_rect_status(registry, target_id, cache)
 }
 
+/// One point gives a rect only with a size in both dimensions (answer 219). A
+/// FontString has the minimum extent. See `keeps_rect_with_one_dimension`.
 fn has_single_anchor_without_size(frame: &crate::widget::Frame, anchor_count: usize) -> bool {
-    let has_automatic_extent = frame.uses_fontstring_auto_size_floor()
-        && (frame.width_is_text_auto || frame.height_is_text_auto);
-    // Preserve Retail's existing eligibility for explicitly zero-size FontStrings.
-    let retail_fontstring =
-        cfg!(feature = "retail-12-1-5") && frame.widget_type == WidgetType::FontString;
-    !(has_automatic_extent || retail_fontstring)
-        && anchor_count == 1
-        && frame.width == 0.0
-        && frame.height == 0.0
+    if frame.widget_type == WidgetType::FontString || anchor_count != 1 {
+        return false;
+    }
+    let no_width = frame.width == 0.0;
+    let no_height = lacks_height(frame);
+    if keeps_rect_with_one_dimension(frame) {
+        no_width && no_height
+    } else {
+        no_width || no_height
+    }
+}
+
+/// A multi-line EditBox writes its own height from its text (clean-room 220 b).
+fn lacks_height(frame: &crate::widget::Frame) -> bool {
+    let writes_height = frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line;
+    frame.height == 0.0
+        && intrinsic_layout_height(frame) <= 0.0
+        && !frame.fits_simple_html_contents()
+        && !writes_height
+}
+
+/// Whether one dimension is enough: for a texture with an image or a color,
+/// whose natural size is not known, and for a model, a GameTooltip and a
+/// ScrollingMessageFrame, which size themselves or are not examined
+/// (clean-room 220 b).
+fn keeps_rect_with_one_dimension(frame: &crate::widget::Frame) -> bool {
+    let sizes_itself = matches!(
+        frame.widget_type,
+        WidgetType::Model
+            | WidgetType::ModelScene
+            | WidgetType::PlayerModel
+            | WidgetType::GameTooltip
+    );
+    sizes_itself
+        || has_texture_content(frame)
+        || frame.object_type_name.as_deref() == Some("ScrollingMessageFrame")
+}
+
+fn has_texture_content(frame: &crate::widget::Frame) -> bool {
+    frame.texture.is_some()
+        || frame.texture_file_data_id.is_some()
+        || frame.atlas.is_some()
+        || frame.color_texture.is_some()
 }
 
 fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
@@ -844,22 +920,16 @@ fn resolve_parent_opposite_corners(
     Some(rect_from_opposite_corners(top_left, bottom_right))
 }
 
+/// Inverted corners give size 0, by the rule of `collapse_inverted_edges`.
 fn rect_from_opposite_corners(top_left: (f32, f32), bottom_right: (f32, f32)) -> LayoutRect {
-    let (left, right) = ordered_coordinates(top_left.0, bottom_right.0);
-    let (top, bottom) = ordered_coordinates(top_left.1, bottom_right.1);
+    let (left, bottom) = (top_left.0, bottom_right.1);
+    let right = bottom_right.0.max(left);
+    let top = top_left.1.min(bottom);
     LayoutRect {
         x: left,
         y: top,
         width: right - left,
         height: bottom - top,
-    }
-}
-
-fn ordered_coordinates(start: f32, end: f32) -> (f32, f32) {
-    if start > end {
-        (end, start)
-    } else {
-        (start, end)
     }
 }
 

@@ -104,7 +104,7 @@ fn current_screen_kind(state: &mut LuaState) -> crate::screen::ScreenKind {
 }
 
 /// `GlobalStrings.Flags` bit that the screen loads: 1 = Game, 2 = Glue
-/// (VERIFIED Retail R88ac.ac2; INFERRED for the other clients).
+/// (VERIFIED Retail R88ac.ac2 and Mists; INFERRED for the other clients).
 fn flags_visible(flags: u8, screen_kind: crate::screen::ScreenKind) -> bool {
     let mask = if screen_kind.is_glue() { 2 } else { 1 };
     flags & mask != 0
@@ -268,10 +268,7 @@ const INT_DEFS: &[&[crate::lua_api::globals::strings::string_data::IntDef]] = &[
     string_data::LAIR_LFG_CATEGORY_CONSTANTS,
     #[cfg(feature = "client-wowforever")]
     string_data::FOREVER_LFG_CATEGORY_COUNT,
-    #[cfg(not(feature = "client-mists"))]
-    string_data::GAME_ERROR_STRINGS,
-    #[cfg(feature = "client-mists")]
-    string_data::MISTS_GAME_ERRORS,
+    string_data::GAME_ERRORS,
     string_data::ACTIONBAR_STATE_CONSTANTS,
     string_data::FRAME_TUTORIAL_CONSTANTS,
 ];

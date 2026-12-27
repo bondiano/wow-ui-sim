@@ -1,26 +1,36 @@
 //! INFERRED direct-spell slot queries over existing assignments, not native parity.
 
+use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-0-5")]
+/// VERIFIED: `ActionBarFrameDocumentation.lua` declares the queries for Retail (12.0.5), Forever
+/// (74-88), Mists and Era (48, 471, 696). Wrath has no documentation of this namespace.
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-0-5", classic_client_api))]
     table_set_rust_fn_static(
         state,
         namespace,
         "FindAssistedCombatActionButtons",
         find_assisted_combat_action_buttons,
     )?;
-    register_find_spell_action_buttons(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
-        "HasSpellActionButtons",
-        has_spell_action_buttons,
+        "FindSpellActionButtons",
+        find_spell_action_buttons,
     )?;
+    if ACTIVE.ships_api_documentation() {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "HasSpellActionButtons",
+            has_spell_action_buttons,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -29,28 +39,9 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     )
 }
 
-pub(crate) fn register_find_spell_action_buttons(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "HasSpellActionButtons",
-        has_forever_spell_action_buttons,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "FindSpellActionButtons",
-        find_spell_action_buttons,
-    )
-}
-
 // Forever ActionBarFrameDocumentation.lua:590–603,1131–1141.
-#[cfg(feature = "client-wowforever")]
-fn has_forever_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(ptr_forever_api)]
+fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = super::c_spell::read_public_spell_identifier_at(
         state,
         1,
@@ -67,28 +58,48 @@ fn has_forever_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: ordinary storage excludes the simulator's allocated gamepad range.
-#[cfg(feature = "client-wowforever")]
+/// VERIFIED (clean room answer 235): the ordinary set is each slot outside the gamepad storage.
+#[cfg(ptr_forever_api)]
 fn slot_matches_set(slot: u32, set: Val) -> bool {
-    match set {
-        Val::Num(1.0) => !super::c_gamepad_ui::is_player_storage_slot(slot),
-        Val::Num(2.0) => super::c_gamepad_ui::is_player_storage_slot(slot),
-        Val::Num(3.0) | Val::Nil => true,
-        _ => false,
-    }
+    use super::c_gamepad_ui::{is_player_storage_slot, set_includes};
+    set_includes(set, is_player_storage_slot(slot))
+}
+
+/// The spell of an action slot. `GetActionInfo` gives outfits and macros priority over it.
+pub(crate) fn effective_slot_spell(sim: &SimState, slot: u32) -> Option<u32> {
+    let is_covered =
+        sim.action_outfits.contains_key(&slot) || sim.action_macros.contains_key(&slot);
+    sim.action_bars
+        .get(&slot)
+        .copied()
+        .filter(|_| slot > 0 && !is_covered)
 }
 
 fn effective_spell_slots(sim: &SimState, spell_id: u32) -> impl Iterator<Item = u32> + '_ {
     sim.action_bars
+        .keys()
+        .copied()
+        .filter(move |&slot| effective_slot_spell(sim, slot) == Some(spell_id))
+}
+
+#[cfg(feature = "retail-12-0-5")]
+fn is_on_special_bar(sim: &SimState, spell_id: u32) -> bool {
+    sim.special_bar_spells.contains(&spell_id)
+}
+
+/// `ActionButtonUtil.lua:112`: "special bars like Stance and Pet bars". INFERRED: the function
+/// means the same two bars.
+#[cfg(not(feature = "retail-12-0-5"))]
+fn is_on_special_bar(sim: &SimState, spell_id: u32) -> bool {
+    let is_stance = sim
+        .shapeshift_forms
         .iter()
-        .filter_map(move |(&slot, &assigned)| {
-            // GetActionInfo gives outfits and macros priority over direct spells.
-            (slot > 0
-                && assigned == spell_id
-                && !sim.action_outfits.contains_key(&slot)
-                && !sim.action_macros.contains_key(&slot))
-            .then_some(slot)
-        })
+        .any(|form| form.spell_id == spell_id);
+    is_stance
+        || sim
+            .pet_actions
+            .iter()
+            .any(|slot| slot.has_action && slot.spell_id == Some(spell_id))
 }
 
 fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
@@ -104,9 +115,9 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
         }
         None => Vec::new(),
     };
-    #[cfg(feature = "client-wowforever")]
-    let slots = restrict_gamepad_spell_slots(state, slots);
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
+    let slots = restrict_spell_slots_to_set(state, slots);
+    #[cfg(ptr_forever_api)]
     let Some(slots) = slots else { return Ok(0) };
     // The existing default search returns one empty table on miss.
     let table = create_table(state);
@@ -119,14 +130,12 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
 
 // Forever 70707 ActionBarFrameDocumentation.lua:74–89,1131–1141.
 // ActionButtonUtil.lua:418–424 distinguishes no results from a list with a first slot.
-#[cfg(feature = "client-wowforever")]
-fn restrict_gamepad_spell_slots(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
-    const GAMEPAD_SET: f64 = 2.0;
-    if crate::lua_bridge::stack_val(state, 2) != Val::Num(GAMEPAD_SET) {
-        return Some(slots);
-    }
-    slots.retain(|&slot| super::c_gamepad_ui::is_player_storage_slot(slot));
-    (!slots.is_empty()).then_some(slots)
+#[cfg(ptr_forever_api)]
+fn restrict_spell_slots_to_set(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
+    use super::c_gamepad_ui::GAMEPAD_SET;
+    let set = crate::lua_bridge::stack_val(state, 2);
+    slots.retain(|&slot| slot_matches_set(slot, set));
+    (set != GAMEPAD_SET || !slots.is_empty()).then_some(slots)
 }
 
 fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {
@@ -136,7 +145,7 @@ fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {
     slots
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", classic_client_api))]
 fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let slots = {
         let sim = borrow_state(state)?;
@@ -161,7 +170,7 @@ fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(not(ptr_forever_api))]
 fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let has_slots =
         query_public_direct_spell_membership(state, "C_ActionBar.HasSpellActionButtons")?;
@@ -169,7 +178,6 @@ fn has_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-5")]
 fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
     // AllowedWhenTainted is NOT AllowedWhenUntainted: retain the bounded public reader.
     // Native secret-input permission/result secrecy remain unmodeled.
@@ -181,8 +189,8 @@ fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
     let is_on_bar = match spell_id {
         Some(id) => {
             let sim = borrow_state(state)?;
-            // INFERRED union of effective direct slots and explicit special membership.
-            effective_spell_slots(&sim, id).next().is_some() || sim.special_bar_spells.contains(&id)
+            // INFERRED union of effective direct slots and special membership.
+            effective_spell_slots(&sim, id).next().is_some() || is_on_special_bar(&sim, id)
         }
         None => false,
     };
@@ -190,7 +198,7 @@ fn is_on_bar_or_special_bar(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(not(ptr_forever_api))]
 fn query_public_direct_spell_membership(state: &LuaState, api_name: &str) -> LuaResult<bool> {
     let spell_id = super::c_spell::read_public_spell_identifier_at(state, 1, api_name)?;
     match spell_id {

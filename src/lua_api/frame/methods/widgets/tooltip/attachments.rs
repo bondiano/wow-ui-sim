@@ -5,7 +5,9 @@
 //! row. Layout reads the stored settings to reserve width and overflow.
 
 use super::super::shared::opt_string;
-use super::super::texture::{apply_atlas_to_frame, apply_rect_tex_coords, resolve_texture_value};
+use super::super::texture::{
+    AtlasLayout, apply_atlas_to_frame, apply_rect_tex_coords, resolve_texture_value,
+};
 use super::line_frames::sync_tooltip_line_frame;
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
@@ -275,7 +277,7 @@ fn resolved_size(
 fn texture_extent(sim: &SimState, source: &AttachmentSource) -> Option<(f32, f32)> {
     match source {
         AttachmentSource::Atlas(name) => crate::atlas::get_render_atlas_info(name)
-            .map(|lookup| (lookup.width() as f32, lookup.height() as f32)),
+            .map(|lookup| (lookup.width(), lookup.height())),
         AttachmentSource::Texture {
             path: Some(path), ..
         } => sim
@@ -337,7 +339,14 @@ fn apply_attachment_atlas(sim: &mut SimState, id: u64, source: &AttachmentSource
             info.top_tex_coord,
             info.bottom_tex_coord,
         );
-        apply_atlas_to_frame(&mut sim.widgets, id, name, &lookup, slot, false);
+        apply_atlas_to_frame(
+            &mut sim.widgets,
+            id,
+            name,
+            &lookup,
+            slot,
+            AtlasLayout::default(),
+        );
     }
 }
 
@@ -352,7 +361,6 @@ fn anchor_texture(sim: &mut SimState, attachment: &TooltipAttachment, target: Op
             .into_iter()
             .map(|(point, relative_point, x_offset)| Anchor {
                 point,
-                relative_to: None,
                 relative_to_id: Some(target as usize),
                 relative_point,
                 x_offset,

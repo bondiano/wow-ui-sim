@@ -456,17 +456,15 @@ fn waypoint_style_fit_content_skips_child_without_queryable_ancestor_chain() {
     assert_eq!(result, "skipped");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn centered_fontstring() -> WowLuaEnv {
     let env = env();
-    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
-    env.exec(&format!(
+    env.exec(
         r#"
         Parent = CreateFrame('Frame', nil, UIParent)
         Parent:SetSize(100,100); Parent:SetPoint('CENTER')
         Text = Parent:CreateFontString(nil,'ARTWORK','GameFontNormal')
         Text:SetPoint('CENTER')
-        Minimum = {minimum}
+        Minimum = 1
         function CheckEmptyMetrics()
             assert(1 / Text:GetStringWidth() == math.huge, 'expected positive zero string width')
             assert(1 / Text:GetStringHeight() == math.huge, 'expected positive zero string height')
@@ -478,8 +476,8 @@ fn centered_fontstring() -> WowLuaEnv {
             assert(math.abs(x + w/2 - cx * scale) < 0.000125, 'horizontal midpoint moved')
             assert(math.abs(y + h/2 - cy * scale) < 0.000125, 'vertical midpoint moved')
         end
-        "#
-    ))
+        "#,
+    )
     .unwrap();
     env
 }
@@ -495,7 +493,7 @@ fn anchored_fresh_fontstring_resolves_with_minimum_height() {
             assert(not Text:IsRectValid(), 'metric reads must not resolve geometry')
             local x, y, w, h = Text:GetRect()
             assert(Text:IsRectValid(), 'GetRect did not resolve the rectangle')
-            assert(h == Minimum and w >= Minimum, ('fresh raw dimensions: %s, %s'):format(w, h))
+            assert(w == Minimum and h == Minimum, ('fresh raw dimensions: %s, %s'):format(w, h))
             CheckCentered(x, y, w, h)
             local sx, sy, sw, sh = Text:GetScaledRect()
             assert(x == sx and y == sy and w == sw and h == sh, 'scale 1 rects differ')
@@ -638,20 +636,20 @@ fn fontstring_rect_multiplies_by_rounded_scale_reciprocal() {
             "#,
         )
         .unwrap();
-    let minimum = f64::from(f32::from_bits(0x3a4c_cccd));
-    let raw_bottom = f64::from(f32::from_bits(0x4184_0006));
-    assert_eq!(raw, [16.5, raw_bottom, minimum, minimum]);
-    let scaled_left = 0x416f_ffff;
-    let scaled_bottom = 0x4170_000a;
-    let scaled_minimum = 0x3a3a_2e8b;
+    // Answer 217: 1 UI unit in the region's own units, so 1.1 in scaled ones.
+    let scale = 1.1_f32;
+    assert_eq!(raw[2..], [f64::from(scale), f64::from(scale)]);
+    let reciprocal = 1.0 / scale;
     let bits: Vec<_> = unscaled
         .iter()
         .map(|&value| (value as f32).to_bits())
         .collect();
-    assert_eq!(
-        bits,
-        [scaled_left, scaled_bottom, scaled_minimum, scaled_minimum]
-    );
+    let products: Vec<_> = raw
+        .iter()
+        .map(|&value| (value as f32 * reciprocal).to_bits())
+        .collect();
+    assert_eq!(bits, products);
+    assert_eq!(bits[0], 0x416f_ffff, "15 by division");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -703,7 +701,7 @@ fn fontstring_word_wrap_preserves_stored_extent_and_rect() {
         r#"
         assert(Text:CanWordWrap())
         Text:SetText('Delve Delve')
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
         local _, _, w, h = Text:GetScaledRect()
         assert(w == 50 and h == OneLine)
     "#,
@@ -711,7 +709,6 @@ fn fontstring_word_wrap_preserves_stored_extent_and_rect() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn fontstring_with_pending_wrap() -> WowLuaEnv {
     let env = centered_fontstring();
     env.exec(
@@ -722,7 +719,8 @@ fn fontstring_with_pending_wrap() -> WowLuaEnv {
         Text:SetText('Delve Delve')
         _, _, _, OneLine = Text:GetScaledRect()
         Text:SetWordWrap(true)
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
+        assert(Text:GetHeight(true) > OneLine, 'GetHeight(true) returned the stored height')
     "#,
     )
     .unwrap();
@@ -736,7 +734,7 @@ fn fontstring_equal_width_refreshes_stored_height_without_invalidating_rect() {
         .exec(
             r#"
         Text:SetWidth(50)
-        assert(Text:GetHeight(true) == 2 * OneLine, 'equal width left the stored height stale')
+        assert(Text:GetHeight() == 2 * OneLine, 'equal width left the stored height stale')
         assert(Text:IsRectValid(), 'equal width invalidated geometry')
         local _, _, w, h = Text:GetScaledRect()
         assert(w == 50 and h == OneLine, 'equal width replaced the resolved rectangle')
@@ -758,7 +756,7 @@ fn fontstring_non_space_wrap_preserves_stored_extent_and_rect() {
         assert(not Text:CanNonSpaceWrap())
         Text:SetNonSpaceWrap(true)
         assert(Text:CanNonSpaceWrap())
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
@@ -774,29 +772,56 @@ fn fontstring_indented_word_wrap_keeps_the_rect_valid() {
         assert(not Text:GetIndentedWordWrap())
         Text:SetIndentedWordWrap(true)
         assert(Text:GetIndentedWordWrap(), 'FontString did not store its wrap flag')
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
 }
 
-// Preservation: FontString dispatches SetMaxLines/GetMaxLines to the shared
-// message-frame methods (pre-existing method-index shadowing).
+// The same flag through a linked Font object.
+#[test]
+fn font_object_indented_word_wrap_keeps_the_rect_valid() {
+    fontstring_with_pending_wrap()
+        .exec(
+            r#"
+        local Linked = CreateFont('IndentOnlyFont')
+        Linked:SetFont(Text:GetFont())
+        Text:SetFontObject(Linked)
+        -- The link may measure again; set the pending wrap up after it.
+        Text:SetWordWrap(false)
+        Text:SetText('Delve')
+        Text:SetText('Delve Delve')
+        _, _, _, OneLine = Text:GetScaledRect()
+        Text:SetWordWrap(true)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
+        Linked:SetIndentedWordWrap(true)
+        assert(Text:GetIndentedWordWrap(), 'the linked flag did not arrive')
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
+        Linked:SetSpacing(5)
+        assert(Text:GetSpacing() == 5, 'the linked spacing did not arrive')
+        assert(Text:IsRectValid(), 'linked spacing invalidated the rectangle')
+        local _, _, _, height = Text:GetScaledRect()
+        assert(height == OneLine, 'linked spacing replaced the rectangle')
+    "#,
+        )
+        .unwrap();
+}
+
+// SetMaxLines stores the FontString's own limit and leaves the rect valid.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
-fn fontstring_max_lines_preserves_message_frame_dispatch() {
+fn fontstring_max_lines_keeps_the_rect_valid() {
     fontstring_with_pending_wrap()
         .exec(
             r#"
         Text:SetMaxLines(1)
         assert(Text:GetMaxLines() == 1)
-        assert(Text:IsRectValid() and Text:GetHeight(true) == OneLine)
+        assert(Text:IsRectValid() and Text:GetHeight() == OneLine)
     "#,
         )
         .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
     centered_fontstring()
@@ -806,7 +831,7 @@ fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
         local _, _, w, h = Text:GetScaledRect()
         Text:SetSpacing(5)
         assert(Text:IsRectValid(), 'spacing invalidated the rectangle')
-        assert(Text:GetHeight(true) == h + 5 and Text:GetWidth(true) == w)
+        assert(Text:GetHeight() == h + 5 and Text:GetWidth(true) == w)
         local _, _, rw, rh = Text:GetScaledRect()
         assert(rw == w and rh == h, 'spacing replaced the resolved rectangle')
     "#,
@@ -952,7 +977,7 @@ fn repeated_fontstring_text_tracks_scale_with_pinned_width() {
 fn check_fontstring_geometry_input(arrange: &str, change: &str) {
     let env = centered_fontstring();
     env.exec(arrange).unwrap();
-    env.exec("Text:SetText('Delve Delve'); Before = Text:GetHeight(true)")
+    env.exec("Text:SetText('Delve Delve'); Before = Text:GetHeight()")
         .unwrap();
     env.exec(change).unwrap();
     env.exec(
@@ -961,7 +986,7 @@ fn check_fontstring_geometry_input(arrange: &str, change: &str) {
         local measured = Text:GetStringHeight()
         assert(measured == 2 * Before or 2 * measured == Before,
             ('fixture did not change wrap: %s -> %s'):format(Before, measured))
-        local h = Text:GetHeight(true)
+        local h = Text:GetHeight()
         assert(h == measured, ('stale intrinsic height: %s; expected %s'):format(h, measured))
     "#,
     )
@@ -1049,7 +1074,7 @@ fn assert_clearing_fontstring_text(argument: &str) {
             local dirtied_by_clear = not Text:IsRectValid()
             local x, y, w, h = Text:GetScaledRect()
             assert(Text:IsRectValid(), 'cleared rectangle did not resolve')
-            assert(w == Minimum and h == Minimum, ('cleared raw dimensions: %s, %s'):format(w, h))
+            assert(w == 2 * Minimum and h == 2 * Minimum, ('cleared raw dimensions: %s, %s'):format(w, h))
             assert(dirtied_by_text and dirtied_by_clear, 'text changes did not invalidate')
             assert(x > nx and y > ny, 'cleared text retained the old edges')
             CheckCentered(x, y, w, h)
@@ -1087,4 +1112,185 @@ fn zero_size_single_point_frame_and_child_rects_are_invalid() {
     assert_eq!(control_rect_values, 4.0);
     assert_eq!(target_rect_values, 0.0);
     assert_eq!(child_rect_values, 0.0);
+}
+
+// Case and slashes of the font path select the same file.
+#[test]
+fn another_spelling_of_the_font_path_keeps_the_rect_valid() {
+    centered_fontstring()
+        .exec(
+            r#"
+        Text:SetFont('Fonts\\FRIZQT__.TTF', 12, '')
+        Text:SetText('Delve')
+        Text:GetScaledRect()
+        assert(Text:IsRectValid())
+        Text:SetFont('fonts/frizqt__.ttf', 12, '')
+        assert(Text:IsRectValid(), 'another spelling invalidated the rectangle')
+        assert(Text:GetFont() == 'fonts/frizqt__.ttf', (Text:GetFont()))
+    "#,
+        )
+        .unwrap();
+}
+
+/// A 200×100 parent and one region of each type without a minimum extent.
+const REGION_HELPERS: &str = r#"
+    Parent = CreateFrame("Frame", nil, UIParent)
+    Parent:SetSize(200, 100)
+    Parent:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+    Makers = {
+        Frame = function() return CreateFrame("Frame", nil, Parent) end,
+        Texture = function() return Parent:CreateTexture() end,
+        MaskTexture = function() return Parent:CreateMaskTexture() end,
+    }
+    function near(got, want, what)
+        assert(math.abs(got - want) < 0.01, what .. ": " .. tostring(got) .. " ~= " .. want)
+    end
+    function check_size(r, width, height, what)
+        near(r:GetWidth(), width, what .. " GetWidth")
+        near(r:GetHeight(), height, what .. " GetHeight")
+    end
+    function check_rect(r, x, y, width, height, what)
+        local got = { r:GetRect() }
+        for i, want in ipairs({ x, y, width, height }) do
+            near(got[i], want, what .. " GetRect " .. i)
+        end
+    end
+"#;
+
+fn exec_with_regions(probe: &str) {
+    let env = env();
+    env.exec(REGION_HELPERS).unwrap();
+    env.exec(probe).unwrap();
+}
+
+#[test]
+fn a_negative_size_gives_an_empty_rect_and_keeps_the_stored_value() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 10, -10)
+            r:SetSize(-5, -5)
+            check_size(r, 0, 0, kind)
+            near(r:GetWidth(true), -5, kind .. " GetWidth(true)")
+            near(r:GetHeight(true), -5, kind .. " GetHeight(true)")
+            check_rect(r, Parent:GetLeft() + 10, Parent:GetTop() - 5, 0, 0, kind)
+            r:ClearAllPoints()
+            check_size(r, -5, -5, kind .. " without anchors")
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_negative_size_keeps_the_edges_of_a_bottom_right_point() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetSize(-5, -5)
+            check_size(r, -5, -5, kind .. " never anchored")
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10, -10)
+            check_size(r, 0, 0, kind)
+            check_rect(r, Parent:GetLeft() + 15, Parent:GetTop() - 10, 0, 0, kind)
+            assert(r:IsRectValid(), kind .. " IsRectValid")
+        end
+        "#,
+    );
+}
+
+#[test]
+fn an_explicit_size_below_one_stays_without_a_minimum() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 10, -10)
+            r:SetSize(0.5, 0.5)
+            check_size(r, 0.5, 0.5, kind)
+            check_rect(r, Parent:GetLeft() + 10, Parent:GetTop() - 10.5, 0.5, 0.5, kind)
+        end
+        "#,
+    );
+}
+
+#[test]
+fn one_anchor_needs_a_size_in_both_dimensions() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            for _, point in ipairs({ "TOPLEFT", "CENTER", "BOTTOMRIGHT" }) do
+                for method, size in pairs({ SetWidth = { 20, 0 }, SetHeight = { 0, 20 } }) do
+                    local what = kind .. " " .. point .. " " .. method
+                    local r = make()
+                    r:SetPoint(point)
+                    r[method](r, 20)
+                    assert(r:GetRect() == nil, what .. " GetRect")
+                    assert(not r:IsRectValid(), what .. " IsRectValid")
+                    check_size(r, size[1], size[2], what)
+                    r:SetSize(20, 20)
+                    assert(r:GetRect() and r:IsRectValid(), what .. " with both")
+                end
+            end
+        end
+        "#,
+    );
+}
+
+#[test]
+fn a_multi_line_edit_box_needs_only_a_width_beside_one_anchor() {
+    exec_with_regions(
+        r#"
+        local function box(multiLine)
+            local b = CreateFrame("EditBox", nil, Parent)
+            b:SetAutoFocus(false)
+            b:SetMultiLine(multiLine)
+            b:SetPoint("TOPLEFT")
+            return b
+        end
+        local many = box(true)
+        many:SetWidth(20)
+        assert(many:GetRect() and many:IsRectValid(), "multi-line with a width")
+        assert(not box(true):IsRectValid(), "multi-line without a width")
+        local one = box(false)
+        one:SetWidth(20)
+        assert(not one:IsRectValid(), "single-line with a width")
+        "#,
+    );
+}
+
+#[test]
+fn objects_that_size_themselves_keep_the_rect_with_one_dimension() {
+    exec_with_regions(
+        r#"
+        for _, kind in ipairs({
+            "Model", "PlayerModel", "ModelScene", "GameTooltip", "ScrollingMessageFrame",
+        }) do
+            local f = CreateFrame(kind, nil, Parent)
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT")
+            f:SetWidth(20)
+            assert(f:GetRect() and f:IsRectValid(), kind)
+        end
+        "#,
+    );
+}
+
+#[test]
+fn inverted_anchor_edges_give_size_zero() {
+    exec_with_regions(
+        r#"
+        for kind, make in pairs(Makers) do
+            local r = make()
+            r:SetSize(70, 70)
+            r:SetPoint("TOPLEFT", Parent, "TOPLEFT", 50, -50)
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 10, -10)
+            check_size(r, 0, 0, kind .. " inverted")
+            check_rect(r, Parent:GetLeft() + 50, Parent:GetTop() - 10, 0, 0, kind)
+            assert(r:IsRectValid(), kind .. " IsRectValid")
+            r:SetPoint("BOTTOMRIGHT", Parent, "TOPLEFT", 50.5, -50.5)
+            check_size(r, 0.5, 0.5, kind .. " half a unit")
+        end
+        "#,
+    );
 }

@@ -5,6 +5,7 @@ account_store_ui_fixture! {
 }
 mod button_text;
 mod button_textures;
+mod input_switch_on;
 mod lua_file;
 mod lua_loading;
 mod reload_factory_xml;
@@ -17,8 +18,10 @@ mod runtime_templates;
 mod screen_selection;
 mod special_texture_natives;
 mod toc_discovery;
+mod xml_anchor_targets;
 mod xml_basics;
 mod xml_file_order;
+mod xml_node_flags;
 mod xml_template_onload_order;
 
 use super::addon::AddonContext;
@@ -29,6 +32,20 @@ use crate::lua_api::methods::{call_function as call_rilua_function, val_to_strin
 use crate::saved_variables::SavedVariablesManager;
 use lua_file::load_lua_file;
 use rilua::{LuaApi, LuaApiMut, Val};
+
+/// Load the vendor `Color.lua`, which creates the colour globals from the
+/// GlobalColor rows. Wrath has no rows and has them from startup.
+pub(super) fn load_color_globals(env: &WowLuaEnv) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::Wrath {
+        return;
+    }
+    let path = crate::blizzard_ui_sync::default_cache_addons_path()
+        .expect("Blizzard UI cache")
+        .join("Blizzard_SharedXMLBase/Color.lua");
+    let source = std::fs::read_to_string(path).expect("profile Color.lua should exist");
+    env.exec(&source).expect("profile Color.lua should load");
+}
 
 /// Test context holding environment and temp directory for cleanup.
 pub(super) struct TestCtx {

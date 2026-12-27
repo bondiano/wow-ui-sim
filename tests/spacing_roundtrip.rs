@@ -116,7 +116,10 @@ fn font_string_creation_snapshots_explicit_font_object_spacing() {
         )
         .unwrap();
     assert!(baseline > 0.0, "must shape real text");
-    assert!((spaced - baseline - 6.0).abs() < 0.01, "{baseline} -> {spaced}");
+    assert!(
+        (spaced - baseline - 6.0).abs() < 0.01,
+        "{baseline} -> {spaced}"
+    );
     assert!((auto_height - spaced).abs() < 0.01);
     assert_eq!(spacing, 6.0);
 }
@@ -125,8 +128,14 @@ fn font_string_creation_snapshots_explicit_font_object_spacing() {
 fn set_font_object_snapshots_spacing_then_local_spacing_is_independent() {
     let env = env();
     env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
-    let (before, after, auto_height, inherited, local, font_spacing):
-        (f64, f64, f64, f64, f64, f64) = env
+    let (before, after, auto_height, inherited, local, font_spacing): (
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+        f64,
+    ) = env
         .eval(
             r#"
             local font = CreateFont("ExplicitSpacingSnapshotFont")
@@ -224,7 +233,8 @@ fn fontstring_spacing_updates_auto_text_height() {
 fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
     let env = env();
     let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
-    let width = fonts.borrow_mut().measure_text_width("H ", None, 16.0) + 1.0;
+    // Two lines at text scale 1.5: the width holds "H " at that scale.
+    let width = fonts.borrow_mut().measure_text_width("H ", None, 16.0) * 1.5 + 1.0;
     env.set_font_system(fonts);
     let (before, after, unwrapped, after_unwrapped): (f64, f64, f64, f64) = env
         .eval(&format!(
@@ -245,26 +255,80 @@ fn fontstring_spacing_changes_wrapped_height_with_text_scale() {
         ))
         .unwrap();
     assert!(before > 0.0);
-    assert!((after - before - 9.0).abs() < 0.01, "{before} -> {after}");
+    // The text scale does not apply to the spacing (answer 213).
+    assert!((after - before - 6.0).abs() < 0.01, "{before} -> {after}");
     assert_eq!(unwrapped, after_unwrapped);
 }
 
+// Answer 277 (a): a FontString stores 0 for a negative spacing from the setter,
+// from XML and from its Font object. The Font object keeps the negative value.
 #[test]
-fn spacing_accepts_zero_and_negative_values() {
+fn a_font_string_stores_zero_for_a_negative_spacing() {
     let env = env();
-    let (zero, neg): (f64, f64) = env
-        .eval(
-            r#"
-            local frame = CreateFrame("Frame", nil, UIParent)
-            local fs = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-            fs:SetSpacing(0)
-            local z = fs:GetSpacing()
-            fs:SetSpacing(-2.5)
-            local n = fs:GetSpacing()
-            return z, n
-            "#,
-        )
-        .unwrap();
-    assert_eq!(zero, 0.0);
-    assert!((neg - (-2.5)).abs() < 1e-4, "got {neg}");
+    let dir = tempfile::tempdir().unwrap();
+    let toc = dir.path().join("Spacing.toc");
+    std::fs::write(&toc, "## Title: Spacing\nSpacing.xml\n").unwrap();
+    std::fs::write(
+        dir.path().join("Spacing.xml"),
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+          <FontString name="NegativeSpacingTemplate" virtual="true" spacing="-13"/>
+          <Frame name="SpacingOwner"><Layers><Layer>
+            <FontString parentKey="Own" inherits="GameFontNormal" spacing="-13"/>
+          </Layer></Layers></Frame>
+        </Ui>
+        "#,
+    )
+    .unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec(
+        r#"
+        local function check(fs, case)
+            assert(fs:GetSpacing() == 0, case .. ": " .. fs:GetSpacing())
+        end
+        check(SpacingOwner.Own, "XML attribute")
+        check(SpacingOwner:CreateFontString(nil, "ARTWORK", "NegativeSpacingTemplate"), "template")
+
+        local fs = SpacingOwner:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        fs:SetSpacing(4)
+        fs:SetSpacing(-13)
+        check(fs, "setter")
+
+        local font = CreateFont("NegativeSpacingFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        font:SetSpacing(-13)
+        local linked = SpacingOwner:CreateFontString(nil, "ARTWORK")
+        linked:SetFontObject(font)
+        check(linked, "Font object")
+        font:SetSpacing(-14)
+        check(linked, "Font object change")
+        assert(font:GetSpacing() == -14, "Font " .. font:GetSpacing())
+        "#,
+    )
+    .unwrap();
+}
+
+// Answer 277 (b): two lines of 12 do not fit in 20, as with spacing 0.
+#[test]
+fn a_negative_spacing_gives_no_more_lines() {
+    let env = env();
+    env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new_without_casc())));
+    env.set_display_size(1024.0, 768.0).unwrap();
+    env.exec(
+        r#"
+        for _, spacing in ipairs({ -12, -13 }) do
+            local fs = UIParent:CreateFontString(nil, "ARTWORK")
+            fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+            fs:SetPoint("CENTER")
+            fs:SetSpacing(spacing)
+            fs:SetHeight(20)
+            fs:SetText("a\nb")
+            assert(fs:IsTruncated())
+            assert(math.abs(fs:GetStringHeight() - 24) < 0.001, fs:GetStringHeight())
+            fs:SetWidth(200)
+            assert(math.abs(fs:GetStringHeight() - 12) < 0.001, fs:GetStringHeight())
+        end
+        "#,
+    )
+    .unwrap();
 }

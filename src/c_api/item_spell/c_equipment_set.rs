@@ -15,7 +15,8 @@ mod carried_relocation;
 mod retail_relocation;
 
 pub(super) use carried_relocation::stow_equipped_item;
-pub(super) use retail_relocation::{ChangedSlots, equip_from_source, publish_changes};
+pub(super) use retail_relocation::equip_from_source;
+pub(crate) use retail_relocation::{ChangedSlots, publish_changes};
 
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -29,7 +30,7 @@ use crate::lua_api::methods::{
     table_set_num, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    get_event_listeners, get_scripts_for_dispatch, run_script_entry,
+    for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch, run_script_entry,
 };
 #[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::CharacterStats;
@@ -99,11 +100,11 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
         call_args.push(frame);
         call_args.push(event_val);
         call_args.extend(args.iter().cloned());
-        for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            let _ = run_script_entry(state, &handler, |state, handler| {
-                call_function_state(state, handler, &call_args)
-            });
-        }
+        let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
+        for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
+            let _ = run_script_entry(state, handler, &call_args, call_function_state);
+            Ok(())
+        })?;
     }
     Ok(())
 }

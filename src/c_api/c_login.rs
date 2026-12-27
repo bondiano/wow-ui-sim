@@ -21,6 +21,7 @@ pub mod character_roster;
 mod classic_cached_credentials;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_state;
+mod realm_list;
 mod retail_lifecycle;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod submission;
@@ -230,11 +231,19 @@ fn register_classic_character_select(env: &WowLuaEnv, is_glue: bool) {
             use crate::lua_api::globals::real::classic_character_select as classic;
             classic::update_registration(state, is_glue)
         })
-        .expect("register Classic Glue character-select APIs");
+        .and_then(|()| realm_list::update_registration(state, is_glue))
+        .expect("register Classic Glue character-select and realm-list APIs");
 }
 
 /// Update screen-scoped C_Login members.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
+    if ACTIVE != ClientProfile::Wrath {
+        crate::lua_api::globals::real::glue_vas_lock::update_registration(
+            env.lua.borrow_mut().state_mut(),
+            screen.is_glue(),
+        )
+        .expect("register Glue-only IsCharacterVASLocked");
+    }
     register_classic_character_select(env, screen.is_glue());
     #[cfg(any(
         feature = "client-mists",
@@ -357,7 +366,8 @@ fn get_login_state_values(state: &mut LuaState) -> LuaResult<(i32, bool, i32, bo
             login.realm_list_available,
         ))
     } else {
-        Ok(sim.screen_kind.login_state())
+        let (aurora, connected, connection, _) = sim.screen_kind.login_state();
+        Ok((aurora, connected, connection, login.realm_list_available))
     }
 }
 

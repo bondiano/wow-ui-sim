@@ -18,7 +18,8 @@ mod template_chain;
 
 pub(crate) use helpers::{append_parent_array_entry, apply_frame_mixin, apply_frame_mixins};
 pub(crate) use helpers_shared::{
-    apply_parent_sub, create_frame_instance, mark_frame_uses_forbidden_object_table,
+    create_frame_instance, expand_parent_name, mark_frame_uses_forbidden_object_table,
+    naming_parent, replace_parent_prefix,
 };
 
 use crate::lua_api::methods::{
@@ -203,6 +204,7 @@ pub(crate) fn clear_xml_creation_context(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    use crate::lua_api::script_helpers;
     let visible = {
         let sim = borrow_state(state)?;
         sim.widgets.is_ancestor_visible(frame_id)
@@ -212,18 +214,18 @@ fn fire_options_initial_on_show(state: &mut LuaState, frame_id: u64) -> LuaResul
         return Ok(());
     }
     let frame = frame_ref(state, frame_id)?;
-    for handler in
-        crate::lua_api::script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow")
-    {
-        if let Err(error) =
-            crate::lua_api::script_helpers::run_script_entry(state, &handler, |state, handler| {
-                crate::lua_api::script_helpers::call_void_function_state(state, handler, &[frame])
-            })
-        {
-            crate::lua_api::script_helpers::call_error_handler_state(state, &error.to_string());
+    let handlers = script_helpers::get_scripts_for_dispatch(state, frame_id, "OnShow");
+    script_helpers::for_each_dispatch_script(state, &handlers, &[frame], |state, handler| {
+        if let Err(error) = script_helpers::run_script_entry(
+            state,
+            handler,
+            &[frame],
+            script_helpers::call_void_function_state,
+        ) {
+            script_helpers::call_error_handler_state(state, &error.to_string());
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 fn register_runtime_frame(
@@ -440,11 +442,9 @@ fn resolve_frame_name(
     let Some(name) = name else {
         return Ok(None);
     };
-    let parent_for_name_sub = (parent_explicit && parent_id != 0).then_some(parent_id);
+    let named_by = (parent_explicit && parent_id != 0).then_some(parent_id);
     let sim = borrow_state(state)?;
-    Ok(Some(
-        crate::lua_api::globals::create_frame::apply_parent_sub(&name, parent_for_name_sub, &sim),
-    ))
+    Ok(Some(expand_parent_name(&sim, named_by, &name).into_owned()))
 }
 
 fn resolve_parent_id(

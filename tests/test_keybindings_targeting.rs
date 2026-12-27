@@ -319,7 +319,7 @@ fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon(
         let portrait_rect = target_portrait_rect(&env, width as f32, height as f32);
         #[cfg(feature = "client-wowforever")]
         supply_target_portrait_art(&env, &mut textures);
-        let visible_render = render_to_image(&visible_batch, &mut textures, width, height, None);
+        let visible_render = render_to_image(&visible_batch, &mut textures, width, height, None).expect("headless render");
 
         env.exec("TargetFrame.TargetFrameContainer.Portrait:Hide()")
             .expect("target portrait should hide");
@@ -327,7 +327,7 @@ fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon(
 
         let hidden_batch =
             render_order_support::build_screenshot_like_batch(&env, width, height, Some("TargetFrame"));
-        let hidden_render = render_to_image(&hidden_batch, &mut textures, width, height, None);
+        let hidden_render = render_to_image(&hidden_batch, &mut textures, width, height, None).expect("headless render");
 
         let center_visible = sample_rect_pixel(&visible_render, portrait_rect, 0.5, 0.5);
         let center_hidden = sample_rect_pixel(&hidden_render, portrait_rect, 0.5, 0.5);

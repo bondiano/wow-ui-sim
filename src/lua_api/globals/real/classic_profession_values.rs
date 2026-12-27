@@ -3,6 +3,7 @@
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::{self, Crafted};
 use crate::c_api::crafting_execution::publish_bag_changes;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::state_backed_queries::dispatch_game_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -86,7 +87,7 @@ pub(super) fn push_reagent(
     };
     let carried = classic_professions::item_count(&*borrow_state(state)?, item.id);
     push_text(state, item.name);
-    push_number(state, item.icon);
+    push_texture(state, item.icon);
     push_number(state, needed);
     push_number(state, carried);
     Ok(4)
@@ -152,6 +153,30 @@ pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()
         "CRAFT_SHOW"
     } else {
         "TRADE_SKILL_SHOW"
+    };
+    fire_named_event_state(state, event, &[]);
+    Ok(())
+}
+
+/// The profession of a closed window is not open any more.
+pub(super) fn close_window(state: &mut LuaState, craft: bool) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let professions = &sim.classic_professions;
+        let line = if craft {
+            professions.craft_line
+        } else {
+            professions.trade_line
+        };
+        let line = line.map(|line| line as i32);
+        if sim.crafting.active_base_profession_id == line {
+            sim.crafting.active_base_profession_id = None;
+        }
+    }
+    let event = if craft {
+        "CRAFT_CLOSE"
+    } else {
+        "TRADE_SKILL_CLOSE"
     };
     fire_named_event_state(state, event, &[]);
     Ok(())

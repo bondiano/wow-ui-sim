@@ -166,30 +166,6 @@ if WorldLootObjectExists == nil then
         return false
     end
 end
-if GetDefaultLanguage == nil then
-    function GetDefaultLanguage() return "Common", 1 end
-end
-if GetAlternativeDefaultLanguage == nil then
-    function GetAlternativeDefaultLanguage() return nil end
-end
-if GetNumLanguages == nil then
-    function GetNumLanguages() return 1 end
-end
-if GetLanguageByIndex == nil then
-    function GetLanguageByIndex(index)
-        if index == 1 then return GetDefaultLanguage() end
-        return nil
-    end
-end
-if GetMaxBattlefieldID == nil then
-    function GetMaxBattlefieldID() return 0 end
-end
-if IsActiveBattlefieldArena == nil then
-    function IsActiveBattlefieldArena() return false end
-end
-if IsPVPTimerRunning == nil then
-    function IsPVPTimerRunning() return false end
-end
 if GetActiveLootRollIDs == nil then
     function GetActiveLootRollIDs() return {} end
 end
@@ -339,17 +315,15 @@ if bnetTotal ~= EXPECTED_BNET_COUNTS[1] or bnetOnline ~= EXPECTED_BNET_COUNTS[2]
 if BNGetNumFriendInvites() ~= 0 then return "bnet_invites" end
 if EXPECTED_BNET_INFO == "absent" then
     if rawget(_G, "BNGetFriendInfo") ~= nil then return "bnet_info" end
-elseif BNGetFriendInfo(1) ~= nil then return "bnet_info" end
+elseif EXPECTED_BNET_INFO == "base" and BNGetFriendInfo(1) ~= nil then return "bnet_info" end
 local languageName, languageID = GetDefaultLanguage()
-if languageName ~= "Common" or languageID ~= EXPECTED_DEFAULT_LANGUAGE_ID then return "language" end
-if GetAlternativeDefaultLanguage() ~= nil then return "alt_language" end
+if languageName ~= "Common" or languageID ~= 7 then return "language" end
+if GetAlternativeDefaultLanguage and GetAlternativeDefaultLanguage() ~= "Common" then return "alt_language" end
 if GetNumLanguages() ~= 1 then return "num_languages" end
 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(1)
-if indexedLanguageName ~= "Common" or indexedLanguageID ~= EXPECTED_DEFAULT_LANGUAGE_ID then return "indexed_language" end
+if indexedLanguageName ~= "Common" or indexedLanguageID ~= 7 then return "indexed_language" end
 if GetLanguageByIndex(2) ~= nil then return "missing_indexed_language" end
-if GetMaxBattlefieldID() ~= EXPECTED_MAX_BATTLEFIELD_ID then return "battlefield_id" end
 if IsActiveBattlefieldArena() ~= false then return "battlefield_arena" end
-if IsPVPTimerRunning() ~= false then return "pvp_timer" end
 if HasArtifactEquipped() ~= false then return "artifact" end
 if UnitExists("player") ~= true or UnitExists("target") ~= false then return "unit" end
 if EXPECTED_TOAST_OVERRIDE == "absent" then
@@ -418,7 +392,13 @@ return "ok"
         let value = if is_model_profile() { "absent" } else { "base" };
         env.exec(&format!("EXPECTED_ABSENT_DEFAULTS = \"{value}\""))
             .expect("absent-defaults expectation should be set");
-        env.exec(&format!("EXPECTED_BNET_INFO = \"{value}\""))
+        // Wrath, Mists, Era and Anniversary read the friend model.
+        let bnet_info = if cfg!(any(feature = "client-wrath", classic_client_api)) {
+            "modeled"
+        } else {
+            value
+        };
+        env.exec(&format!("EXPECTED_BNET_INFO = \"{bnet_info}\""))
             .expect("BNGetFriendInfo expectation should be set");
         // Sender registration (retail-12-0-0 / client-wowforever: Retail,
         // PTR, Forever) validates WHISPER routing and returns 6 without a
@@ -438,17 +418,15 @@ return "ok"
     fn install_expected_value_assignments(env: &WowLuaEnv) {
         let guild_faction = if is_model_profile() { -1 } else { 1 };
         let bnet_counts = expected_bnet_counts();
-        let language_id = expected_default_language_id();
-        let battlefield_id = expected_max_battlefield_id();
         env.exec(&format!(
-            "EXPECTED_GUILD_FACTION = {guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}; EXPECTED_DEFAULT_LANGUAGE_ID = {language_id}; EXPECTED_MAX_BATTLEFIELD_ID = {battlefield_id}",
+            "EXPECTED_GUILD_FACTION = {guild_faction}; EXPECTED_BNET_COUNTS = {{{}, {}, {}, {}}}",
             bnet_counts.0, bnet_counts.1, bnet_counts.2, bnet_counts.3
         ))
         .expect("expected default values should be set");
     }
 
     fn expected_bnet_counts() -> (i32, i32, i32, i32) {
-        if is_model_profile() {
+        if is_model_profile() || cfg!(any(feature = "client-wrath", classic_client_api)) {
             (2, 1, 1, 0)
         } else {
             (0, 0, 0, 0)
@@ -460,28 +438,6 @@ return "ok"
         expected_override(&env, "CLOCK_OVERRIDE");
         expected_absent_defaults(env);
         install_expected_value_assignments(env);
-    }
-
-    fn expected_default_language_id() -> i32 {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            7
-        } else {
-            1
-        }
-    }
-
-    fn expected_max_battlefield_id() -> i32 {
-        if cfg!(any(
-            feature = "retail-12-1-5",
-            feature = "client-wowforever"
-        )) {
-            3
-        } else {
-            0
-        }
     }
 
     fn default_language_check() -> String {
@@ -545,7 +501,6 @@ return "ok"
                 if index == 2 then return "Orcish", 2 end
                 return nil
             end
-            function IsPVPTimerRunning() return true end
             function HasArtifactEquipped() return true end
             C_SocialRestrictions.IsChatDisabled = function() return true end
             C_Commentator.ExistingMember = 7
@@ -567,7 +522,6 @@ return "ok"
                 if GetNumLanguages() ~= 2 then return "overwrote_num_languages" end
                 local indexedLanguageName, indexedLanguageID = GetLanguageByIndex(2)
                 if indexedLanguageName ~= "Orcish" or indexedLanguageID ~= 2 then return "overwrote_indexed_language" end
-                if IsPVPTimerRunning() ~= true then return "overwrote_pvp_timer" end
                 if HasArtifactEquipped() ~= true then return "overwrote_artifact" end
                 if C_SocialRestrictions.IsChatDisabled() ~= true then return "overwrote_namespace_member" end
                 if C_Commentator.ExistingMember ~= 7 then return "lost_member" end

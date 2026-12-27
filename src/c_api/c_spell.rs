@@ -21,8 +21,7 @@
 //! - `GetMountFromSpell(spellID)` → scans `world.mounts` for matching spell
 //!   id, returns mount_id or nil.
 //! - `IsSelfBuff(spellID)` → true when `implicit_target == 1` (Self), else false.
-//! - `IsSpellUsable(spellID)` → `(true, false)` when spell is known;
-//!   `(false, false)` otherwise.
+//! - `IsSpellUsable(spellID)` → the shared rule of `action_usability`.
 //! - `GetSpellTradeSkillLink(spellID)` → recipe link from
 //!   `state.spell_trade_skill_links`, or nil.
 //! - `GetSpellIDForSpellIdentifier(identifier)` → resolved spell id from
@@ -36,17 +35,19 @@ pub(crate) mod autocast;
 #[cfg(modern_retail_api)]
 pub(crate) mod presentation;
 
+use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{min_cost_points, total_cost_points};
+use crate::lua_api::globals::combat_verbs::{known_rank_argument, known_rank_by_name};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, create_table_with_capacity,
     frame_ref, table_set_num, table_set_static, val_to_string,
 };
 use crate::lua_api::script_helpers::{
-    call_error_handler_state, get_event_listeners, get_scripts_for_dispatch,
-    protected_lua_pcall_state, run_script_entry,
+    call_error_handler_state, for_each_dispatch_script, get_event_listeners,
+    get_scripts_for_dispatch, protected_lua_pcall_state, run_script_entry,
 };
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -467,9 +468,9 @@ fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
             "A_Admin.SetSpellOverrideObservation: positive spell IDs required",
         ));
     }
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .spell_override_observations
-        .insert(request, result);
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    sim.spell_override_observations.insert(request, result);
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }
 
@@ -597,8 +598,9 @@ fn get_spell_queue_window(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Shared legacy-global / `C_Spell` model for `GetSpellLevelLearned`.
 ///
-/// INFERRED: host learned-level metadata is authoritative. Without metadata,
-/// retain the modeled known/unknown spell defaults (one/zero).
+/// INFERRED: host learned-level metadata is authoritative. Without metadata, Mists
+/// reads the class table (no book, known-spell or level check; 0 without a row) and
+/// the other clients keep the known/unknown defaults (one/zero).
 pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32) -> f64 {
     if let Some(level) = sim.spell_learn_levels.get(&spell_id) {
         return f64::from(*level);
@@ -611,10 +613,15 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
     {
         return f64::from(level);
     }
-    if sim.known_spells.contains(&spell_id) {
-        1.0
-    } else {
-        0.0
+    #[cfg(feature = "client-mists")]
+    return crate::class_spellbook::spell(spell_id).map_or(0.0, |spell| f64::from(spell.level));
+    #[cfg(not(feature = "client-mists"))]
+    {
+        if sim.known_spells.contains(&spell_id) {
+            1.0
+        } else {
+            0.0
+        }
     }
 }
 
@@ -747,12 +754,12 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(8)
 }
 
+/// Mists. A name without a known spell gives `nil, nil` (answer 276 E, INFERRED values).
 fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
-    let first_arg = i32::from_stack(state, 1)?;
-    let Some(spell_id) = legacy_spell_id_from_arg(state, first_arg, has_book_type_arg(state))
-    else {
+    let Some(spell_id) = legacy_spell_argument(state)? else {
         state.push(Val::Nil);
-        return Ok(1);
+        state.push(Val::Nil);
+        return Ok(2);
     };
 
     let icon_id = spells::get_spell(spell_id)
@@ -764,15 +771,22 @@ fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn legacy_spell_id_from_arg(
-    state: &LuaState,
-    first_arg: i32,
-    has_book_type_arg: bool,
-) -> Option<u32> {
-    if has_book_type_arg {
-        return spellbook_data::player_slot(state, first_arg).map(|(_, entry, _)| entry.spell_id);
+/// The spell of `(slot, bookType)` or `(spellID)`. Mists also takes a name:
+/// `Mists/Blizzard_TalentUI.lua:672` calls `IsPassiveSpell(spellName)`.
+pub(super) fn legacy_spell_argument(state: &LuaState) -> LuaResult<Option<u32>> {
+    let has_book_type = has_book_type_arg(state);
+    if crate::client_profile::ACTIVE.has_only_known_spell_names()
+        && !has_book_type
+        && matches!(stack_val(state, 1), Val::Str(_))
+    {
+        return Ok(numeric_spell_id(state, 1));
     }
-    u32::try_from(first_arg).ok()
+    let number = i32::from_stack(state, 1)?;
+    if has_book_type {
+        let slot = spellbook_data::player_slot(state, number);
+        return Ok(slot.map(|(_, entry, _)| entry.spell_id));
+    }
+    Ok(u32::try_from(number).ok())
 }
 
 fn has_book_type_arg(state: &LuaState) -> bool {
@@ -845,22 +859,19 @@ fn get_school_string(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn fire_cursor_changed(state: &mut LuaState) {
+pub(crate) fn fire_cursor_changed(state: &mut LuaState) {
     for widget_id in get_event_listeners(state, "CURSOR_CHANGED") {
         let Ok(frame) = frame_ref(state, widget_id) else {
             continue;
         };
-        for handler in get_scripts_for_dispatch(state, widget_id, "OnEvent") {
-            if !matches!(handler.handler, Val::Function(_)) {
-                continue;
-            }
-            let event_name = create_string(state, "CURSOR_CHANGED");
-            if let Err(error) = run_script_entry(state, &handler, |state, handler| {
-                protected_lua_pcall_state(state, handler, &[frame, event_name])
-            }) {
+        let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
+        let args = [frame, create_string(state, "CURSOR_CHANGED")];
+        let _ = for_each_dispatch_script(state, &handlers, &args, |state, handler| {
+            if let Err(error) = run_script_entry(state, handler, &args, protected_lua_pcall_state) {
                 call_error_handler_state(state, &error);
             }
-        }
+            Ok(())
+        });
     }
 }
 
@@ -977,12 +988,15 @@ fn own_subtext(_spell_id: Option<u32>, spell: &'static crate::spells::SpellInfo)
     spell.subtext
 }
 
-/// The shared spell rows are those of Retail. Only the class spells of Era and Anniversary have
-/// rows of their client; the subtext of all other spells is empty.
+/// The shared spell rows are those of Retail. The class trainer, the spell book and the pet
+/// abilities have rows of the client; the subtext of all other spells is empty.
 #[cfg(classic_client_api)]
 fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo) -> &'static str {
     spell_id
-        .and_then(super::classic_class_trainer::spell_info)
+        .and_then(|id| {
+            super::classic_class_trainer::spell_info(id)
+                .or_else(|| crate::class_spellbook::record(id))
+        })
         .map_or("", |spell| spell.subtext)
 }
 
@@ -990,6 +1004,9 @@ fn own_subtext(spell_id: Option<u32>, _spell: &'static crate::spells::SpellInfo)
 ///
 /// Retail fields: `startTime, duration, isEnabled, isActive, modRate`.
 fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return push_spell_cooldown_info(state, spell_id);
+    }
     let spell_id = match inspect_modeled_spell_selector(state, |number| {
         // Match the existing typed u32 reader without interpolating private input.
         let integer = number as i64;
@@ -1135,7 +1152,7 @@ fn read_duration_spell_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
                 .ok()
                 .map(|number| number as u32)
                 .or_else(|| parse_prefixed_id(&text, "spell"))
-                .or_else(|| spell_id_by_name(&text, None));
+                .or_else(|| queried_spell_by_name(state, &text));
             Ok(spell_id)
         }
         _ => Err(rilua::runtime_error(
@@ -1272,7 +1289,12 @@ fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(parse_spell_number_text(&text)
         .or_else(|| parse_prefixed_id(&text, "spell"))
         .or(resolved)
-        .or_else(|| resolve_spell_text(&text)))
+        .or_else(|| {
+            if crate::client_profile::ACTIVE.has_only_known_spell_names() {
+                return queried_spell_by_name(state, &text);
+            }
+            resolve_spell_text(&text)
+        }))
 }
 
 fn parse_spell_number_text(text: &str) -> Option<u32> {
@@ -1287,14 +1309,22 @@ pub(super) fn read_catalogue_spell_identifier(
     let id = read_public_spell_identifier_at(state, 1, api)?;
     Ok(id.or_else(|| {
         let text = val_to_string(state, stack_val(state, 1))?;
-        resolve_spell_text(&text)
+        if !crate::client_profile::ACTIVE.queries_known_spell_names() {
+            return resolve_spell_text(&text);
+        }
+        parse_spell_id_text(&text).or_else(|| queried_spell_by_name(state, &text))
     }))
 }
 
-fn resolve_spell_text(text: &str) -> Option<u32> {
+fn parse_spell_id_text(text: &str) -> Option<u32> {
     text.parse::<u32>()
         .ok()
         .or_else(|| parse_prefixed_id(text, "spell"))
+}
+
+/// The spell of an ID, link or name text in all spell records.
+fn resolve_spell_text(text: &str) -> Option<u32> {
+    parse_spell_id_text(text)
         .or_else(|| spell_id_by_name(text, None))
         .or_else(|| {
             let (name, subtext) = text.strip_suffix(')')?.rsplit_once('(')?;
@@ -1309,6 +1339,13 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+pub(crate) fn has_passive_attribute(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
+    sim.spell_passive_attribute_masks
+        .get(&spell_id)
+        .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0)
+}
+
 /// VERIFIED (Forever SpellDocumentation.lua:965–977): accepts a SpellIdentifier and returns bool.
 /// INFERRED (Forever): reuse Retail's host mask model; R88i.14 tests mask 64 on existing records.
 /// UNKNOWN (R88i.14): native table and field identity; the host mask map is empty by default.
@@ -1321,10 +1358,9 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
         SPELL_PASSIVE_USAGE,
     )?;
     let is_passive = match spell_id {
-        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => borrow_state(state)?
-            .spell_passive_attribute_masks
-            .get(&spell_id)
-            .is_some_and(|attributes| attributes & SPELL_PASSIVE_ATTRIBUTE_MASK != 0),
+        Some(spell_id) if spell_id != 0 && spell_record_exists(spell_id) => {
+            has_passive_attribute(&*borrow_state(state)?, spell_id)
+        }
         _ => false,
     };
     state.push(Val::Bool(is_passive));
@@ -1540,17 +1576,16 @@ fn is_spell_harmful(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `C_Spell.IsSpellUsable(spellID)` → `(isUsable, insufficientPower)`.
-///
-/// Returns `(true, false)` for known spells; `(false, false)` otherwise.
 fn is_spell_usable(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_usability_id(state)?;
-    let known = is_known_spell_for_usability(state, spell_id);
-    state.push(Val::Bool(known));
-    state.push(Val::Bool(false));
-    Ok(2)
+    let usability = spell_usability(&*borrow_state(state)?, spell_id);
+    Ok(push_usability(state, usability))
 }
 
 fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
+    if let Some(spell_id) = known_rank_argument(state, 1) {
+        return Ok(spell_id);
+    }
     let value = stack_val(state, 1);
     let enabled = cfg!(all(
         feature = "retail-12-0-5",
@@ -1574,19 +1609,7 @@ fn read_usability_id(state: &LuaState) -> LuaResult<u32> {
     u32::from_stack(state, 1)
 }
 
-fn is_known_spell_for_usability(state: &mut LuaState, spell_id: u32) -> bool {
-    borrow_state(state)
-        .map(|sim| {
-            #[cfg(feature = "client-wowforever")]
-            if spellbook_data::trained_spell(&sim, spell_id).is_some() {
-                return true;
-            }
-            sim.known_spells.contains(&spell_id)
-        })
-        .unwrap_or(false)
-}
-
-pub(super) fn numeric_spell_id(state: &LuaState, index: i32) -> Option<u32> {
+pub(crate) fn numeric_spell_id(state: &LuaState, index: i32) -> Option<u32> {
     numeric_spell_id_value(state, stack_val(state, index))
 }
 
@@ -1598,10 +1621,21 @@ pub(super) fn numeric_spell_id_value(state: &LuaState, value: Val) -> Option<u32
             input
                 .parse::<u32>()
                 .ok()
-                .or_else(|| spell_id_by_name(&input, None))
+                .or_else(|| queried_spell_by_name(state, &input))
         }
         _ => None,
     }
+}
+
+/// The spell that a query by name asks for. Wrath, Mists, Era, Anniversary and Forever read
+/// the spells of the player only and find nothing for another name (VERIFIED for Mists,
+/// answer 275; INFERRED for the others). Retail and PTR read all spell records here, although
+/// the native Retail rule is the same (answer 275).
+fn queried_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    if crate::client_profile::ACTIVE.queries_known_spell_names() {
+        return known_rank_by_name(state, name);
+    }
+    spell_id_by_name(name, None)
 }
 
 pub(crate) fn spell_id_by_name(name: &str, subtext: Option<&str>) -> Option<u32> {
@@ -1672,7 +1706,9 @@ fn effective_spell_for_name(state: &LuaState) -> LuaResult<Option<u32>> {
         return Ok(None);
     }
     let known = val_to_string(state, name).and_then(|name| {
-        crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        known_rank_by_name(state, &name).or_else(|| {
+            crate::lua_api::globals::combat_verbs::resolve_spell_id_by_name(state, &name)
+        })
     });
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let known = {

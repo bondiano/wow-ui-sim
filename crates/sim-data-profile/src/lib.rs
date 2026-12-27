@@ -7,13 +7,43 @@ pub struct CvarProfile {
 }
 
 #[cfg_attr(feature = "client-wowforever", path = "../data/atlas_wowforever.rs")]
-#[cfg_attr(not(feature = "client-wowforever"), path = "../data/atlas.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/atlas_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/atlas_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/atlas_era.rs"
+)]
+#[cfg_attr(
+    not(any(
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )),
+    path = "../data/atlas.rs"
+)]
 pub mod atlas_data;
 #[cfg_attr(
     feature = "client-wowforever",
     path = "../data/atlas_elements_wowforever.rs"
 )]
-#[cfg_attr(not(feature = "client-wowforever"), path = "../data/atlas_elements.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/atlas_elements_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/atlas_elements_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/atlas_elements_era.rs"
+)]
+#[cfg_attr(
+    not(any(
+        feature = "client-wowforever",
+        feature = "client-ptr",
+        feature = "client-mists",
+        feature = "client-era",
+        feature = "client-anniversary"
+    )),
+    path = "../data/atlas_elements.rs"
+)]
 pub mod atlas_elements;
 #[cfg_attr(
     feature = "client-wowforever",
@@ -203,6 +233,17 @@ pub mod area_names_retail;
 
 #[path = "../data/global_colors_retail.rs"]
 pub mod global_colors_retail;
+
+/// GlobalColor rows of the selected client.
+#[cfg_attr(feature = "client-ptr", path = "../data/global_colors_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/global_colors_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/global_colors_era.rs"
+)]
+pub mod global_colors;
+
+pub mod global_color_rows;
 
 #[cfg(feature = "aura-containers")]
 #[path = "../data/spell_aura_secrecy.rs"]

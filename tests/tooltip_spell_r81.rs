@@ -1,4 +1,9 @@
 //! R81 Retail 70688: VERIFIED outer composition; host inputs stand in for UNKNOWN helpers.
+//!
+//! Only `Blizzard_GameTooltip/Mainline/GameTooltip.lua` gives `GameTooltip` the Lua accessors.
+//! The tooltip of the other clients has the native methods.
+#![cfg(modern_retail_api)]
+
 use wow_ui_sim::c_api::spell_tooltip::SpellTooltipInput;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -237,7 +242,8 @@ fn r81_spell_unknown_outputs_are_omitted_and_action_has_no_guessed_key() {
         assert(GameTooltip:NumLines() == (report and 4 or 2))
         if report then
             assert(GameTooltip:GetLeftLine(3):GetText() == ' ')
-            assert(GameTooltip:GetLeftLine(4):GetText():find('Open Issue Report', 1, true))
+            -- `Bindings.xml` of that addon binds the report action to F6 (`default="F6"`).
+            assert(GameTooltip:GetLeftLine(4):GetText():find('Press F6 to submit an issue for this Spell', 1, true))
         end
     "#,
     )

@@ -7,6 +7,8 @@ use std::process::Command;
 mod bounded_process;
 
 const OFFERS: &str = r#"
+    -- Only a persisted purchase can supply rank 2 at this level.
+    A_Admin.SetPlayerLevel(1)
     local offers = [=[[{"spellID":284,"previousRankSpellID":78,"name":"Heroic Strike",
         "rankText":"Rank 2","icon":132282,"cost":100}]]=]
 "#;

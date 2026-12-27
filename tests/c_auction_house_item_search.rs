@@ -4,6 +4,9 @@
 //! `(itemID, itemLevel, itemSuffix, battlePetSpeciesID)` tuple. The 9
 //! probes here read/refresh that bucket; mutators fire
 //! `ITEM_SEARCH_RESULTS_UPDATED`.
+//!
+//! Wrath, Era and Anniversary have no `C_AuctionHouse`: see `classic_auction_house`.
+#![cfg(any(modern_retail_api, feature = "client-mists"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{ItemSearchKey, ItemSearchResultInfo, ItemSearchResults};
@@ -356,8 +359,7 @@ fn request_more_item_search_results_reports_complete_results() {
             "#,
         )
         .unwrap();
-    // Declared result `hasFullResults`; other clients still return the inverse.
-    assert_eq!(result, cfg!(feature = "retail-12-1-5"));
+    assert!(result, "hasFullResults is true for a complete bucket");
 }
 
 #[test]
@@ -372,7 +374,7 @@ fn request_more_item_search_results_reports_partial_results() {
             "#,
         )
         .unwrap();
-    assert_eq!(result, !cfg!(feature = "retail-12-1-5"));
+    assert!(!result, "hasFullResults is false for a partial bucket");
 }
 
 #[test]

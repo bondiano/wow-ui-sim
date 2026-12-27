@@ -93,11 +93,13 @@ fn mists_action_micro_bag_and_status_bars_are_interactive() {
             HideUIPanel(GameMenuFrame)
 
             StoreMicroButton:Click()
-            if not (CatalogShopFrame and CatalogShopFrame:IsShown()) then
-                error("StoreMicroButton click did not show CatalogShopFrame")
+            -- No Shop2 input is supplied, so ToggleStoreUI opens StoreFrame
+            -- (Blizzard_UIParent/Classic/UIParent.lua:37-59), not the catalog shop.
+            if C_CatalogShop.IsShop2Enabled() or CatalogShopFrame:IsShown() then
+                error("StoreMicroButton click used the catalog shop")
             end
-            if not StoreFrame_IsShown() then
-                error("StoreMicroButton click did not update store shown state")
+            if not (StoreFrame:IsShown() and StoreFrame_IsShown()) then
+                error("StoreMicroButton click did not show StoreFrame")
             end
 
             if not MainMenuBarBackpackButton or not CharacterBag0Slot then
@@ -153,18 +155,20 @@ fn mists_action_micro_bag_and_status_bars_are_interactive() {
 }
 
 #[test]
-fn mists_objective_tracker_hides_legacy_watch_frame() {
+fn mists_shows_the_watch_frame_and_has_no_objective_tracker() {
     let output = bounded_process::output(
         90,
         Command::new(wow_sim_binary::path()).args([
             "--no-saved-vars",
             "--exec-lua",
             r#"
-            if ObjectiveTrackerFrame == nil or not ObjectiveTrackerFrame:IsVisible() then
-                error("ObjectiveTrackerFrame is missing or hidden")
+            -- Blizzard_UIPanels_Game_Classic.toc:56 loads Wrath/WatchFrame.lua, and the
+            -- Mists UI has no Blizzard_ObjectiveTracker.
+            if ObjectiveTrackerFrame ~= nil then
+                error("ObjectiveTrackerFrame exists")
             end
-            if WatchFrame ~= nil and WatchFrame:IsVisible() then
-                error("legacy WatchFrame is visible alongside ObjectiveTrackerFrame")
+            if WatchFrame == nil or not WatchFrame:IsVisible() then
+                error("WatchFrame is missing or hidden")
             end
             "#,
             "lua-errors",

@@ -1,13 +1,15 @@
 use super::classic_item_catalog;
 use super::helpers::{
-    inv_type_to_equip_loc, inv_type_to_subclass, item_class_name, item_cooldown_pair,
-    item_subclass_name, unit_is_reachable,
+    inv_type_to_subclass, item_class_name, item_cooldown_pair, item_subclass_name,
+    unit_is_reachable,
 };
 use super::item_name_lookup::owned_item_id_by_name;
+use super::item_type::equip_location_token;
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -410,7 +412,7 @@ fn register_c_item_inventory_queries(
         super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
     } else if ACTIVE != ClientProfile::Wrath {
-        register_classic_use_confirmations(state, table_ref)?;
+        register_use_confirmations(state, table_ref)?;
     }
     if ACTIVE.uses_retail_model() {
         register_c_item_retail_inventory_queries(state, table_ref)?;
@@ -573,14 +575,10 @@ fn register_c_item_retail_inventory_query_group_three(
     Ok(())
 }
 
-/// Mists, Era and Anniversary ItemDocumentation.lua:48 and :52. The bind-on-use
-/// and no-refund dialogs (GameDialogDefs.lua:1357, :1381) call them. Wrath
-/// documents no `C_Item`.
-fn register_classic_use_confirmations(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
-    for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse"] {
+/// Mists, Era and Anniversary ItemDocumentation.lua:48, :52 and :56; their dialogs
+/// (GameDialogDefs.lua:1357, :1369, :1381) call them. Wrath documents no `C_Item`.
+fn register_use_confirmations(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse", "ConfirmOnUse"] {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -597,14 +595,7 @@ fn register_c_item_use_confirmations(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    for name in ["ConfirmBindOnUse", "ConfirmNoRefundOnUse", "ConfirmOnUse"] {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            name,
-            super::item_use_confirm::confirm_on_use,
-        )?;
-    }
+    register_use_confirmations(state, table_ref)?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -836,20 +827,8 @@ pub(crate) fn location_item(state: &mut LuaState, location: Val) -> Option<(u32,
         _ => 0,
     };
     let sim = borrow_state(state).ok()?;
-    if let Some(item) = sim.bag_items.get(&(bag, slot)) {
-        return Some((item.item_id, item.hyperlink.clone()));
-    }
-    #[cfg(feature = "retail-12-1-5")]
-    if let Some(item) =
-        crate::c_api::scenario_observations::mount_equipment::held_at_source(&sim, (bag, slot))
-    {
-        return Some((item.item_id, item.hyperlink));
-    }
-    #[cfg(feature = "client-wowforever")]
-    if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(&sim, bag, slot) {
-        return Some((item.item_id, item.hyperlink));
-    }
-    None
+    let item = sim.bag_items.get(&(bag, slot))?;
+    Some((item.item_id, item.hyperlink.clone()))
 }
 
 pub(crate) fn resolve_equipped_location_item(
@@ -1149,7 +1128,7 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
     let class_name = create_string(state, item_class_name(kind.class.into()));
     let subclass_name = item_subclass_name(kind.class.into(), kind.subclass.into());
     let subclass_name = create_string(state, subclass_name);
-    let equip_loc = create_string(state, inv_type_to_equip_loc(kind.inventory_type));
+    let equip_loc = create_string(state, equip_location_token(kind.inventory_type));
     state.push(Val::Num(f64::from(item_id)));
     state.push(class_name);
     state.push(subclass_name);
@@ -1175,9 +1154,7 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
     };
     let link = item_link(item, item_id, &DEFAULT_LINK_FIELDS);
     push_item_identity(state, item, &link, kind);
-    state.push(Val::Num(f64::from(icon_or_question_mark(
-        item.icon_file_data_id,
-    ))));
+    push_texture(state, icon_or_question_mark(item.icon_file_data_id));
     state.push(Val::Num(f64::from(item.sell_price)));
     state.push(Val::Num(f64::from(kind.class)));
     state.push(Val::Num(f64::from(kind.subclass)));
@@ -1195,7 +1172,7 @@ fn push_item_identity(state: &mut LuaState, item: &ItemInfo, link: &str, kind: I
     let class_name = create_string(state, item_class_name(kind.class.into()));
     let subclass_name = item_subclass_name(kind.class.into(), kind.subclass.into());
     let subclass_name = create_string(state, subclass_name);
-    let equip_loc = create_string(state, inv_type_to_equip_loc(item.inventory_type));
+    let equip_loc = create_string(state, equip_location_token(item.inventory_type));
     state.push(name);
     state.push(link);
     state.push(Val::Num(f64::from(item.quality)));
@@ -1395,6 +1372,6 @@ fn inventory_slot_label(state: &mut LuaState, inv_type: u8) -> Val {
     if classic_item_catalog::catalog().is_none() {
         return create_string(state, inv_type_to_subclass(inv_type));
     }
-    let token = inv_type_to_equip_loc(inv_type);
+    let token = equip_location_token(inv_type);
     table_get(state, Val::Table(state.global), token)
 }

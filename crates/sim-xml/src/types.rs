@@ -171,14 +171,31 @@ pub struct FrameXml {
     pub propagate_keyboard_input: Option<bool>,
     #[serde(rename = "@propagateHyperlinksToParent")]
     pub propagate_hyperlinks_to_parent: Option<bool>,
+    #[serde(rename = "@hyperlinksEnabled")]
+    pub hyperlinks_enabled: Option<bool>,
     #[serde(rename = "@setAllPoints")]
     pub set_all_points: Option<bool>,
+    // Cooldown-specific.
+    #[serde(rename = "@drawBling")]
+    pub draw_bling: Option<bool>,
+    #[serde(rename = "@drawSwipe")]
+    pub draw_swipe: Option<bool>,
+    #[serde(rename = "@drawEdge")]
+    pub draw_edge: Option<bool>,
+    #[serde(rename = "@reverse")]
+    pub reverse: Option<bool>,
+    #[serde(rename = "@hideCountdownNumbers")]
+    pub hide_countdown_numbers: Option<bool>,
+    #[serde(rename = "@minimumCountdownDuration")]
+    pub minimum_countdown_duration: Option<f64>,
     #[serde(rename = "@clipChildren")]
     pub clip_children: Option<bool>,
     #[serde(rename = "@resizeToFitContents")]
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
+    #[serde(rename = "@enableMouseClicks")]
+    pub enable_mouse_clicks: Option<bool>,
     #[serde(rename = "@enableMouseMotion")]
     pub enable_mouse_motion: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]
@@ -217,6 +234,14 @@ pub struct FrameXml {
     pub use_parent_level: Option<bool>,
     #[serde(rename = "@toplevel")]
     pub toplevel: Option<bool>,
+    #[serde(rename = "@movable")]
+    pub movable: Option<bool>,
+    #[serde(rename = "@resizable")]
+    pub resizable: Option<bool>,
+    #[serde(rename = "@flattenRenderLayers")]
+    pub flatten_render_layers: Option<bool>,
+    #[serde(rename = "@dontSavePosition")]
+    pub dont_save_position: Option<bool>,
     #[serde(rename = "@protected")]
     pub protected: Option<bool>,
     #[serde(rename = "@onUpdateMode")]
@@ -229,6 +254,10 @@ pub struct FrameXml {
     pub secure_reference_key: Option<String>,
     #[serde(rename = "@multiLine")]
     pub multi_line: Option<bool>,
+    #[serde(rename = "@securityDisableSetText")]
+    pub security_disable_set_text: Option<bool>,
+    #[serde(rename = "@securityDisablePaste")]
+    pub security_disable_paste: Option<bool>,
     /// Initial EditBox MaxLetters value from XML.
     #[serde(rename = "@letters")]
     pub letters: Option<i32>,
@@ -432,6 +461,30 @@ impl FrameXml {
     pub fn bar_texture(&self) -> Option<&TextureXml> {
         self.children.iter().find_map(|c| match c {
             FrameChildElement::BarTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Get the BlingTexture element if present (Cooldown-specific).
+    pub fn bling_texture(&self) -> Option<&TextureXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::BlingTexture(t) => Some(t),
+            _ => None,
+        })
+    }
+
+    /// Get the BarColor element if present (StatusBar-specific).
+    pub fn bar_color(&self) -> Option<&ColorXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::BarColor(color) => Some(color),
+            _ => None,
+        })
+    }
+
+    /// Get the HighlightColor element if present (EditBox text selection).
+    pub fn highlight_color(&self) -> Option<&ColorXml> {
+        self.children.iter().find_map(|c| match c {
+            FrameChildElement::HighlightColor(color) => Some(color),
             _ => None,
         })
     }

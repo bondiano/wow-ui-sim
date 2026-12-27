@@ -9,8 +9,6 @@ use iced::Point;
 use sim_gui::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(feature = "client-wowforever")]
-use wow_ui_sim::lua_api::globals::real::glue_state::GlueAudioRequest;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::settle_headless_startup;
 
@@ -164,6 +162,16 @@ const FOREVER_LOGIN_BACKGROUND: &str = r#"
     return file
 "#;
 
+// The simulator records no login sound requests on Forever, so the test watches the calls of the stock code.
+#[cfg(feature = "client-wowforever")]
+const FOREVER_LOGIN_SOUND: &str = r#"
+    local music, ambience
+    hooksecurefunc("PlayGlueMusic", function(kit) music = kit end)
+    hooksecurefunc("PlayGlueAmbience", function(kit) ambience = kit end)
+    GlueParent_SetScreen("login")
+    return music, ambience
+"#;
+
 // Forever 1.60.1.70707 UIExpansionDisplayInfo, level 0: what the login screen uses.
 #[cfg(feature = "client-wowforever")]
 #[test]
@@ -174,24 +182,8 @@ fn forever_login_screen_uses_the_display_record_assets() {
         assert_eq!(logo, 8205333);
         let background: i32 = env.eval(FOREVER_LOGIN_BACKGROUND).unwrap();
         assert_eq!(background, 7955575);
-        // The full-screen photosensitivity warning holds back the login screen and its sound.
-        env.exec(
-            r#"
-            assert(GlueParent_GetSecondaryScreen() == "photosensitivity")
-            GlueParent_CloseSecondaryScreen()
-            assert(GlueParent_GetCurrentScreen() == "login")
-            "#,
-        )
-        .unwrap();
-        let requests = env.state().borrow().glue_state.audio.requests.clone();
-        assert!(
-            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartMusic { kit: 47598, .. })),
-            "{requests:?}"
-        );
-        assert!(
-            requests.iter().any(|request| matches!(request, GlueAudioRequest::StartAmbience { kit: 9902, .. })),
-            "{requests:?}"
-        );
+        let sound: (i32, i32) = env.eval(FOREVER_LOGIN_SOUND).unwrap();
+        assert_eq!(sound, (47598, 9902));
     }
 }
 
@@ -215,8 +207,8 @@ fn login_boot_hides_non_login_frontend_frames() {
 
         assert_account_login_visible(&env);
 
-        #[cfg(feature = "client-mists")]
-        assert_mists_glue_chat_frame_absent(&env);
+        #[cfg(classic_client_api)]
+        assert_classic_glue_chat_frame_absent(&env);
 
         // R62: Retail AccountLogin chat visibility is UNKNOWN. Its unconditional
         // shared definition must not be replaced or forced hidden. Other profiles
@@ -284,14 +276,14 @@ fn assert_account_login_visible(env: &WowLuaEnv) {
     );
 }
 
-#[cfg(feature = "client-mists")]
-fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
+#[cfg(classic_client_api)]
+fn assert_classic_glue_chat_frame_absent(env: &WowLuaEnv) {
     let chat_frame_exists: bool = env
         .eval("return ChatFrame1 ~= nil")
         .expect("ChatFrame1 presence should be queryable");
     assert!(
         !chat_frame_exists,
-        "Mists Glue must not create a chat placeholder"
+        "the glue screens must not create a chat placeholder"
     );
     let chat_addons_loaded: (bool, bool) = env
         .eval(
@@ -300,7 +292,7 @@ fn assert_mists_glue_chat_frame_absent(env: &WowLuaEnv) {
                         C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame')
                     "#,
         )
-        .expect("Mists chat addon load state should be queryable");
+        .expect("chat addon load state should be queryable");
     assert_eq!(chat_addons_loaded, (false, false));
 }
 

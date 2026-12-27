@@ -19,9 +19,11 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::c_api::ensure_namespace;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::{cursor_hold, ensure_namespace};
 use crate::event::{Event, EventArg};
 use crate::items;
+use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::TradeBagOffer;
@@ -412,7 +414,7 @@ fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &
 
     let name = create_string(state, name);
     state.push(name);
-    state.push(Val::Num(texture as f64));
+    push_texture(state, texture);
     state.push(Val::Num(f64::from(count)));
     state.push(Val::Num(quality as f64));
     match owner {
@@ -481,7 +483,12 @@ fn click_trade_button(state: &mut LuaState) -> LuaResult<u32> {
     let offer = withdraw_trade_offer(&mut *borrow_state_mut(state)?, index);
     if let Some(offer) = offer {
         let (bag, bag_slot) = offer.source;
-        super::real::cursor_model::place_bag_item(state, offer.item, bag, bag_slot)?;
+        let origin = CursorItemOrigin::Bag {
+            bag,
+            slot: bag_slot,
+        };
+        super::real::cursor_model::place_detached_item(state, offer.item, origin)?;
+        super::real::cursor_model::legacy_changed(state);
         publish_player_trade_slot(state, slot)?;
     }
     Ok(0)
@@ -501,10 +508,12 @@ fn move_cursor_item_to_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<
     let Some(index) = slot_index(slot) else {
         return Ok(0);
     };
-    if !stage_cursor_offer(&mut *borrow_state_mut(state)?, index) {
+    let staged = stage_cursor_offer(&mut *borrow_state_mut(state)?, index);
+    let Some(source) = staged else {
         return Ok(0);
-    }
-    super::real::cursor_model::clear(state)?;
+    };
+    super::real::cursor_model::clear_and_announce(state)?;
+    cursor_hold::publish_source(state, source)?;
     publish_player_trade_slot(state, slot)?;
     Ok(0)
 }
@@ -517,30 +526,25 @@ fn publish_player_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<()> {
     )
 }
 
-pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> bool {
-    let Some(CursorInfo::Item { origin, .. }) = sim.cursor_item.as_ref() else {
-        return false;
+/// Move the held item into a trade slot. Returns the inventory slot that it left, if any.
+/// Simulator model: the trade has the item; the native client only locks its slot.
+pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> Option<Option<ItemSlot>> {
+    let CursorInfo::Item { origin, .. } = *sim.cursor_item.as_ref()? else {
+        return None;
     };
-    let Some(item) = crate::c_api::container_inventory::read_cursor_bag_item(sim) else {
-        return false;
-    };
-    let offer = match *origin {
-        CursorItemOrigin::Bag { bag, slot } => Some(TradeBagOffer {
-            source: (bag, slot),
-            item: item.clone(),
-        }),
+    let source = match origin {
+        CursorItemOrigin::Bag { bag, slot } => Some((bag, slot)),
         CursorItemOrigin::Unknown => None,
-        _ => return false,
+        _ => return None,
     };
-    let Some(trade) = sim.active_trade.as_mut() else {
-        return false;
-    };
-    if trade.player_slots[index] != 0 {
-        return false;
+    if sim.active_trade.as_ref()?.player_slots[index] != 0 {
+        return None;
     }
+    let (item, left_slot) = cursor_hold::hand_over_held_item(sim)?;
+    let trade = sim.active_trade.as_mut()?;
     trade.player_slots[index] = item.item_id;
-    trade.bag_offers[index] = offer;
-    true
+    trade.bag_offers[index] = source.map(|source| TradeBagOffer { source, item });
+    Some(left_slot)
 }
 
 fn click_target_trade_button(_state: &mut LuaState) -> LuaResult<u32> {

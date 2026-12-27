@@ -21,10 +21,10 @@ pub enum ActionUsability {
     Unusable,
 }
 
-/// Spell queries: a spell needs spell data, not membership. INFERRED (answer 186, part 2): the
-/// client can evaluate a spell that the player has not learned.
+/// Spell queries: the client must have the spell, the player need not know it (VERIFIED on Retail
+/// and Mists, clean room answer 299).
 pub(crate) fn spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability {
-    let has_data = crate::spell_lookup::get_spell(spell_id).is_some();
+    let has_data = crate::spell_lookup::spell_exists(spell_id);
     // A Forever trainer can supply the spell metadata without a static catalog row.
     #[cfg(feature = "client-wowforever")]
     let has_data =
@@ -54,8 +54,35 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     }
 }
 
+/// The player or the pet has the spell, or the player has the spell that replaces it.
 fn is_member(sim: &SimState, spell_id: u32) -> bool {
     knows(sim, spell_id) || knows(sim, replacement(sim, spell_id))
+}
+
+/// Whether `CastSpellByID` tries the cast: only for an item of a book, so not for a mount, a
+/// recipe or an override. A refused spell gives no event and no error. Known gap: the scenario
+/// spells, which the simulator does not have.
+pub(crate) fn may_cast_by_id(sim: &SimState, spell_id: u32) -> bool {
+    // Forever stores Fishing on the profession skill line, outside the class book.
+    #[cfg(feature = "client-wowforever")]
+    if spell_id == 7620 {
+        return crate::lua_api::globals::missing_surface::professions::knows_fishing(sim);
+    }
+    !ACTIVE.separates_known_and_book_spells()
+        || crate::c_api::c_spell_book::is_castable_by_id(sim, spell_id)
+}
+
+/// Whether a spell slot in `UseAction` tries the cast: for a known spell, also one without a book
+/// item, and for the spell that replaces a known one. A refused spell gives no event and no error.
+pub(crate) fn may_cast_from_slot(sim: &SimState, spell_id: u32) -> bool {
+    !ACTIVE.separates_known_and_book_spells()
+        || is_member(sim, spell_id)
+        || is_replacement(sim, spell_id)
+}
+
+/// The range query by name of Mists needs a book slot, which a mount does not have.
+pub(crate) fn has_slot_for_range(sim: &SimState, spell_id: u32) -> bool {
+    ACTIVE != ClientProfile::Mists || crate::c_api::c_spell_book::is_castable_by_id(sim, spell_id)
 }
 
 fn knows(sim: &SimState, spell_id: u32) -> bool {
@@ -68,15 +95,27 @@ fn knows(sim: &SimState, spell_id: u32) -> bool {
     player_knows_spell(sim, spell_id) || pet_knows()
 }
 
+/// The spell that replaces `spell_id` now, else `spell_id`.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn replacement(sim: &SimState, spell_id: u32) -> u32 {
+pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
     crate::c_api::c_spell::effective_player_spell(sim, spell_id)
+}
+
+/// Whether `spell_id` replaces a spell that the player knows.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
+    crate::c_api::c_spell::replaces_known_spell(sim, spell_id)
 }
 
 /// These clients have no spell replacement input in the simulator.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
+pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
     spell_id
+}
+
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(crate) fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
+    false
 }
 
 #[cfg(modern_retail_api)]

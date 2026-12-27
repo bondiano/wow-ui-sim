@@ -70,7 +70,7 @@ pub(crate) fn open(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn knows(sim: &SimState, id: u32) -> bool {
-    sim.known_spells.contains(&id) || spellbook_data::player_knows_catalogue_spell(sim, id)
+    spellbook_data::player_knows_spell(sim, id)
 }
 
 fn availability(sim: &SimState, service: &TrainerService) -> TrainerServiceType {
@@ -149,11 +149,11 @@ pub(crate) fn buy(state: &mut LuaState, index: i32) -> LuaResult<u32> {
 pub(crate) fn highest_rank(state: &mut LuaState) -> LuaResult<u32> {
     let raw = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let resolved = crate::c_api::c_spell::read_spell_identifier_value(state, raw)?;
-    let sim = borrow_state(state)?;
     let id = resolved.or_else(|| {
         let name = crate::lua_api::methods::val_to_string(state, raw)?;
-        spellbook_data::find_player_spell_by_name(&sim, &name)
+        crate::c_api::action_macros::find_known_spell(state, &name)
     });
+    let sim = borrow_state(state)?;
     let highest = id.is_some_and(|id| knows(&sim, id) && !spellbook_data::is_lower_rank(&sim, id));
     drop(sim);
     state.push(Val::Bool(highest));

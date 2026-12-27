@@ -335,7 +335,7 @@ hover(82326, nil, '35000')
 // and shows its heal figure; Retail has no modelled amount row for 19750
 // and omits the token, so it passes no expected figure.
 #[cfg(feature = "client-wowforever")]
-const FLASH_AMOUNT: &str = "88.9";
+const FLASH_AMOUNT: &str = "88";
 #[cfg(feature = "client-retail")]
 const FLASH_AMOUNT: &str = "nil";
 

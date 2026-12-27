@@ -118,9 +118,7 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
     };
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::new_items::publish_bag_receipts(state, bags)?;
     push_event(state, "PLAYER_MONEY")?;
     push_event(state, "MAIL_SEND_SUCCESS")?;
     push_event(state, "MAIL_INBOX_UPDATE")?;
@@ -519,10 +517,7 @@ fn cancel_forever_draft(state: &mut LuaState) -> LuaResult<()> {
 
 pub(super) fn publish_canceled_mail_returns(state: &mut LuaState) -> LuaResult<()> {
     let bags = restore_canceled_mail(&mut *borrow_state_mut(state)?);
-    for bag in bags {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
-    Ok(())
+    crate::c_api::new_items::publish_bag_receipts(state, bags)
 }
 
 fn restore_canceled_mail(sim: &mut SimState) -> BTreeSet<i32> {

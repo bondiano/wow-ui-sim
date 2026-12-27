@@ -2,7 +2,7 @@
 
 use super::{
     CRAFTING_CAST_DURATION_SECONDS, CraftPlan, DEFAULT_CRAFTING_ICON, consume_reagents, craft_plan,
-    crafting_plan, publish_bag_changes, publish_crafting_result,
+    crafting_plan, publish_crafting_result,
 };
 use crate::c_api::bag_info::plan_bag_placement;
 use crate::c_api::item_location::ItemSlot;
@@ -68,7 +68,7 @@ pub(super) fn begin(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResu
 }
 
 fn has_recipe(sim: &SimState, recipe_id: i32) -> bool {
-    sim.crafting.known_recipe_ids.contains(&recipe_id)
+    profession_data::is_recipe_known(&sim.crafting, recipe_id)
         && profession_data::get_profession_for_recipe(recipe_id).is_some_and(|profession| {
             !sim.crafting
                 .unlearned_profession_ids
@@ -143,6 +143,7 @@ fn start(
             target: None,
             empower: None,
             delay_time: 0.0,
+            item: None,
         });
         sim.crafting.forever.active = Some(ActiveCraft {
             cast_id,
@@ -216,7 +217,7 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
         } => {
             fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", craft.cast_id, spell_id);
             fire_player_cast_event(state, "UNIT_SPELLCAST_SUCCEEDED", craft.cast_id, spell_id);
-            publish_bag_changes(state, &affected_bags)?;
+            crate::c_api::new_items::publish_bag_receipts(state, affected_bags)?;
             publish_crafting_result(state, &craft.plan, &output_guid);
             if skill_changed {
                 fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);

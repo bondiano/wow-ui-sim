@@ -17,13 +17,6 @@
 
 use crate::common;
 
-// Forever corrected the tracking checkbox spelling in both Lua and XML.
-// AchivementComparisonStatMixin still uses the original spelling.
-const BUTTON_CHECK_MIXIN: &str = match wow_ui_sim::client_profile::ACTIVE {
-    wow_ui_sim::client_profile::ClientProfile::WowForever => "AchievementButtonCheckMixin",
-    _ => "AchivementButtonCheckMixin",
-};
-
 #[path = "blizzard_ui/blizzard_achievementui/load.rs"]
 mod load;
 

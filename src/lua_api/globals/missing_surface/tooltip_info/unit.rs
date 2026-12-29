@@ -113,7 +113,7 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
     }
 }
 
-fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
+pub(crate) fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     match canonical_unit(&sim, unit) {
         "player" => Some(sim.player.guid.clone()),
@@ -161,6 +161,11 @@ pub(super) fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Option<Val> 
         if let Some(guid) = unit_guid(state, unit) {
             let guid = create_string(state, &guid);
             table_set(state, tooltip, "guid", guid);
+            // The stock `TooltipDataRules.HealthBar` watches this unit. VERIFIED (clean room
+            // answer 339): each existing unit has it, dead or alive.
+            if crate::client_profile::ACTIVE.shares_retail_12_api() {
+                table_set(state, tooltip, "healthGUID", guid);
+            }
         }
     }
     state.top = saved_top;

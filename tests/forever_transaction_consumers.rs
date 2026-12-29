@@ -315,7 +315,14 @@ local function hover(spell, amount, obsoleteAmount)
     local f=ActionButton1
     assert(f:IsVisible())
     f:GetScript('OnEnter')(f,true)
-    assert(GameTooltip:NumLines() > 0, 'original action tooltip missing for '..spell)
+    -- Forever has no Holy Light (82326) in its spell table.
+    if FOREVER and spell == 82326 then
+        assert(not C_Spell.GetSpellName(spell))
+        assert(select('#', C_TooltipInfo.GetSpellByID(spell)) == 0)
+        assert(GameTooltip:NumLines() == 0, 'unexpected Holy Light tooltip')
+    else
+        assert(GameTooltip:NumLines() > 0, 'original action tooltip missing for '..spell)
+    end
     local found=false
     for i=1,GameTooltip:NumLines() do
         local text=_G['GameTooltipTextLeft'..i]:GetText() or ''
@@ -331,17 +338,20 @@ hover(19750, FLASH_AMOUNT, '20000')
 hover(82326, nil, '35000')
 "#;
 
-// Forever resolves 19750 through its evidenced effect row (R88h269/R88h271)
-// and shows its heal figure; Retail has no modelled amount row for 19750
-// and omits the token, so it passes no expected figure.
+// The amounts of the rows with the spell power 100: 48 to 54 + 4.29 at level 60 on Forever, where a
+// low rank has a tenth of the bonus, and 315.6 on Retail.
 #[cfg(feature = "client-wowforever")]
-const FLASH_AMOUNT: &str = "88";
+const FLASH_AMOUNT: &str = "'52 to 59'";
 #[cfg(feature = "client-retail")]
-const FLASH_AMOUNT: &str = "nil";
+const FLASH_AMOUNT: &str = "'315'";
 
 #[test]
 fn action_tooltip_selects_one_healing_alternative() {
-    run_consumer(DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT));
+    let forever = cfg!(feature = "client-wowforever");
+    run_consumer(format!(
+        "local FOREVER = {forever}\n{}",
+        DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT)
+    ));
 }
 
 const GUILD_SEARCH: &str = r#"

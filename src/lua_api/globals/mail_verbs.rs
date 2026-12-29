@@ -30,7 +30,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_ref};
 use crate::lua_api::script_helpers::{
-    for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
+    ScriptRun, for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
     run_script_entry_reporting,
 };
 use crate::lua_api::state::SimState;
@@ -53,7 +53,7 @@ fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
         let handlers = get_scripts_for_dispatch(state, widget_id, "OnEvent");
         let args = [frame, event_name_val];
         for_each_dispatch_script(state, &handlers, &args, |state, handler| {
-            run_script_entry_reporting(state, handler, &args);
+            let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
             Ok(())
         })?;
     }

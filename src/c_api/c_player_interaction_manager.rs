@@ -41,6 +41,9 @@ pub(crate) mod shard_transfer;
 pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
+/// `Enum.PlayerInteractionType.BlackMarketAuctioneer`.
+#[cfg(black_market_api)]
+pub(crate) const BLACK_MARKET_INTERACTION: i32 = 27;
 /// The mailbox opens with `MAIL_SHOW` before the manager event. VERIFIED for Mists (5.5.4.70631,
 /// clean room request 114). INFERRED for Era and Anniversary: they load the same
 /// `Shared/PlayerInteractionFrameManager.lua`.
@@ -247,14 +250,27 @@ pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32
         }
         if ACTIVE != ClientProfile::Wrath {
             fire_frame_hide(state, interaction_type);
-            // VERIFIED for Retail and Mists (clean room 121), INFERRED for the others: the closed
-            // mailbox is the tracked one, so a second hide of type `None` follows.
-            if interaction_type == MAIL_INFO_INTERACTION {
+            // The handlers of the close event and of the first hide still see the open market.
+            #[cfg(black_market_api)]
+            if interaction_type == BLACK_MARKET_INTERACTION {
+                borrow_state_mut(state)?.black_market = Default::default();
+            }
+            if hides_the_tracked_interaction(interaction_type) {
                 fire_frame_hide(state, NO_INTERACTION);
             }
         }
     }
     Ok(())
+}
+
+/// The closed interaction is the tracked one, so a second hide of type `None` follows. Mail: VERIFIED
+/// for Retail and Mists (clean room 121), INFERRED for the others. Black market: clean room 359.
+fn hides_the_tracked_interaction(interaction_type: i32) -> bool {
+    #[cfg(black_market_api)]
+    if interaction_type == BLACK_MARKET_INTERACTION {
+        return true;
+    }
+    interaction_type == MAIL_INFO_INTERACTION
 }
 
 /// PlayerInteractionManagerDocumentation.lua:95-103 declares the type payload.
@@ -288,6 +304,8 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         // VERIFIED: only the Wrath `FrameXML/MailFrame.lua:30,79` listens to it. INFERRED:
         // the other clients never send it.
         MAIL_INFO_INTERACTION if ACTIVE == ClientProfile::Wrath => Some("MAIL_CLOSED"),
+        #[cfg(black_market_api)]
+        BLACK_MARKET_INTERACTION => Some("BLACK_MARKET_CLOSE"),
         _ => None,
     }
 }
@@ -304,6 +322,16 @@ mod tests {
             .position(|name| *name == "AlliedRaceDetailsGiver")
             .expect("AlliedRaceDetailsGiver must be registered in PLAYER_INTERACTION_TYPE");
         assert_eq!(position as i32, ALLIED_RACE_DETAILS_GIVER);
+    }
+
+    #[cfg(black_market_api)]
+    #[test]
+    fn black_market_auctioneer_matches_sequential_enum_position() {
+        let entries = crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE.1;
+        let position = entries
+            .iter()
+            .position(|name| *name == "BlackMarketAuctioneer");
+        assert_eq!(position, Some(BLACK_MARKET_INTERACTION as usize));
     }
 }
 

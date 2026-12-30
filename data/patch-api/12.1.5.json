@@ -2003,13 +2003,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap.",
+          "source_hash": "34aeabed74dc3d4a1894529fbc3594e4405cb283be690f82e40db0e5d0c03c0e"
         }
       ],
       "tests": [
         "tests/timed_signal_map.rs::timed_signal_map_replaces_cancels_and_dispatches_due_key",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
       ],
       "assertions": [],
       "commit": "ad23581f2",
@@ -3268,8 +3269,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3313,8 +3315,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3358,8 +3361,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3403,8 +3407,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3448,8 +3453,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3493,8 +3499,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3538,8 +3545,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3583,8 +3591,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3628,8 +3637,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3673,8 +3683,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3718,8 +3729,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3763,8 +3775,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3808,8 +3821,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3853,8 +3867,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3898,8 +3913,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3943,8 +3959,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -3988,8 +4005,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4033,8 +4051,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4078,8 +4097,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4123,8 +4143,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4168,8 +4189,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4213,8 +4235,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4258,8 +4281,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4303,8 +4327,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4348,8 +4373,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4393,8 +4419,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4438,8 +4465,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4483,8 +4511,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4528,8 +4557,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4573,8 +4603,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4618,8 +4649,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4663,8 +4695,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4708,8 +4741,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4753,8 +4787,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4798,8 +4833,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4843,8 +4879,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4888,8 +4925,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4933,8 +4971,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -4978,8 +5017,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5023,8 +5063,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5068,8 +5109,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5113,8 +5155,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5158,8 +5201,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5203,8 +5247,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5248,8 +5293,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5293,8 +5339,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5338,8 +5385,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5383,8 +5431,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5428,8 +5477,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5473,8 +5523,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5518,8 +5569,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5563,8 +5615,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5608,8 +5661,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5653,8 +5707,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5698,8 +5753,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5743,8 +5799,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5788,8 +5845,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5833,8 +5891,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5878,8 +5937,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -5923,8 +5983,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.BreakType numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.BreakType numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -5962,8 +6023,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.BreakType.Character = 0 within the complete Enum.BreakType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.BreakType.Character = 0 within the complete Enum.BreakType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6001,8 +6063,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.BreakType.Line = 3 within the complete Enum.BreakType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.BreakType.Line = 3 within the complete Enum.BreakType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6040,8 +6103,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.BreakType.Sentence = 2 within the complete Enum.BreakType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.BreakType.Sentence = 2 within the complete Enum.BreakType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6079,8 +6143,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.BreakType.Word = 1 within the complete Enum.BreakType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.BreakType.Word = 1 within the complete Enum.BreakType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6118,8 +6183,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.CollationStrength numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.CollationStrength numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6157,8 +6223,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Identical = 4 within the complete Enum.CollationStrength map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Identical = 4 within the complete Enum.CollationStrength map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6196,8 +6263,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Primary = 0 within the complete Enum.CollationStrength map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Primary = 0 within the complete Enum.CollationStrength map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6235,8 +6303,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Quaternary = 3 within the complete Enum.CollationStrength map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Quaternary = 3 within the complete Enum.CollationStrength map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6274,8 +6343,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Secondary = 1 within the complete Enum.CollationStrength map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Secondary = 1 within the complete Enum.CollationStrength map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6313,8 +6383,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Tertiary = 2 within the complete Enum.CollationStrength map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CollationStrength.Tertiary = 2 within the complete Enum.CollationStrength map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6370,13 +6441,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
-          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
+          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea.",
+          "source_hash": "a9f89db6553e3bf010395803dda0af3734ac5ba69744e9597724e33717d79b5d"
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_5_curio_rarity_includes_epic_tier_2",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
       ],
       "assertions": [],
       "commit": "867bcc8ea",
@@ -6400,8 +6472,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.CurrencyNameStyle numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.CurrencyNameStyle numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6439,8 +6512,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.FormalSymbol = 3 within the complete Enum.CurrencyNameStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.FormalSymbol = 3 within the complete Enum.CurrencyNameStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6478,8 +6552,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.Long = 2 within the complete Enum.CurrencyNameStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.Long = 2 within the complete Enum.CurrencyNameStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6517,8 +6592,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.NarrowSymbol = 1 within the complete Enum.CurrencyNameStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.NarrowSymbol = 1 within the complete Enum.CurrencyNameStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6556,8 +6632,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.Symbol = 0 within the complete Enum.CurrencyNameStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.Symbol = 0 within the complete Enum.CurrencyNameStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6595,8 +6672,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.VariantSymbol = 4 within the complete Enum.CurrencyNameStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.CurrencyNameStyle.VariantSymbol = 4 within the complete Enum.CurrencyNameStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6634,8 +6712,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.DateTimeStyle numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.DateTimeStyle numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6673,8 +6752,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Full = 4 within the complete Enum.DateTimeStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Full = 4 within the complete Enum.DateTimeStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6712,8 +6792,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Long = 3 within the complete Enum.DateTimeStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Long = 3 within the complete Enum.DateTimeStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6751,8 +6832,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Medium = 2 within the complete Enum.DateTimeStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Medium = 2 within the complete Enum.DateTimeStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6790,8 +6872,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.None = 0 within the complete Enum.DateTimeStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.None = 0 within the complete Enum.DateTimeStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -6829,8 +6912,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Short = 1 within the complete Enum.DateTimeStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.DateTimeStyle.Short = 1 within the complete Enum.DateTimeStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7025,8 +7109,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.LocaleTransform numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.LocaleTransform numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7064,8 +7149,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.AddLikelySubtags = 1 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.AddLikelySubtags = 1 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7103,8 +7189,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Canonicalize = 0 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Canonicalize = 0 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7142,8 +7229,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Language = 3 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Language = 3 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7181,8 +7269,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.ParentLocale = 7 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.ParentLocale = 7 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7220,8 +7309,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Region = 5 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Region = 5 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7259,8 +7349,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.RemoveLikelySubtags = 2 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.RemoveLikelySubtags = 2 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7298,8 +7389,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Script = 4 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Script = 4 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7337,8 +7429,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Variant = 6 within the complete Enum.LocaleTransform map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.LocaleTransform.Variant = 6 within the complete Enum.LocaleTransform map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7376,8 +7469,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.NormalizationForm numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.NormalizationForm numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7415,8 +7509,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfc = 0 within the complete Enum.NormalizationForm map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfc = 0 within the complete Enum.NormalizationForm map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7454,8 +7549,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfd = 1 within the complete Enum.NormalizationForm map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfd = 1 within the complete Enum.NormalizationForm map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7493,8 +7589,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfkc = 2 within the complete Enum.NormalizationForm map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfkc = 2 within the complete Enum.NormalizationForm map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7532,8 +7629,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfkd = 3 within the complete Enum.NormalizationForm map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NormalizationForm.Nfkd = 3 within the complete Enum.NormalizationForm map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7571,8 +7669,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.NumberStyle numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.NumberStyle numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7610,8 +7709,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Currency = 3 within the complete Enum.NumberStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Currency = 3 within the complete Enum.NumberStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7649,8 +7749,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Decimal = 0 within the complete Enum.NumberStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Decimal = 0 within the complete Enum.NumberStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7688,8 +7789,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Integer = 1 within the complete Enum.NumberStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Integer = 1 within the complete Enum.NumberStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7727,8 +7829,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Percent = 2 within the complete Enum.NumberStyle map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.NumberStyle.Percent = 2 within the complete Enum.NumberStyle map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7766,8 +7869,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/player_data_flags.lua",
-          "summary": "PTR-only Lua publication defines the complete one-member account player-data flag enum as Log = 1 with metadata 1/1/1."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/player_data_flags.lua",
+          "summary": "PTR-only Lua publication defines the complete one-member account player-data flag enum as Log = 1 with metadata 1/1/1.",
+          "source_hash": "e4c661e245d2b60aabf051679b3d195fa88a5e23baece15e726b7b8cf3af4a73"
         },
         {
           "kind": "source",
@@ -7811,8 +7915,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/player_data_flags.lua",
-          "summary": "PTR-only Lua publication defines Enum.PlayerDataElementAccountFlags.Log as Log = 1 with metadata 1/1/1."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/player_data_flags.lua",
+          "summary": "PTR-only Lua publication defines Enum.PlayerDataElementAccountFlags.Log as Log = 1 with metadata 1/1/1.",
+          "source_hash": "e4c661e245d2b60aabf051679b3d195fa88a5e23baece15e726b7b8cf3af4a73"
         },
         {
           "kind": "source",
@@ -7856,8 +7961,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/player_data_flags.lua",
-          "summary": "PTR-only Lua publication defines the complete one-member character player-data flag enum as Log = 1 with metadata 1/1/1."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/player_data_flags.lua",
+          "summary": "PTR-only Lua publication defines the complete one-member character player-data flag enum as Log = 1 with metadata 1/1/1.",
+          "source_hash": "e4c661e245d2b60aabf051679b3d195fa88a5e23baece15e726b7b8cf3af4a73"
         },
         {
           "kind": "source",
@@ -7901,8 +8007,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/player_data_flags.lua",
-          "summary": "PTR-only Lua publication defines Enum.PlayerDataElementCharacterFlags.Log as Log = 1 with metadata 1/1/1."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/player_data_flags.lua",
+          "summary": "PTR-only Lua publication defines Enum.PlayerDataElementCharacterFlags.Log as Log = 1 with metadata 1/1/1.",
+          "source_hash": "e4c661e245d2b60aabf051679b3d195fa88a5e23baece15e726b7b8cf3af4a73"
         },
         {
           "kind": "source",
@@ -7946,8 +8053,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines the complete Enum.PluralType numeric map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines the complete Enum.PluralType numeric map and exact metadata values.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -7985,8 +8093,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.PluralType.Cardinal = 0 within the complete Enum.PluralType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.PluralType.Cardinal = 0 within the complete Enum.PluralType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -8024,8 +8133,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/intl_enums.lua",
-          "summary": "PTR-only Lua publication defines Enum.PluralType.Ordinal = 1 within the complete Enum.PluralType map and exact metadata."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/intl_enums.lua",
+          "summary": "PTR-only Lua publication defines Enum.PluralType.Ordinal = 1 within the complete Enum.PluralType map and exact metadata.",
+          "source_hash": "8ea9791ae3ba15f07f835c049fac1e24b96d3df18ec941bfe55c13c93bb52981"
         },
         {
           "kind": "source",
@@ -8063,8 +8173,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tiered_entrance_type.lua",
-          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7."
+          "reference": "git:f618e57c1a4dd1e4c338538bbbf5fb06bcf45be4:src/ptr/tiered_entrance_type.lua",
+          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7.",
+          "source_hash": "d3af6feb3633e4709548f63025f314556b4047fb505c9944b29a3de3f01667f8"
         },
         {
           "kind": "source",
@@ -8108,8 +8219,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tiered_entrance_type.lua",
-          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7."
+          "reference": "git:f618e57c1a4dd1e4c338538bbbf5fb06bcf45be4:src/ptr/tiered_entrance_type.lua",
+          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7.",
+          "source_hash": "d3af6feb3633e4709548f63025f314556b4047fb505c9944b29a3de3f01667f8"
         },
         {
           "kind": "source",
@@ -8153,8 +8265,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tooltip_data_line_type.lua",
-          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/tooltip_data_line_type.lua",
+          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52.",
+          "source_hash": "146e6ad52d992f4649e70fe0e9bdb056ce11564658b5f34b3c94295bebf98a62"
         },
         {
           "kind": "source",
@@ -8192,8 +8305,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tooltip_data_line_type.lua",
-          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/tooltip_data_line_type.lua",
+          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52.",
+          "source_hash": "146e6ad52d992f4649e70fe0e9bdb056ce11564658b5f34b3c94295bebf98a62"
         },
         {
           "kind": "source",
@@ -8231,8 +8345,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/transmog_illusion_flags.lua",
-          "summary": "PTR compatibility overlay publishes the exact target numeric map 1/2/4/8 and metadata 1/8/4."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/transmog_illusion_flags.lua",
+          "summary": "PTR compatibility overlay publishes the exact target numeric map 1/2/4/8 and metadata 1/8/4.",
+          "source_hash": "dde69b8fb427838e1000547835d6ffcd072dc10caf5a65789a788abb8a394a6b"
         },
         {
           "kind": "source",
@@ -8270,8 +8385,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -8315,8 +8431,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -8360,8 +8477,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -8405,8 +8523,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -8450,8 +8569,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -8495,8 +8615,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/weather_type.lua",
-          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/weather_type.lua",
+          "summary": "PTR-only Lua publication defines the complete WeatherType map and exact metadata values.",
+          "source_hash": "ecab5ece8c92a9c1046c3d7223b644f108b2ce69083b30564aaa702482d76538"
         },
         {
           "kind": "source",
@@ -10183,13 +10304,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6.",
+          "source_hash": "6361d590e0e5aada88714b9ae38dd207af2b910d2069742a451b1e8c460aed45"
         }
       ],
       "tests": [
         "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
       ],
       "assertions": [],
       "commit": "fd2ab64d6",
@@ -10224,13 +10346,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies both methods remain absent on Frame, Texture, and FontString before and after post-load bootstrap while existing region methods still work. Proof commit fd2ab64d6.",
+          "source_hash": "6361d590e0e5aada88714b9ae38dd207af2b910d2069742a451b1e8c460aed45"
         }
       ],
       "tests": [
         "tests/pixel_rounding_probe.rs::ptr_native_round_layout_matches_captured_fractional_geometry",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_round_layout.rs::round_layout_methods_remain_absent_on_retail"
       ],
       "assertions": [],
       "commit": "fd2ab64d6",
@@ -10272,13 +10395,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
-          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail",
+          "summary": "Focused earlier-retail proof verifies raw and ordinary C_Timer.NewTimedSignalMap lookup remain nil before and after post-load bootstrap.",
+          "source_hash": "34aeabed74dc3d4a1894529fbc3594e4405cb283be690f82e40db0e5d0c03c0e"
         }
       ],
       "tests": [
         "tests/timed_signal_map.rs::timed_signal_map_replaces_cancels_and_dispatches_due_key",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_timed_signal_map.rs::timed_signal_map_factory_remains_absent_on_retail"
       ],
       "assertions": [],
       "commit": "ad23581f2",
@@ -12955,9 +13079,8 @@
         },
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the resolved group after state commit and preserves reentrant stop state.",
-          "source_hash": "b3dd0ba8039fd80f7bb4a15ce4b7c40f0862eb79ccb4e7b3c51af715eff5b8c4"
+          "reference": "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
+          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the group after state commit, and that a Stop inside OnPlay does not stop the group."
         },
         {
           "kind": "test",
@@ -12969,7 +13092,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_has_complete_independent_records",
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
-        "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
+        "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
         "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],
@@ -13024,9 +13147,8 @@
         },
         {
           "kind": "test",
-          "reference": "git:1e744ab738225328bc322e751bea49ec33f3999d:tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
-          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the resolved group after state commit and preserves reentrant stop state.",
-          "source_hash": "b3dd0ba8039fd80f7bb4a15ce4b7c40f0862eb79ccb4e7b3c51af715eff5b8c4"
+          "reference": "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
+          "summary": "Focused regression test proves the modeled root OnPlay dispatch receives the group after state commit, and that a Stop inside OnPlay does not stop the group."
         },
         {
           "kind": "test",
@@ -13038,7 +13160,7 @@
         "tests/encounter_warning_preview.rs::warning_preview_has_complete_independent_records",
         "tests/encounter_warning_preview.rs::warning_preview_real_blizzard_frame_expires_cancels_and_reuses",
         "tests/encounter_warning_preview.rs::warning_preview_preserves_earlier_retail_record",
-        "tests/animation_on_play.rs::animation_on_play_observes_committed_group_and_preserves_reentrant_stop",
+        "tests/animation_on_play.rs::a_stop_inside_on_play_does_not_stop_the_group",
         "tests/animation_on_play.rs::animation_on_play_routes_set_playing_and_play"
       ],
       "assertions": [],
@@ -13098,8 +13220,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/bonus_stat_index.lua",
-          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/bonus_stat_index.lua",
+          "summary": "PTR-only Lua publication adds Reserved_83 through Reserved_141 and updates BonusStatIndexMeta to the exact target values.",
+          "source_hash": "7f16ed364e84085565ef834347f276d72f9f33bc06ca07cc310dfef18a670c62"
         },
         {
           "kind": "source",
@@ -13161,13 +13284,14 @@
         },
         {
           "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
-          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea."
+          "reference": "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail",
+          "summary": "Focused earlier-retail proof verifies the four-value base map, EpicTier2 absence, count 4, and CurioRarity metadata 1/4/4. Proof commit 867bcc8ea.",
+          "source_hash": "a9f89db6553e3bf010395803dda0af3734ac5ba69744e9597724e33717d79b5d"
         }
       ],
       "tests": [
         "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_5_curio_rarity_includes_epic_tier_2",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
+        "git:e33add3542feb33cedd2e6cd7d6b402687fb4886:src/loader/tests/wow_api_globals/patch_12_1_5_curio_rarity.rs::test_patch_12_1_5_curio_rarity_preserves_retail"
       ],
       "assertions": [],
       "commit": "867bcc8ea",
@@ -16972,8 +17096,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tiered_entrance_type.lua",
-          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7."
+          "reference": "git:f618e57c1a4dd1e4c338538bbbf5fb06bcf45be4:src/ptr/tiered_entrance_type.lua",
+          "summary": "PTR-only Lua publication retains the base values 0\u20134, adds Placeholder_5 = 5 and Placeholder_6 = 6, and sets TieredEntranceTypeMeta to 0/6/7.",
+          "source_hash": "d3af6feb3633e4709548f63025f314556b4047fb505c9944b29a3de3f01667f8"
         },
         {
           "kind": "source",
@@ -17017,8 +17142,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/tooltip_data_line_type.lua",
-          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/tooltip_data_line_type.lua",
+          "summary": "PTR overlay replaces TooltipDataLineType with the exact 52-member target numeric map and metadata 0/51/52.",
+          "source_hash": "146e6ad52d992f4649e70fe0e9bdb056ce11564658b5f34b3c94295bebf98a62"
         },
         {
           "kind": "source",
@@ -17056,8 +17182,9 @@
         },
         {
           "kind": "source",
-          "reference": "src/ptr/transmog_illusion_flags.lua",
-          "summary": "PTR compatibility overlay publishes the exact target numeric map 1/2/4/8 and metadata 1/8/4."
+          "reference": "git:65222435e94e28f897336048cecd1890df2915ac:src/ptr/transmog_illusion_flags.lua",
+          "summary": "PTR compatibility overlay publishes the exact target numeric map 1/2/4/8 and metadata 1/8/4.",
+          "source_hash": "dde69b8fb427838e1000547835d6ffcd072dc10caf5a65789a788abb8a394a6b"
         },
         {
           "kind": "source",

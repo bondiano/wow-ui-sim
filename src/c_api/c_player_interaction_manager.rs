@@ -39,6 +39,21 @@ pub(crate) mod shard_transfer;
 /// `Enum.PlayerInteractionType.QuestGiver`.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) const QUEST_GIVER_INTERACTION: i32 = 4;
+/// `Enum.PlayerInteractionType.GarrArchitect`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const ARCHITECT_INTERACTION: i32 = 30;
+/// `Enum.PlayerInteractionType.GarrTalent`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const GARRISON_TALENT_INTERACTION: i32 = 35;
+/// `Enum.PlayerInteractionType.CovenantSanctum`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const COVENANT_SANCTUM_INTERACTION: i32 = 51;
+/// `Enum.PlayerInteractionType.GarrRecruitment`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const RECRUITER_INTERACTION: i32 = 34;
+/// `Enum.PlayerInteractionType.ShipmentCrafter`.
+#[cfg(feature = "garrison-host-inputs")]
+pub(crate) const SHIPMENT_CRAFTER_INTERACTION: i32 = 33;
 /// `Enum.PlayerInteractionType.None`.
 const NO_INTERACTION: i32 = 0;
 /// `Enum.PlayerInteractionType.BlackMarketAuctioneer`.
@@ -63,7 +78,10 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     #[cfg(feature = "client-wowforever")]
     shard_transfer::register(state, ns)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
+    {
+        table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
+        table_set_rust_fn_static(state, ns, "ReopenInteraction", reopen_interaction)?;
+    }
     Ok(())
 }
 
@@ -85,6 +103,13 @@ fn register_query_surface(
         table_set_rust_fn_static(state, ns, "IsReplacingUnit", is_replacing_unit)?;
     }
     Ok(())
+}
+
+/// VERIFIED (clean-room 508-B): without a saved target the call does nothing. No interaction of the
+/// simulator saves one; the event that saves it is UNKNOWN.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn reopen_interaction(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 // PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
@@ -306,6 +331,16 @@ fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
         MAIL_INFO_INTERACTION if ACTIVE == ClientProfile::Wrath => Some("MAIL_CLOSED"),
         #[cfg(black_market_api)]
         BLACK_MARKET_INTERACTION => Some("BLACK_MARKET_CLOSE"),
+        #[cfg(feature = "garrison-host-inputs")]
+        SHIPMENT_CRAFTER_INTERACTION => Some("SHIPMENT_CRAFTER_CLOSED"),
+        #[cfg(feature = "garrison-host-inputs")]
+        ARCHITECT_INTERACTION => Some("GARRISON_ARCHITECT_CLOSED"),
+        // INFERRED: the original recruiter panels listen to it.
+        #[cfg(feature = "garrison-host-inputs")]
+        RECRUITER_INTERACTION => Some("GARRISON_RECRUITMENT_NPC_CLOSED"),
+        // INFERRED: the original talent panel listens to it.
+        #[cfg(feature = "garrison-host-inputs")]
+        GARRISON_TALENT_INTERACTION => Some("GARRISON_TALENT_NPC_CLOSED"),
         _ => None,
     }
 }

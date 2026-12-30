@@ -91757,8 +91757,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Permissive compatibility fallbacks are not treated as retail security proof."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Permissive compatibility fallbacks are not treated as retail security proof.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "source",
@@ -91807,8 +91808,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Permissive compatibility fallbacks are not treated as retail security proof."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Permissive compatibility fallbacks are not treated as retail security proof.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "source",
@@ -91857,8 +91859,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Permissive compatibility fallbacks are not treated as retail security proof."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Permissive compatibility fallbacks are not treated as retail security proof.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "source",
@@ -91907,8 +91910,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Permissive compatibility fallbacks are not treated as retail security proof."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Permissive compatibility fallbacks are not treated as retail security proof.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "source",
@@ -92336,8 +92340,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Permissive compatibility fallbacks are not treated as retail security proof."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Permissive compatibility fallbacks are not treated as retail security proof.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "source",
@@ -96264,8 +96269,9 @@
         },
         {
           "kind": "source",
-          "reference": "data/lua/taint_stubs.lua",
-          "summary": "Lua compatibility fallback also exposes pass-through behavior, not retail secret removal."
+          "reference": "git:6d8425777c7bdb7752bcce4fa7cbcc0c78254806:data/lua/taint_stubs.lua",
+          "summary": "Lua compatibility fallback also exposes pass-through behavior, not retail secret removal.",
+          "source_hash": "0283b03648a8a8cd0f6e18b32f924ce480063785eac8d2291402f9ce6b222c8e"
         },
         {
           "kind": "test",

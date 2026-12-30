@@ -476,11 +476,11 @@ pub(crate) fn find_player_slot(state: &rilua::vm::state::LuaState, id: u32) -> O
     find_catalogue_slot(catalogue_for_lua(state), id)
 }
 
-/// Only Retail and PTR have the class talents of the `C_Traits` model.
+/// Retail, PTR and Forever have the class talents of the `C_Traits` model.
 fn talent_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return super::missing_surface::traits::committed_talent_spells(sim);
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     {
         let _ = sim;
         std::iter::empty()

@@ -3,6 +3,10 @@
 //! A standalone environment for testing World of Warcraft addons outside the game.
 //! Embeds Lua 5.1 and implements the WoW widget API.
 
+// The `Sync` check of `WowUiPipeline` follows wgpu's recursive types past the default limit of 128:
+// `BindGroupLayout` -> `Global` -> `Hub` -> `Registry<CommandBuffer>`. Rust 1.102 warns (rust-lang/rust#159228).
+#![recursion_limit = "256"]
+
 /// Version printed by the packaged CLI binaries and their local development builds.
 pub const CLI_VERSION: &str = match option_env!("WOW_UI_SIM_RELEASE_VERSION") {
     Some(version) if !version.is_empty() => version,
@@ -115,8 +119,10 @@ pub(crate) mod base_mana;
     feature = "client-wowforever"
 ))]
 pub(crate) mod class_spellbook;
+mod mount_capabilities;
 pub mod peaceful_spells;
 pub mod player_power;
+mod priority_auras;
 pub mod spell_amounts;
 pub mod spell_auto_place;
 pub mod spell_cast_rows;

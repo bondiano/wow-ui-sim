@@ -286,7 +286,6 @@ pub mod net_stats;
 pub(crate) mod party_ai;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod performance_inputs;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod performance_metrics;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod performance_observations;
@@ -357,7 +356,6 @@ pub(crate) mod session_logging;
 pub mod shapeshift;
 #[cfg(feature = "simulated-mouse-input")]
 pub mod simulate_mouse;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod sound_drivers;
 pub(crate) mod source_location;
 pub mod specialization_helpers;
@@ -385,7 +383,7 @@ pub(crate) mod system_events;
 pub mod table_extensions;
 pub mod table_freeze;
 pub mod table_remove_multi;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod talent_wipe;
 #[cfg(any(
     feature = "retail-12-1-5",

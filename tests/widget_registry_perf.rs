@@ -14,7 +14,7 @@ use perf_widget_registry::snapshot_widget_registry;
 const WIDGET_REGISTRY_BUDGET: (usize, usize) = if cfg!(feature = "client-wowforever") {
     (68_000, 325_000_000)
 } else {
-    (52_000, 215_000_000)
+    (52_000, 217_000_000)
 };
 
 #[test]
